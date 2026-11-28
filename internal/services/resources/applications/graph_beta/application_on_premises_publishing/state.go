@@ -50,6 +50,7 @@ func MapRemoteStateToTerraform(ctx context.Context, data OnPremisesPublishingRes
 	data.IsAccessibleViaZTNAClient = convert.GraphToFrameworkBool(onPremPub.GetIsAccessibleViaZTNAClient())
 	data.IsBackendCertificateValidationEnabled = convert.GraphToFrameworkBool(onPremPub.GetIsBackendCertificateValidationEnabled())
 	data.IsContinuousAccessEvaluationEnabled = convert.GraphToFrameworkBool(onPremPub.GetIsContinuousAccessEvaluationEnabled())
+	data.IsDeviceAccessEnabled = convert.GraphToFrameworkBool(onPremPub.GetIsDeviceAccessEnabled())
 	data.IsDnsResolutionEnabled = convert.GraphToFrameworkBool(onPremPub.GetIsDnsResolutionEnabled())
 	data.IsHttpOnlyCookieEnabled = convert.GraphToFrameworkBool(onPremPub.GetIsHttpOnlyCookieEnabled())
 	data.IsOnPremPublishingEnabled = convert.GraphToFrameworkBool(onPremPub.GetIsOnPremPublishingEnabled())

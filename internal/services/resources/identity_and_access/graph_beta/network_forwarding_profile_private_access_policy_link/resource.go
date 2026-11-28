@@ -146,7 +146,7 @@ func (r *NetworkForwardingProfilePrivateAccessPolicyLinkResource) Schema(
 				Computed: true,
 				Default:  stringdefault.StaticString(profileTypeUser),
 				MarkdownDescription: "Forwarding profile kind. `user` (default) targets `/networkAccess/forwardingProfiles`; " +
-					"`device` targets the pre-logon `/networkAccess/deviceForwardingProfiles`.",
+					"`device` targets the Device Access `/networkAccess/deviceForwardingProfiles`.",
 				Validators:    []validator.String{stringvalidator.OneOf(profileTypeUser, profileTypeDevice)},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},

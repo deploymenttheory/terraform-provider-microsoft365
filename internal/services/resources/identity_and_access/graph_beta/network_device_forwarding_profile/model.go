@@ -6,7 +6,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-// NetworkDeviceForwardingProfileResourceModel describes a pre-logon (device) forwarding profile.
+// NetworkDeviceForwardingProfileResourceModel describes a Device Access forwarding profile.
 type NetworkDeviceForwardingProfileResourceModel struct {
 	ID                    types.String   `tfsdk:"id"`
 	Name                  types.String   `tfsdk:"name"`

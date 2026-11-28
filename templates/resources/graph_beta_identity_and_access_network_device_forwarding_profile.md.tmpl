@@ -11,12 +11,13 @@ description: |-
 
 ## Prerequisites
 
-The tenant must use traffic forwarding profiles v2. Pre-logon profiles are in preview and need a Global Secure Access client that supports pre-logon connectivity.
+The tenant must use traffic forwarding profiles v2. Device Access profiles are in preview and need a Global Secure Access client that supports Device Access.
 
 ## Considerations
 
-- Graph does not enforce unique priorities between pre-logon profiles. Profile names must be unique.
-- The Microsoft Entra admin center offers only the `windows` platform; Graph also accepts the others.
+- Priorities and names must be unique among Device Access profiles.
+- The Microsoft Entra admin center offers only the `windows` platform and does not show `client_fallback_action` or `local_network_settings`.
+- To add an app, set `is_device_access_enabled` on its `microsoft365_graph_beta_applications_application_on_premises_publishing` and link its policy with `microsoft365_graph_beta_identity_and_access_network_forwarding_profile_private_access_policy_link` (`profile_type = "device"`).
 - Assignment changes are eventually consistent. Create and update wait until three consecutive reads match the plan.
 
 ## Microsoft Graph API Permissions

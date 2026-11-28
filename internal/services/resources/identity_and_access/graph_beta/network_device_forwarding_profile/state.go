@@ -19,7 +19,7 @@ func MapRemoteStateToTerraform(
 	if remote.IsCustomProfile != nil && !*remote.IsCustomProfile {
 		diags.AddError(
 			"Not a custom forwarding profile",
-			"This profile is a built-in pre-logon profile and cannot be managed by this resource.",
+			"This profile is a built-in Device Access profile and cannot be managed by this resource.",
 		)
 		return diags
 	}

@@ -43,7 +43,7 @@ func (r *OnPremisesPublishingResource) Create(ctx context.Context, req resource.
 	defer cancel()
 
 	// PATCH the application with on-premises publishing settings
-	if err := r.patchOnPremisesPublishing(ctx, object); err != nil {
+	if err := r.patchOnPremisesPublishing(ctx, object, nil); err != nil {
 		kiotaerrors.HandleKiotaGraphError(ctx, err, resp, constants.TfOperationCreate, r.WritePermissions)
 		return
 	}
@@ -143,11 +143,12 @@ func (r *OnPremisesPublishingResource) Read(ctx context.Context, req resource.Re
 //
 // Reference: https://learn.microsoft.com/en-us/graph/api/application-update?view=graph-rest-beta
 func (r *OnPremisesPublishingResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var plan OnPremisesPublishingResourceModel
+	var plan, state OnPremisesPublishingResourceModel
 
 	tflog.Debug(ctx, fmt.Sprintf("Starting Update of resource: %s", ResourceName))
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -158,7 +159,7 @@ func (r *OnPremisesPublishingResource) Update(ctx context.Context, req resource.
 	}
 	defer cancel()
 
-	if err := r.patchOnPremisesPublishing(ctx, plan); err != nil {
+	if err := r.patchOnPremisesPublishing(ctx, plan, &state); err != nil {
 		kiotaerrors.HandleKiotaGraphError(ctx, err, resp, constants.TfOperationUpdate, r.WritePermissions)
 		return
 	}
@@ -221,8 +222,12 @@ func (r *OnPremisesPublishingResource) Delete(ctx context.Context, req resource.
 	tflog.Debug(ctx, fmt.Sprintf("Finished Delete Method: %s", ResourceName))
 }
 
-func (r *OnPremisesPublishingResource) patchOnPremisesPublishing(ctx context.Context, data OnPremisesPublishingResourceModel) error {
-	return r.patchRawApplication(ctx, data.ApplicationID.ValueString(), constructOnPremisesPublishingPatchPayload(data))
+func (r *OnPremisesPublishingResource) patchOnPremisesPublishing(ctx context.Context, plan OnPremisesPublishingResourceModel, prior *OnPremisesPublishingResourceModel) error {
+	payload := constructOnPremisesPublishingPatchPayload(plan, prior)
+	if len(payload["onPremisesPublishing"].(map[string]any)) == 0 {
+		return nil
+	}
+	return r.patchRawApplication(ctx, plan.ApplicationID.ValueString(), payload)
 }
 
 func onPremisesPublishingStateKnown(ctx context.Context, state tfsdk.State) bool {
@@ -252,6 +257,7 @@ func onPremisesPublishingStateKnown(ctx context.Context, state tfsdk.State) bool
 		data.IsAccessibleViaZTNAClient,
 		data.IsBackendCertificateValidationEnabled,
 		data.IsContinuousAccessEvaluationEnabled,
+		data.IsDeviceAccessEnabled,
 		data.IsDnsResolutionEnabled,
 		data.IsHttpOnlyCookieEnabled,
 		data.IsOnPremPublishingEnabled,

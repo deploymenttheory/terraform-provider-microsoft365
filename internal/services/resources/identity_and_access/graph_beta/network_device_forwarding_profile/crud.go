@@ -1,4 +1,4 @@
-// Package graphBetaNetworkDeviceForwardingProfile manages Global Secure Access pre-logon (device) forwarding profiles.
+// Package graphBetaNetworkDeviceForwardingProfile manages Global Secure Access Device Access forwarding profiles.
 //
 // SDK deviation: missing type
 //
@@ -7,7 +7,7 @@
 //     networkaccess and no device forwarding profile model in models/networkaccess. The forwarding profile v2 properties
 //     (clientFallbackAction, localNetworkSettings, assignmentRules) are missing from networkaccess.ForwardingProfile too.
 //   - Learn: none. There is no deviceForwardingProfiles resource or API page; the endpoint and its request shapes follow
-//     the Entra admin centre's pre-logon forwarding profile requests to /networkaccess/deviceForwardingProfiles (see
+//     the Entra admin centre's Device Access profile requests to /networkaccess/deviceForwardingProfiles (see
 //     https://learn.microsoft.com/en-us/entra/global-secure-access/concept-traffic-forwarding).
 //   - Observed: checked by reading the SDK source on 2026-11-24; no live call, because the test tenant has no Global
 //     Secure Access licence. The list, POST, GET, PATCH and DELETE go through custom_requests in raw JSON mode with

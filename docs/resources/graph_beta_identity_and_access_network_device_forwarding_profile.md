@@ -2,21 +2,22 @@
 page_title: "microsoft365_graph_beta_identity_and_access_network_device_forwarding_profile Resource - terraform-provider-microsoft365"
 subcategory: "Identity and Access"
 description: |-
-  Manages a Microsoft Entra Global Secure Access pre-logon (device) forwarding profile using Microsoft Graph beta /networkaccess/deviceForwardingProfiles. Pre-logon profiles connect a device to Private Access before a user signs in to Windows. They support Private Access only and are assigned to devices or groups, not users. Destroy deletes the profile. Policy links are not managed by this resource.
+  Manages a Microsoft Entra Global Secure Access Device Access forwarding profile using Microsoft Graph beta /networkaccess/deviceForwardingProfiles. Device Access profiles connect a device to Private Access before a user signs in to Windows. They support Private Access only and are assigned to devices or groups, not users. Destroy deletes the profile. Policy links are not managed by this resource.
 ---
 
 # microsoft365_graph_beta_identity_and_access_network_device_forwarding_profile (Resource)
 
-Manages a Microsoft Entra Global Secure Access pre-logon (device) forwarding profile using Microsoft Graph beta `/networkaccess/deviceForwardingProfiles`. Pre-logon profiles connect a device to Private Access before a user signs in to Windows. They support Private Access only and are assigned to devices or groups, not users. Destroy deletes the profile. Policy links are not managed by this resource.
+Manages a Microsoft Entra Global Secure Access Device Access forwarding profile using Microsoft Graph beta `/networkaccess/deviceForwardingProfiles`. Device Access profiles connect a device to Private Access before a user signs in to Windows. They support Private Access only and are assigned to devices or groups, not users. Destroy deletes the profile. Policy links are not managed by this resource.
 
 ## Prerequisites
 
-The tenant must use traffic forwarding profiles v2. Pre-logon profiles are in preview and need a Global Secure Access client that supports pre-logon connectivity.
+The tenant must use traffic forwarding profiles v2. Device Access profiles are in preview and need a Global Secure Access client that supports Device Access.
 
 ## Considerations
 
-- Graph does not enforce unique priorities between pre-logon profiles. Profile names must be unique.
-- The Microsoft Entra admin center offers only the `windows` platform; Graph also accepts the others.
+- Priorities and names must be unique among Device Access profiles.
+- The Microsoft Entra admin center offers only the `windows` platform and does not show `client_fallback_action` or `local_network_settings`.
+- To add an app, set `is_device_access_enabled` on its `microsoft365_graph_beta_applications_application_on_premises_publishing` and link its policy with `microsoft365_graph_beta_identity_and_access_network_forwarding_profile_private_access_policy_link` (`profile_type = "device"`).
 - Assignment changes are eventually consistent. Create and update wait until three consecutive reads match the plan.
 
 ## Microsoft Graph API Permissions
@@ -28,17 +29,23 @@ The tenant must use traffic forwarding profiles v2. Pre-logon profiles are in pr
 ## Example Usage
 
 ```terraform
-# Pre-logon Private Access profile: connects devices to Private Access before a
-# user signs in to Windows, for example to reach a domain controller.
-resource "microsoft365_graph_beta_identity_and_access_network_device_forwarding_profile" "pre_logon" {
-  name        = "Pre-logon - domain controllers"
+# Devices in this group reach the domain controllers before Windows sign-in.
+resource "microsoft365_graph_beta_groups_group" "device_access" {
+  display_name     = "Device Access - domain controllers"
+  mail_nickname    = "device-access-domain-controllers"
+  mail_enabled     = false
+  security_enabled = true
+}
+
+resource "microsoft365_graph_beta_identity_and_access_network_device_forwarding_profile" "domain_controllers" {
+  name        = "Device Access - domain controllers"
   description = "Private Access before Windows sign-in"
   priority    = 180
   state       = "enabled"
 
   assignment_rules = {
     membership = "enumerated"
-    group_ids  = ["00000000-0000-0000-0000-000000000001"]
+    group_ids  = [microsoft365_graph_beta_groups_group.device_access.id]
     platforms  = ["windows"]
   }
 }
@@ -50,7 +57,7 @@ resource "microsoft365_graph_beta_identity_and_access_network_device_forwarding_
 ### Required
 
 - `name` (String) Profile name.
-- `priority` (Number) Profile priority, 101-200; lower wins. Graph accepts other values on update, but they would fail on re-create.
+- `priority` (Number) Profile priority, 101-199; lower wins. Must be unique.
 - `state` (String) Whether the profile is enabled. Values: `enabled`, `disabled`.
 
 ### Optional
@@ -64,7 +71,7 @@ resource "microsoft365_graph_beta_identity_and_access_network_device_forwarding_
 ### Read-Only
 
 - `id` (String) Forwarding profile ID.
-- `traffic_forwarding_type` (String) Traffic type. Always `private`; Graph supports pre-logon profiles for Private Access only.
+- `traffic_forwarding_type` (String) Traffic type. Always `private`; Graph supports Device Access profiles for Private Access only.
 - `version` (String) Profile version.
 
 <a id="nestedatt--assignment_rules"></a>
@@ -73,13 +80,13 @@ resource "microsoft365_graph_beta_identity_and_access_network_device_forwarding_
 Required:
 
 - `membership` (String) `all` assigns all devices, `enumerated` assigns the listed IDs, `none` assigns nothing.
-- `platforms` (Set of String) Device platforms the profile applies to. Values: `windows`, `macOS`, `android`, `iOS`. At least one is required.
+- `platforms` (Set of String) Device platforms, at least one. Values: `windows`, `macOS`, `android`, `iOS`. The Microsoft Entra admin center offers only `windows`.
 
 Optional:
 
 - `device_ids` (Set of String) Microsoft Entra device object IDs, in lowercase. Allowed only when `membership` is `enumerated`.
 - `group_ids` (Set of String) Microsoft Entra security group object IDs, in lowercase. Allowed only when `membership` is `enumerated`.
-- `user_ids` (Set of String) Not supported on pre-logon profiles; Graph rejects user assignments.
+- `user_ids` (Set of String) Not supported on Device Access profiles; Graph rejects user assignments.
 
 
 <a id="nestedatt--local_network_settings"></a>
@@ -105,6 +112,6 @@ Optional:
 Import is supported using the following syntax:
 
 ```shell
-# Import a pre-logon (device) forwarding profile by its ID
+# Import a Device Access forwarding profile by its ID
 terraform import microsoft365_graph_beta_identity_and_access_network_device_forwarding_profile.example 00000000-0000-0000-0000-000000000000
 ```
