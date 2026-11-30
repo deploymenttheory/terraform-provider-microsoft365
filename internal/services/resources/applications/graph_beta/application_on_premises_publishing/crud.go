@@ -224,7 +224,7 @@ func (r *OnPremisesPublishingResource) Delete(ctx context.Context, req resource.
 
 func (r *OnPremisesPublishingResource) patchOnPremisesPublishing(ctx context.Context, plan OnPremisesPublishingResourceModel, prior *OnPremisesPublishingResourceModel) error {
 	payload := constructOnPremisesPublishingPatchPayload(plan, prior)
-	if len(payload["onPremisesPublishing"].(map[string]any)) == 0 {
+	if prior != nil && len(payload["onPremisesPublishing"].(map[string]any)) == 0 {
 		return nil
 	}
 	return r.patchRawApplication(ctx, plan.ApplicationID.ValueString(), payload)
