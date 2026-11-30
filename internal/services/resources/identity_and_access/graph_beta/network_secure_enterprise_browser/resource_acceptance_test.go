@@ -32,20 +32,23 @@ func TestAccResourceNetworkSecureEnterpriseBrowser_01_Lifecycle(t *testing.T) {
 	defer cancel()
 	var original struct {
 		InternetAccess struct {
-			IsEnabled bool `json:"isEnabled"`
+			IsEnabled *bool `json:"isEnabled"`
 		} `json:"internetAccess"`
 		PrivateAccess struct {
-			IsEnabled bool `json:"isEnabled"`
+			IsEnabled *bool `json:"isEnabled"`
 		} `json:"privateAccess"`
 	}
 	_, err = customrequests.GetRequestByResourceId(ctx, client.GetAdapter(), customrequests.GetRequestConfig{Endpoint: endpoint, RawResponse: &original})
 	require.NoError(t, err)
+	require.NotNil(t, original.InternetAccess.IsEnabled)
+	require.NotNil(t, original.PrivateAccess.IsEnabled)
+	internet, private := *original.InternetAccess.IsEnabled, *original.PrivateAccess.IsEnabled
 	t.Cleanup(func() {
 		restoreCtx, restoreCancel := context.WithTimeout(context.Background(), 3*time.Minute)
 		defer restoreCancel()
 		restore := map[string]any{
-			"internetAccess": map[string]any{"isEnabled": original.InternetAccess.IsEnabled},
-			"privateAccess":  map[string]any{"isEnabled": original.PrivateAccess.IsEnabled},
+			"internetAccess": map[string]any{"isEnabled": internet},
+			"privateAccess":  map[string]any{"isEnabled": private},
 		}
 		require.NoError(t, customrequests.PatchRequestByResourceId(restoreCtx, client.GetAdapter(), customrequests.PatchRequestConfig{Endpoint: endpoint, RawBody: restore}))
 	})
@@ -53,7 +56,7 @@ func TestAccResourceNetworkSecureEnterpriseBrowser_01_Lifecycle(t *testing.T) {
 	source, err := helpers.ParseHCLFile("tests/terraform/acceptance/resource.tf")
 	require.NoError(t, err)
 	source = fmt.Sprintf("variable \"internet_access_enabled\" { default = %t }\nvariable \"private_access_enabled\" { default = %t }\n",
-		original.InternetAccess.IsEnabled, original.PrivateAccess.IsEnabled) + source
+		internet, private) + source
 	config := acceptance.ConfiguredM365ProviderBlock(source)
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

@@ -13,7 +13,7 @@ In the Microsoft Entra admin center: **Global Secure Access** > **Connect** > **
 
 ## Considerations
 
-- Edge clients also need the Microsoft Edge policy **Enable secure network access (preview)**, set in the Microsoft 365 admin center, and users assigned to the Internet, Microsoft and Private Access traffic forwarding profiles.
+- Edge clients also need the Microsoft Edge policy **Enable secure network access (preview)**, set in the Microsoft 365 admin center, and users assigned to the matching traffic forwarding profiles: Internet and Microsoft for Internet Access, Private Access for Private Access.
 - Internet Access still uses the tenant's TLS inspection configuration.
 - To turn the feature off, set both values to `false` before destroy.
 
@@ -24,6 +24,8 @@ In the Microsoft Entra admin center: **Global Secure Access** > **Connect** > **
 ## Microsoft Graph API Permissions
 
 - Read / Write (application): `NetworkAccess.ReadWrite.All`, verified in live testing.
+
+A minimum read-only permission has not been verified.
 
 ## Example Usage
 
