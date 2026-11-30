@@ -101,7 +101,10 @@ func (r *AuthorizationPolicyResource) Schema(
 			"This is a **singleton resource** — one policy exists per tenant. " +
 			"The `create` and `update` operations use PATCH to configure the existing policy. " +
 			"On `destroy`, Terraform removes the resource from state only, leaving the policy unchanged. " +
-			"Manage only one instance per tenant across all Terraform states. Omitted optional settings retain their existing service values.",
+			"Manage only one instance per tenant across all Terraform states.\n\n" +
+			"Every setting is optional, so a configuration can manage a subset of the policy, for example only `allow_invites_from` and `guest_user_role_id`. " +
+			"Omitted settings, including omitted `default_user_role_permissions` fields, are not sent to Graph and keep their existing service values. " +
+			"Removing a setting from the configuration stops managing it but does not revert it.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				MarkdownDescription: "The fixed singleton identifier `authorizationPolicy`.",
@@ -112,15 +115,18 @@ func (r *AuthorizationPolicyResource) Schema(
 			},
 			"allowed_to_sign_up_email_based_subscriptions": schema.BoolAttribute{
 				MarkdownDescription: "Whether users can sign up for email-based subscriptions.",
-				Required:            true,
+				Optional:            true,
+				Computed:            true,
 			},
 			"allowed_to_use_sspr": schema.BoolAttribute{
 				MarkdownDescription: "Whether tenant administrators can use self-service password reset.",
-				Required:            true,
+				Optional:            true,
+				Computed:            true,
 			},
 			"allow_email_verified_users_to_join_organization": schema.BoolAttribute{
 				MarkdownDescription: "Whether users can join the tenant through email verification.",
-				Required:            true,
+				Optional:            true,
+				Computed:            true,
 			},
 			"allow_invites_from": schema.StringAttribute{
 				MarkdownDescription: "Who can invite guests: `none`, `adminsAndGuestInviters`, `adminsGuestInvitersAndAllMembers`, or `everyone`.",
@@ -143,7 +149,8 @@ func (r *AuthorizationPolicyResource) Schema(
 			},
 			"block_msol_powershell": schema.BoolAttribute{
 				MarkdownDescription: "Whether user-based access to the legacy MSOnline PowerShell service endpoint is blocked.",
-				Required:            true,
+				Optional:            true,
+				Computed:            true,
 			},
 			"description": schema.StringAttribute{
 				MarkdownDescription: "Description of the authorization policy.",
@@ -180,32 +187,39 @@ func (r *AuthorizationPolicyResource) Schema(
 				ElementType:         types.StringType,
 			},
 			"default_user_role_permissions": schema.SingleNestedAttribute{
-				MarkdownDescription: "Customizable permissions for the default user role. All Boolean permissions must be explicitly configured.",
-				Required:            true,
+				MarkdownDescription: "Customizable permissions for the default user role. Only the configured permissions are sent; omitted permissions keep their existing service values.",
+				Optional:            true,
+				Computed:            true,
 				Attributes: map[string]schema.Attribute{
 					"allowed_to_create_apps": schema.BoolAttribute{
 						MarkdownDescription: "Whether users can register applications.",
-						Required:            true,
+						Optional:            true,
+						Computed:            true,
 					},
 					"allowed_to_create_agent_identity_blueprints": schema.BoolAttribute{
 						MarkdownDescription: "Whether users can create agent identity blueprints.",
-						Required:            true,
+						Optional:            true,
+						Computed:            true,
 					},
 					"allowed_to_create_security_groups": schema.BoolAttribute{
 						MarkdownDescription: "Whether users can create security groups.",
-						Required:            true,
+						Optional:            true,
+						Computed:            true,
 					},
 					"allowed_to_create_tenants": schema.BoolAttribute{
 						MarkdownDescription: "Whether users can create Microsoft Entra tenants.",
-						Required:            true,
+						Optional:            true,
+						Computed:            true,
 					},
 					"allowed_to_read_bitlocker_keys_for_owned_device": schema.BoolAttribute{
 						MarkdownDescription: "Whether users can read BitLocker recovery keys for their owned devices.",
-						Required:            true,
+						Optional:            true,
+						Computed:            true,
 					},
 					"allowed_to_read_other_users": schema.BoolAttribute{
 						MarkdownDescription: "Whether users can read other users. Microsoft advises keeping this permission enabled.",
-						Required:            true,
+						Optional:            true,
+						Computed:            true,
 					},
 				},
 			},

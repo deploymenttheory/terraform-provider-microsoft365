@@ -26,6 +26,7 @@ type AuthorizationPolicyMock struct {
 	mu                sync.Mutex
 	policy            map[string]any
 	patches           int
+	lastPatch         map[string]any
 	lastSettingsPatch map[string]any
 }
 
@@ -89,6 +90,7 @@ func (m *AuthorizationPolicyMock) RegisterMocks() {
 		}
 		m.mu.Lock()
 		defer m.mu.Unlock()
+		m.lastPatch = maps.Clone(sent)
 		if _, settings := body["defaultUserRolePermissions"]; settings {
 			m.lastSettingsPatch = sent
 		}
@@ -149,7 +151,15 @@ func (m *AuthorizationPolicyMock) CleanupMockState() {
 	defer m.mu.Unlock()
 	m.policy = nil
 	m.patches = 0
+	m.lastPatch = nil
 	m.lastSettingsPatch = nil
+}
+
+// LastPatch returns the body of the most recent PATCH, including an invitation-only follow-up.
+func (m *AuthorizationPolicyMock) LastPatch() map[string]any {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return maps.Clone(m.lastPatch)
 }
 
 // LastSettingsPatch returns the latest settings PATCH, excluding the invitation-only follow-up.

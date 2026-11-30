@@ -12,7 +12,8 @@ import (
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/convert"
 )
 
-// constructResource sends only known values. False booleans and empty sets are explicit updates.
+// constructResource sends only known values, so unconfigured settings keep their service values.
+// False booleans and empty sets are explicit updates.
 func constructResource(
 	ctx context.Context,
 	data *AuthorizationPolicyResourceModel,

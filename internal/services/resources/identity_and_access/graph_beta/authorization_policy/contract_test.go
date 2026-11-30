@@ -6,9 +6,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
+	"strings"
 	"testing"
 
 	providerclient "github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
@@ -498,4 +501,70 @@ func TestUnitResourceAuthorizationPolicy_21_InvitationAfterPermissions(t *testin
 	require.False(t, response.Diagnostics.HasError(), response.Diagnostics)
 	require.Equal(t, 2, patches)
 	require.Equal(t, "adminsGuestInvitersAndAllMembers", remote["allowInvitesFrom"])
+}
+
+// TestUnitResourceAuthorizationPolicy_24_PartialPayload sends only configured settings, including inside default_user_role_permissions (issue #5024).
+func TestUnitResourceAuthorizationPolicy_24_PartialPayload(t *testing.T) {
+	unknownPermissions := map[string]attr.Value{}
+	for name := range defaultUserRolePermissionsAttributeTypes() {
+		unknownPermissions[name] = types.BoolUnknown()
+	}
+	singlePermission := maps.Clone(unknownPermissions)
+	singlePermission["allowed_to_create_tenants"] = types.BoolValue(false)
+	for _, test := range []struct {
+		name        string
+		permissions types.Object
+		want        []string
+		wantNested  []string
+	}{
+		{"unconfigured block", types.ObjectUnknown(defaultUserRolePermissionsAttributeTypes()), []string{"allowInvitesFrom", "guestUserRoleId"}, nil},
+		{"null block", types.ObjectNull(defaultUserRolePermissionsAttributeTypes()), []string{"allowInvitesFrom", "guestUserRoleId"}, nil},
+		{"single nested permission", types.ObjectValueMust(defaultUserRolePermissionsAttributeTypes(), singlePermission), []string{"allowInvitesFrom", "defaultUserRolePermissions", "guestUserRoleId"}, []string{"allowedToCreateTenants"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			model := AuthorizationPolicyResourceModel{
+				ID:                                     types.StringUnknown(),
+				AllowedToSignUpEmailBasedSubscriptions: types.BoolUnknown(),
+				AllowedToUseSSPR:                       types.BoolUnknown(),
+				AllowEmailVerifiedUsersToJoinOrganization: types.BoolUnknown(),
+				AllowInvitesFrom:             types.StringValue("adminsAndGuestInviters"),
+				AllowUserConsentForRiskyApps: types.BoolUnknown(),
+				BlockMsolPowerShell:          types.BoolUnknown(),
+				Description:                  types.StringUnknown(),
+				DisplayName:                  types.StringUnknown(),
+				EnabledPreviewFeatures:       types.SetUnknown(types.StringType),
+				GuestUserRoleId:              types.StringValue("2af84b1e-32c8-42b7-82bc-daa82404023b"),
+				PermissionGrantPolicyIdsAssignedToDefaultUserRole: types.SetUnknown(types.StringType),
+				DefaultUserRolePermissions:                        test.permissions,
+			}
+			body, err := constructResource(context.Background(), &model)
+			require.NoError(t, err)
+			client := providerclient.NewMockGraphClients(&http.Client{}).MockBetaClient
+			request, err := client.Policies().AuthorizationPolicy().ByAuthorizationPolicyId(singletonID).ToPatchRequestInformation(context.Background(), body, nil)
+			require.NoError(t, err)
+			var payload map[string]any
+			require.NoError(t, json.Unmarshal(request.Content, &payload))
+			require.Equal(t, test.want, propertyNames(payload))
+			require.Equal(t, "adminsAndGuestInviters", payload["allowInvitesFrom"])
+			require.Equal(t, "2af84b1e-32c8-42b7-82bc-daa82404023b", payload["guestUserRoleId"])
+			if test.wantNested != nil {
+				nested, ok := payload["defaultUserRolePermissions"].(map[string]any)
+				require.True(t, ok)
+				require.Equal(t, test.wantNested, propertyNames(nested))
+				require.Equal(t, false, nested["allowedToCreateTenants"])
+			}
+		})
+	}
+}
+
+// propertyNames returns the sorted JSON property names, ignoring OData annotations.
+func propertyNames(payload map[string]any) []string {
+	names := make([]string, 0, len(payload))
+	for name := range payload {
+		if !strings.HasPrefix(name, "@odata.") {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
 }
