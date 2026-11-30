@@ -1,0 +1,38 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "Identity and Access"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+In the Microsoft Entra admin center: **Global Secure Access** > **Connect** > **Explicit forward proxy** > **Global Secure Access with Microsoft Edge**. The feature toggle there has no API property of its own; turning it off sets both settings to `false`.
+
+## Considerations
+
+- Edge clients also need the Microsoft Edge policy **Enable secure network access (preview)**, set in the Microsoft 365 admin center, and users assigned to the Internet, Microsoft and Private Access traffic forwarding profiles.
+- Internet Access still uses the tenant's TLS inspection configuration.
+- To turn the feature off, set both values to `false` before destroy.
+
+## Microsoft Documentation
+
+- [Configure Global Secure Access browser settings (preview)](https://learn.microsoft.com/en-us/entra/global-secure-access/how-to-configure-global-secure-access-browser-settings)
+
+## Microsoft Graph API Permissions
+
+- Read / Write (application): `NetworkAccess.ReadWrite.All`, verified in live testing.
+
+## Example Usage
+
+{{ tffile "examples/resources/microsoft365_graph_beta_identity_and_access_network_secure_enterprise_browser/resource.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Import is supported using the following syntax:
+
+{{ codefile "shell" "examples/resources/microsoft365_graph_beta_identity_and_access_network_secure_enterprise_browser/import.sh" }}
