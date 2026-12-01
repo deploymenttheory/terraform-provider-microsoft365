@@ -70,10 +70,13 @@ func MapRemoteResourceStateToTerraform(ctx context.Context, data *CrossTenantAcc
 		data.InboundTrust = types.ObjectNull(getInboundTrustAttrTypes())
 	}
 
-	if autoConsent := remoteResource.GetAutomaticUserConsentSettings(); autoConsent != nil {
-		data.AutomaticUserConsentSettings = mapAutomaticUserConsentToTerraform(ctx, autoConsent)
-	} else {
+	// Graph never returns automaticUserConsentSettings as null: an inherited setting reads back with both flags null.
+	// That maps to a null object, as the other inherited settings do, unless the model already holds the object.
+	switch autoConsent := remoteResource.GetAutomaticUserConsentSettings(); {
+	case autoConsent == nil, isInheritedAutomaticUserConsent(autoConsent) && (data.AutomaticUserConsentSettings.IsNull() || data.AutomaticUserConsentSettings.IsUnknown()):
 		data.AutomaticUserConsentSettings = types.ObjectNull(getAutomaticUserConsentAttrTypes())
+	default:
+		data.AutomaticUserConsentSettings = mapAutomaticUserConsentToTerraform(ctx, autoConsent)
 	}
 
 	if tenantRestrictions := remoteResource.GetTenantRestrictions(); tenantRestrictions != nil {
@@ -207,6 +210,12 @@ func mapInboundTrustToTerraform(ctx context.Context, inboundTrust graphmodels.Cr
 	}
 
 	return obj
+}
+
+// isInheritedAutomaticUserConsent reports whether automaticUserConsentSettings has both flags null, which is how Graph
+// stores a partner that inherits the tenant default.
+func isInheritedAutomaticUserConsent(autoConsent graphmodels.InboundOutboundPolicyConfigurationable) bool {
+	return autoConsent.GetInboundAllowed() == nil && autoConsent.GetOutboundAllowed() == nil
 }
 
 func mapAutomaticUserConsentToTerraform(ctx context.Context, autoConsent graphmodels.InboundOutboundPolicyConfigurationable) types.Object {

@@ -245,6 +245,12 @@ func (r *CrossTenantAccessPartnerSettingsResource) Update(ctx context.Context, r
 // Delete soft-deletes the active partner and, when requested, permanently deletes
 // it from the policy recycle bin. Directory deleted items are a different store.
 //
+// A DELETE can miss: on 2026-12-01 the purge DELETE returned 404 while GET kept
+// returning the partner from policy deleted items for 300 seconds, and a second
+// DELETE then returned 204 and cleared it. While either store still returns the
+// partner, the DELETE for that store is re-sent every readsPerDeleteRetry reads.
+// See tests/responses/validate_create/live_partner_nullable_settings.json.
+//
 // API Calls:
 //   - DELETE /policies/crossTenantAccessPolicy/partners/{tenantId}
 //   - GET /policies/crossTenantAccessPolicy/partners/{tenantId}
@@ -275,9 +281,21 @@ func (r *CrossTenantAccessPartnerSettingsResource) Delete(ctx context.Context, r
 	// on that active-store 404 before checking the policy recycle bin.
 	const deleteMaxRetries = 30
 	const deleteRetryInterval = 5 * time.Second
+	const readsPerDeleteRetry = 3
+	activeReads := 0
 	for attempt := 1; attempt <= deleteMaxRetries; attempt++ {
 		_, getErr := r.client.Policies().CrossTenantAccessPolicy().Partners().ByCrossTenantAccessPolicyConfigurationPartnerTenantId(tenantID).Get(ctx, nil)
-		if getErr != nil {
+		if getErr == nil {
+			activeReads++
+			if activeReads%readsPerDeleteRetry == 0 {
+				retryErr := r.client.Policies().CrossTenantAccessPolicy().Partners().ByCrossTenantAccessPolicyConfigurationPartnerTenantId(tenantID).Delete(ctx, nil)
+				if retryErr != nil && errors.GraphError(ctx, retryErr).StatusCode != 404 {
+					errors.HandleKiotaGraphError(ctx, retryErr, resp, constants.TfOperationDelete, r.WritePermissions)
+					return
+				}
+				softDeleted = softDeleted || retryErr == nil
+			}
+		} else {
 			if errors.GraphError(ctx, getErr).StatusCode != 404 {
 				errors.HandleKiotaGraphError(ctx, getErr, resp, constants.TfOperationDelete, r.ReadPermissions)
 				return
@@ -323,7 +341,7 @@ func (r *CrossTenantAccessPartnerSettingsResource) Delete(ctx context.Context, r
 	}
 	// Permanent deletion also propagates. Confirm absence in the same policy
 	// store before forgetting the partner; a successful DELETE can precede its GET.
-	absentReads := 0
+	absentReads, recycledReads := 0, 0
 	const requiredAbsentReads = 3
 	for attempt := 1; attempt <= deleteMaxRetries; attempt++ {
 		_, getErr := r.client.Policies().DeletedItems().CrossTenantPartners().ByCrossTenantAccessPolicyConfigurationPartnerTenantId(tenantID).Get(ctx, nil)
@@ -339,6 +357,14 @@ func (r *CrossTenantAccessPartnerSettingsResource) Delete(ctx context.Context, r
 			}
 		} else {
 			absentReads = 0
+			recycledReads++
+			if recycledReads%readsPerDeleteRetry == 0 {
+				retryErr := r.client.Policies().DeletedItems().CrossTenantPartners().ByCrossTenantAccessPolicyConfigurationPartnerTenantId(tenantID).Delete(ctx, nil)
+				if retryErr != nil && errors.GraphError(ctx, retryErr).StatusCode != 404 {
+					errors.HandleKiotaGraphError(ctx, retryErr, resp, constants.TfOperationDelete, r.WritePermissions)
+					return
+				}
+			}
 		}
 		if attempt == deleteMaxRetries {
 			resp.Diagnostics.AddError(

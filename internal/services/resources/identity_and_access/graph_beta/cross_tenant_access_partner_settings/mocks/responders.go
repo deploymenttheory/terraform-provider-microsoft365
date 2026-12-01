@@ -61,6 +61,16 @@ func mergeSettings(target, source map[string]any) {
 	}
 }
 
+// nullAutomaticUserConsent mirrors Graph's contract: automaticUserConsentSettings is non-nullable, so a JSON null for it
+// is rejected with 400 Request_BadRequest on POST and PATCH (live probe, 2026-12-01).
+func nullAutomaticUserConsent(requestBody map[string]any) (*http.Response, bool) {
+	if value, sent := requestBody["automaticUserConsentSettings"]; !sent || value != nil {
+		return nil, false
+	}
+	const body = `{"error":{"code":"Request_BadRequest","message":"A null value was found for the property named 'automaticUserConsentSettings'."}}`
+	return httpmock.NewStringResponse(400, body), true
+}
+
 func (m *CrossTenantAccessPartnerSettingsMock) RegisterMocks() {
 	mockState.Lock()
 	mockState.partnerSettings = make(map[string]map[string]any)
@@ -82,6 +92,9 @@ func (m *CrossTenantAccessPartnerSettingsMock) RegisterMocks() {
 		tenantID, ok := requestBody["tenantId"].(string)
 		if !ok || tenantID == "" {
 			return httpmock.NewStringResponse(400, `{"error":{"code":"BadRequest","message":"tenantId is required"}}`), nil
+		}
+		if resp, rejected := nullAutomaticUserConsent(requestBody); rejected {
+			return resp, nil
 		}
 
 		mockState.Lock()
@@ -154,6 +167,9 @@ func (m *CrossTenantAccessPartnerSettingsMock) RegisterMocks() {
 			var requestBody map[string]any
 			if err := json.NewDecoder(req.Body).Decode(&requestBody); err != nil {
 				return httpmock.NewStringResponse(400, fmt.Sprintf(`{"error":{"code":"BadRequest","message":"Invalid request body: %s"}}`, err.Error())), nil
+			}
+			if resp, rejected := nullAutomaticUserConsent(requestBody); rejected {
+				return resp, nil
 			}
 
 			mockState.Lock()

@@ -516,6 +516,8 @@ func TestUnitResourceCrossTenantAccessPartnerSettings_12_InheritanceDrift(t *tes
 			inherited := resource.ComposeTestCheckFunc(
 				resource.TestCheckNoResourceAttr(name, "tenant_restrictions.users_and_groups.access_type"),
 				resource.TestCheckNoResourceAttr(name, "inbound_trust.is_mfa_accepted"),
+				resource.TestCheckNoResourceAttr(name, "automatic_user_consent_settings.inbound_allowed"),
+				resource.TestCheckNoResourceAttr(name, "automatic_user_consent_settings.outbound_allowed"),
 				resource.TestCheckResourceAttr(name, "b2b_collaboration_outbound.users_and_groups.access_type", "allowed"),
 			)
 			resource.UnitTest(t, resource.TestCase{
@@ -529,6 +531,7 @@ func TestUnitResourceCrossTenantAccessPartnerSettings_12_InheritanceDrift(t *tes
 							plancheck.ExpectResourceAction(name, plancheck.ResourceActionUpdate),
 							plancheck.ExpectKnownValue(name, tfjsonpath.New("tenant_restrictions"), knownvalue.Null()),
 							plancheck.ExpectKnownValue(name, tfjsonpath.New("inbound_trust"), knownvalue.Null()),
+							plancheck.ExpectKnownValue(name, tfjsonpath.New("automatic_user_consent_settings"), knownvalue.Null()),
 						}},
 					},
 					{Config: config, PlanOnly: true},
@@ -562,7 +565,8 @@ func introducePartnerOverride(t *testing.T) {
 			"usersAndGroups": map[string]any{"accessType": "allowed", "targets": []map[string]string{{"target": "AllUsers", "targetType": "user"}}},
 			"applications":   map[string]any{"accessType": "allowed", "targets": []map[string]string{{"target": "AllApplications", "targetType": "application"}}},
 		},
-		"inboundTrust": map[string]any{"isMfaAccepted": true, "isCompliantDeviceAccepted": true, "isHybridAzureADJoinedDeviceAccepted": true},
+		"inboundTrust":                 map[string]any{"isMfaAccepted": true, "isCompliantDeviceAccepted": true, "isHybridAzureADJoinedDeviceAccepted": true},
+		"automaticUserConsentSettings": map[string]any{"inboundAllowed": true, "outboundAllowed": true},
 	}
 	body, err := json.Marshal(payload)
 	if err != nil {

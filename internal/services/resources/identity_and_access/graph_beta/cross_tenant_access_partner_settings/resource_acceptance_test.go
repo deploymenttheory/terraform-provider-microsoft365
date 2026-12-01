@@ -292,6 +292,77 @@ func TestAccResourceCrossTenantAccessPartnerSettings_04_UpdateMaximalToMinimal(t
 	})
 }
 
+// TestAccResourceCrossTenantAccessPartnerSettings_05_EnforceDefaultInheritance tests issue #5023: with
+// enforce_default_inheritance, an omitted automatic_user_consent_settings must inherit the tenant default on create,
+// and removing it after it was configured must restore inheritance. Graph rejects a null automaticUserConsentSettings.
+func TestAccResourceCrossTenantAccessPartnerSettings_05_EnforceDefaultInheritance(t *testing.T) {
+	r := resourceType + ".test"
+	waitForConsistency := func(_ *terraform.State) error {
+		testlog.WaitForConsistency("cross-tenant access partner settings", 20*time.Second)
+		time.Sleep(20 * time.Second)
+		return nil
+	}
+	inherited := resource.ComposeTestCheckFunc(
+		waitForConsistency,
+		check.That(r).ExistsInGraph(testResource),
+		check.That(r).Key("enforce_default_inheritance").HasValue("true"),
+		check.That(r).Key("b2b_collaboration_outbound.users_and_groups.access_type").HasValue("allowed"),
+		resource.TestCheckNoResourceAttr(r, "automatic_user_consent_settings.inbound_allowed"),
+		resource.TestCheckNoResourceAttr(r, "automatic_user_consent_settings.outbound_allowed"),
+		resource.TestCheckNoResourceAttr(r, "inbound_trust.is_mfa_accepted"),
+		resource.TestCheckNoResourceAttr(r, "tenant_restrictions.users_and_groups.access_type"),
+	)
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"random": {
+				Source:            "hashicorp/random",
+				VersionConstraint: constants.ExternalProviderRandomVersion,
+			},
+			"time": {
+				Source:            "hashicorp/time",
+				VersionConstraint: constants.ExternalProviderTimeVersion,
+			},
+		},
+		CheckDestroy: testAccCheckCrossTenantAccessPartnerSettingsDestroy,
+		Steps: []resource.TestStep{
+			{
+				PreConfig: func() {
+					testlog.StepAction(resourceType, "Step 1: Creating with every unset setting inherited")
+				},
+				Config: loadAcceptanceConfig("resource_05_enforce_default_inheritance_step1.tf"),
+				Check:  inherited,
+			},
+			{
+				PreConfig: func() {
+					testlog.StepAction(resourceType, "Step 2: Configuring partner-specific automatic user consent")
+				},
+				Config: loadAcceptanceConfig("resource_05_enforce_default_inheritance_step2.tf"),
+				Check: resource.ComposeTestCheckFunc(
+					waitForConsistency,
+					check.That(r).Key("automatic_user_consent_settings.inbound_allowed").HasValue("true"),
+					check.That(r).Key("automatic_user_consent_settings.outbound_allowed").HasValue("true"),
+				),
+			},
+			{
+				PreConfig: func() {
+					testlog.StepAction(resourceType, "Step 3: Removing automatic user consent to restore inheritance")
+				},
+				Config: loadAcceptanceConfig("resource_05_enforce_default_inheritance_step1.tf"),
+				Check:  inherited,
+			},
+			{
+				PreConfig: func() {
+					testlog.StepAction(resourceType, "Step 4: Confirming inherited settings plan no changes")
+				},
+				Config:   loadAcceptanceConfig("resource_05_enforce_default_inheritance_step1.tf"),
+				PlanOnly: true,
+			},
+		},
+	})
+}
+
 // testAccCheckCrossTenantAccessPartnerSettingsDestroy checks both actual stores.
 // Replica reads can briefly reappear after a 404, so require stable absence.
 func testAccCheckCrossTenantAccessPartnerSettingsDestroy(s *terraform.State) error {
