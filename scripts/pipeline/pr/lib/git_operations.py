@@ -48,6 +48,17 @@ def get_changed_files(base_ref: str, file_extension: str = ".go") -> List[str]:
     return [name for name in result.stdout.split("\0") if name.endswith(file_extension)]
 
 
+def is_go_ignored_directory(directory: Path) -> bool:
+    """Report whether the go tool ignores a directory.
+
+    Go skips directories whose name starts with "." or "_", and testdata, so
+    "./..." never builds them and naming one explicitly can fail (for example
+    internal/services/resources/_resource_template, a scaffold that mixes
+    package names).
+    """
+    return any(part.startswith((".", "_")) or part == "testdata" for part in directory.parts)
+
+
 def get_changed_packages(base_ref: str) -> List[str]:
     """Get list of changed Go packages.
 
@@ -63,10 +74,12 @@ def get_changed_packages(base_ref: str) -> List[str]:
         return []
 
     # Include both sides of renames and directories affected by deletions.
-    # Completely deleted packages cannot be passed to Go tooling.
+    # Completely deleted packages, and directories Go ignores, cannot be passed to Go tooling.
     packages: Set[str] = set()
     for file_path in go_files:
         directory = Path(file_path).parent
+        if is_go_ignored_directory(directory):
+            continue
         if directory.is_dir() and any(directory.glob("*.go")):
             packages.add(directory.as_posix())
 
