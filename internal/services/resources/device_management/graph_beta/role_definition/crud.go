@@ -182,6 +182,7 @@ func (r *RoleDefinitionResource) Update(ctx context.Context, req resource.Update
 
 	tflog.Debug(ctx, "Patched base RoleDefinition successfully")
 
+	resp.Diagnostics.Append(crud.CarryPlannedTimeouts(ctx, req.Plan, &resp.State)...)
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	stateContainer := &crud.UpdateResponseContainer{UpdateResponse: resp}
 
