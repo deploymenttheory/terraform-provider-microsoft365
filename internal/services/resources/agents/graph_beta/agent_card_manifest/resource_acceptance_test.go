@@ -26,6 +26,7 @@ func TestAccResourceAgentCardManifest_Lifecycle(t *testing.T) {
 		t.Skip("Set M365_AGENT_CARD_MANIFEST_TEST_ID to a dedicated existing manifest; Graph provides no standalone manifest POST or DELETE")
 	}
 	mocks.TestAccPreCheck(t)
+	acceptance.SkipIfAgentRegistryUnavailable(t)
 	client, err := acceptance.TestGraphClient()
 	require.NoError(t, err)
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)

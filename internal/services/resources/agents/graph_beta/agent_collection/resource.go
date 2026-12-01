@@ -84,6 +84,7 @@ func (r *AgentCollectionResource) IdentitySchema(ctx context.Context, req resour
 // Schema returns the schema for the resource.
 func (r *AgentCollectionResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		DeprecationMessage:  constants.AgentRegistryDeprecationMessage,
 		MarkdownDescription: "Manages an Agent Collection in the Microsoft Entra Agent Registry using the `/agentRegistry/agentCollections` endpoint. This resource is used to group agent instances for organizational and access control purposes.\n\n**Reserved Collections**: Two system-reserved collections are always available per tenant:\n- **Global** (ID: `00000000-0000-0000-0000-000000000001`): Tenant-wide pool of generally available agents\n- **Quarantined** (ID: `00000000-0000-0000-0000-000000000002`): Holding area for blocked/review-pending agents\n\nReserved collections cannot be updated or deleted. Attempting to create a collection with a reserved name returns a 409 Conflict error.\n\nFor more information, see the [agentCollection resource type](https://learn.microsoft.com/en-us/graph/api/resources/agentcollection?view=graph-rest-beta).",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

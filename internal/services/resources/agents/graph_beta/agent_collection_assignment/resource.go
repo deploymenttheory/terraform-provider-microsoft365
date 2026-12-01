@@ -111,6 +111,7 @@ func (r *AgentCollectionAssignmentResource) IdentitySchema(ctx context.Context, 
 // Schema returns the schema for the resource.
 func (r *AgentCollectionAssignmentResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		DeprecationMessage:  constants.AgentRegistryDeprecationMessage,
 		MarkdownDescription: "Manages the assignment of an agent instance to an agent collection in the Microsoft Entra Agent Registry. " +
 			"This resource adds an agent instance as a member of an agent collection.\n\n" +
 			"Use this resource to control which agent instances belong to which collections for organizational and access control purposes.",

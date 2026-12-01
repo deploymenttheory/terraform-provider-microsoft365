@@ -32,7 +32,7 @@ func loadAcceptanceTestTerraform(filename string) string {
 // TestAccAgentInstanceResource_Minimal tests creating an agent instance with minimal configuration
 func TestAccResourceAgentInstance_01_Minimal(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
+		PreCheck:                 func() { mocks.TestAccPreCheck(t); acceptance.SkipIfAgentRegistryUnavailable(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy: destroy.CheckDestroyedAllFunc(
 			testResource,
@@ -93,7 +93,7 @@ func TestAccResourceAgentInstance_01_Minimal(t *testing.T) {
 // TestAccAgentInstanceResource_Maximal tests creating an agent instance with maximal configuration
 func TestAccResourceAgentInstance_02_Maximal(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
+		PreCheck:                 func() { mocks.TestAccPreCheck(t); acceptance.SkipIfAgentRegistryUnavailable(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy: destroy.CheckDestroyedAllFunc(
 			testResource,
@@ -165,7 +165,7 @@ func TestAccResourceAgentInstance_02_Maximal(t *testing.T) {
 // TestAccAgentInstanceResource_UpdateMinimalToMaximal tests updating from minimal to maximal configuration
 func TestAccResourceAgentInstance_03_UpdateMinimalToMaximal(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
+		PreCheck:                 func() { mocks.TestAccPreCheck(t); acceptance.SkipIfAgentRegistryUnavailable(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy: destroy.CheckDestroyedAllFunc(
 			testResource,
@@ -235,7 +235,7 @@ func TestAccResourceAgentInstance_03_UpdateMinimalToMaximal(t *testing.T) {
 // TestAccAgentInstanceResource_UpdateMaximalToMinimal tests updating from maximal to minimal configuration
 func TestAccResourceAgentInstance_04_UpdateMaximalToMinimal(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
+		PreCheck:                 func() { mocks.TestAccPreCheck(t); acceptance.SkipIfAgentRegistryUnavailable(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy: destroy.CheckDestroyedAllFunc(
 			testResource,

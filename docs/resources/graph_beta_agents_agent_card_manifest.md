@@ -9,6 +9,8 @@ description: |-
 
 Manages an existing Microsoft Graph beta agent card manifest using GET and PATCH /agentRegistry/agentCardManifests/{id}. Create adopts and patches the existing manifest; it does not create an agent instance or a manifest. Destroy removes Terraform state only because Graph documents no standalone manifest DELETE operation. Create the manifest through an agent instance first. Unconfigured optional properties retain remote values; explicitly empty collections are sent as empty arrays. Do not configure the same manifest fields in another Terraform resource. Security dictionaries and extension parameters use JSON to preserve their extensible shape.
 
+~> **Deprecated:** This resource uses the Microsoft Graph beta Agent Registry APIs (`/agentRegistry`), which Microsoft has deprecated in favour of the Agent Registry APIs powered by Microsoft Agent 365. Microsoft Graph may reject or fail these requests, and this resource will be removed in a future major release. See [Agent Registry convergence](https://learn.microsoft.com/en-us/entra/agent-id/agent-registry-convergence).
+
 ## Microsoft Documentation
 
 - [Agent card manifest](https://learn.microsoft.com/en-us/graph/api/resources/agentcardmanifest?view=graph-rest-beta)

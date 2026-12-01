@@ -21,6 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	msgraphbetasdk "github.com/microsoftgraph/msgraph-beta-sdk-go"
 
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 	commonschema "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/schema"
 )
@@ -77,6 +78,7 @@ func (r *AgentCardManifestResource) IdentitySchema(_ context.Context, _ resource
 
 func (r *AgentCardManifestResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		DeprecationMessage:  constants.AgentRegistryDeprecationMessage,
 		MarkdownDescription: "Manages an existing Microsoft Graph beta agent card manifest using GET and PATCH /agentRegistry/agentCardManifests/{id}. Create adopts and patches the existing manifest; it does not create an agent instance or a manifest. Destroy removes Terraform state only because Graph documents no standalone manifest DELETE operation. Create the manifest through an agent instance first. Unconfigured optional properties retain remote values; explicitly empty collections are sent as empty arrays. Do not configure the same manifest fields in another Terraform resource. Security dictionaries and extension parameters use JSON to preserve their extensible shape.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{

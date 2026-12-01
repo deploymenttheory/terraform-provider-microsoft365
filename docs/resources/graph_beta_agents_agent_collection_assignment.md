@@ -13,6 +13,8 @@ Manages the assignment of an agent instance to an agent collection in the Micros
 
 Use this resource to control which agent instances belong to which collections for organizational and access control purposes.
 
+~> **Deprecated:** This resource uses the Microsoft Graph beta Agent Registry APIs (`/agentRegistry`), which Microsoft has deprecated in favour of the Agent Registry APIs powered by Microsoft Agent 365. Microsoft Graph may reject or fail these requests, and this resource will be removed in a future major release. See [Agent Registry convergence](https://learn.microsoft.com/en-us/entra/agent-id/agent-registry-convergence).
+
 ## Microsoft Documentation
 
 - [agentCollection resource type](https://learn.microsoft.com/en-us/graph/api/resources/agentcollection?view=graph-rest-beta)
