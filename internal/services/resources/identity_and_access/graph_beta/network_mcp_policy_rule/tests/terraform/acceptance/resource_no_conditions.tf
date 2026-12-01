@@ -6,11 +6,13 @@ resource "microsoft365_graph_beta_identity_and_access_network_mcp_policy" "test"
   default_action = "block"
 }
 
+# Graph rejects removing the last condition of an enabled or report-only rule ("An enabled or report-only rule cannot
+# lose its last implemented condition"), so the conditions are cleared while the rule stays disabled.
 resource "microsoft365_graph_beta_identity_and_access_network_mcp_policy_rule" "test" {
   mcp_policy_id = microsoft365_graph_beta_identity_and_access_network_mcp_policy.test.id
   name          = "tf-api-probe-rule-${random_id.suffix.hex}-updated"
 
   action   = "block"
   priority = 65001
-  enabled  = true
+  enabled  = false
 }
