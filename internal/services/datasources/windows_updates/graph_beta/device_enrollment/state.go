@@ -5,11 +5,11 @@ import (
 	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models/windowsupdates"
 )
 
-// mapDeviceToModel maps a Windows Updates updatable asset to the Terraform model.
+// MapRemoteStateToTerraform maps a Windows Updates updatable asset to the Terraform model.
 //
 // Graph returns enrollment information for every update category, including categories the device is not enrolled in
 // (enrollmentState notEnrolled). Only categories the device is enrolled in, or moving into or out of, are mapped.
-func mapDeviceToModel(device graphmodels.UpdatableAssetable) EnrolledDevice {
+func MapRemoteStateToTerraform(device graphmodels.UpdatableAssetable) EnrolledDevice {
 	enrolledDevice := EnrolledDevice{
 		ID:          types.StringValue(*device.GetId()),
 		Enrollments: []UpdateManagementEnrollment{},
@@ -22,9 +22,24 @@ func mapDeviceToModel(device graphmodels.UpdatableAssetable) EnrolledDevice {
 	}
 
 	if enrollment := azureADDevice.GetEnrollment(); enrollment != nil {
-		enrolledDevice.Enrollments = appendEnrollment(enrolledDevice.Enrollments, "driver", enrollment.GetDriver())
-		enrolledDevice.Enrollments = appendEnrollment(enrolledDevice.Enrollments, "feature", enrollment.GetFeature())
-		enrolledDevice.Enrollments = appendEnrollment(enrolledDevice.Enrollments, "quality", enrollment.GetQuality())
+		categories := []struct {
+			name        string
+			information graphmodels.UpdateCategoryEnrollmentInformationable
+		}{{"driver", enrollment.GetDriver()}, {"feature", enrollment.GetFeature()}, {"quality", enrollment.GetQuality()}}
+
+		for _, category := range categories {
+			if category.information == nil || category.information.GetEnrollmentState() == nil {
+				continue
+			}
+			state := *category.information.GetEnrollmentState()
+			if state == graphmodels.NOTENROLLED_ENROLLMENTSTATE {
+				continue
+			}
+			enrolledDevice.Enrollments = append(enrolledDevice.Enrollments, UpdateManagementEnrollment{
+				UpdateCategory:  types.StringValue(category.name),
+				EnrollmentState: types.StringValue(state.String()),
+			})
+		}
 	}
 
 	for _, deviceError := range azureADDevice.GetErrors() {
@@ -37,12 +52,4 @@ func mapDeviceToModel(device graphmodels.UpdatableAssetable) EnrolledDevice {
 	}
 
 	return enrolledDevice
-}
-
-// appendEnrollment adds the category to enrollments unless Graph reports it as not enrolled.
-func appendEnrollment(enrollments []UpdateManagementEnrollment, category string, information graphmodels.UpdateCategoryEnrollmentInformationable) []UpdateManagementEnrollment {
-	if information == nil || information.GetEnrollmentState() == nil || *information.GetEnrollmentState() == graphmodels.NOTENROLLED_ENROLLMENTSTATE {
-		return enrollments
-	}
-	return append(enrollments, UpdateManagementEnrollment{UpdateCategory: types.StringValue(category), EnrollmentState: types.StringValue(information.GetEnrollmentState().String())})
 }

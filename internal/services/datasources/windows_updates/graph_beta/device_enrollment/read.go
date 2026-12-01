@@ -121,7 +121,7 @@ func (d *DeviceEnrollmentDataSource) getDeviceByEntraId(ctx context.Context, obj
 			Get(ctx, nil)
 
 		if err == nil && device != nil && device.GetId() != nil {
-			return []EnrolledDevice{mapDeviceToModel(device)}, nil
+			return []EnrolledDevice{MapRemoteStateToTerraform(device)}, nil
 		}
 
 		if err != nil {
@@ -158,7 +158,9 @@ func (d *DeviceEnrollmentDataSource) getDeviceByName(ctx context.Context, object
 	tflog.Debug(ctx, fmt.Sprintf("Looking up device by name: %s", deviceName))
 
 	filter := fmt.Sprintf("displayName eq '%s'", strings.ReplaceAll(deviceName, "'", "''"))
-	devices, err := d.client.Devices().Get(ctx, &graphdevices.DevicesRequestBuilderGetRequestConfiguration{QueryParameters: &graphdevices.DevicesRequestBuilderGetQueryParameters{Filter: &filter, Select: []string{"id", "deviceId", "displayName"}}})
+	devices, err := d.client.Devices().Get(ctx, &graphdevices.DevicesRequestBuilderGetRequestConfiguration{
+		QueryParameters: &graphdevices.DevicesRequestBuilderGetQueryParameters{Filter: &filter, Select: []string{"id", "deviceId", "displayName"}},
+	})
 	if err != nil {
 		return nil, fmt.Errorf("failed to query Entra devices: %w", err)
 	}
@@ -242,7 +244,7 @@ func (d *DeviceEnrollmentDataSource) listAllDevices(ctx context.Context, object 
 
 		err = pageIterator.Iterate(ctx, func(item graphmodels.UpdatableAssetable) bool {
 			if item != nil && item.GetId() != nil {
-				devices = append(devices, mapDeviceToModel(item))
+				devices = append(devices, MapRemoteStateToTerraform(item))
 			}
 			return true
 		})
