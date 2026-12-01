@@ -1,0 +1,363 @@
+[
+  {
+    "step": "20_put_tenant_only",
+    "request": {
+      "method": "PUT",
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d"
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": null,
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "groupSyncInbound": null,
+        "roleEnabledGroupSyncInbound": null,
+        "userSyncInbound": null
+      }
+    }
+  },
+  {
+    "step": "20b_delete",
+    "delete_status": 204,
+    "reads": 3,
+    "seconds_to_first_stable_404": 0.4804676,
+    "converged": true
+  },
+  {
+    "step": "21_put_user_empty_object",
+    "request": {
+      "method": "PUT",
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "userSyncInbound": {}
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": null,
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "groupSyncInbound": null,
+        "roleEnabledGroupSyncInbound": null,
+        "userSyncInbound": {
+          "isSyncAllowed": null
+        }
+      }
+    }
+  },
+  {
+    "step": "21b_delete",
+    "delete_status": 404,
+    "reads": 92,
+    "seconds_to_first_stable_404": null,
+    "converged": false
+  },
+  {
+    "step": "22_put_user_empty_group_empty",
+    "request": {
+      "method": "PUT",
+      "body": {
+        "userSyncInbound": {},
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "groupSyncInbound": {}
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "Request_MultipleObjectsWithSameKeyValue",
+          "message": "A conflicting object with one or more of the specified property values is present in the directory.",
+          "details": [
+            {
+              "code": "ConflictingObjects",
+              "message": "A conflicting object with one or more of the specified property values is present in the directory.",
+              "target": "PartnerPolicy_baaae82a-8c94-4e38-86ea-561147cd87bb",
+              "blockedWord": "",
+              "prefix": "",
+              "suffix": ""
+            }
+          ],
+          "innerError": {
+            "date": "2026-12-01T09:03:17",
+            "request-id": "ab0c65f0-ca7c-46ba-a9f7-af1f959a488b",
+            "client-request-id": "ab0c65f0-ca7c-46ba-a9f7-af1f959a488b"
+          }
+        }
+      }
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": null,
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "groupSyncInbound": null,
+        "roleEnabledGroupSyncInbound": null,
+        "userSyncInbound": {
+          "isSyncAllowed": null
+        }
+      }
+    }
+  },
+  {
+    "step": "23_put_both_true",
+    "request": {
+      "method": "PUT",
+      "body": {
+        "userSyncInbound": {
+          "isSyncAllowed": true
+        },
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "groupSyncInbound": {
+          "isSyncAllowed": true
+        }
+      }
+    },
+    "response": {
+      "status": 409,
+      "body": {
+        "error": {
+          "code": "Request_MultipleObjectsWithSameKeyValue",
+          "message": "A conflicting object with one or more of the specified property values is present in the directory.",
+          "details": [
+            {
+              "code": "ConflictingObjects",
+              "message": "A conflicting object with one or more of the specified property values is present in the directory.",
+              "target": "PartnerPolicy_baaae82a-8c94-4e38-86ea-561147cd87bb",
+              "blockedWord": "",
+              "prefix": "",
+              "suffix": ""
+            }
+          ],
+          "innerError": {
+            "date": "2026-12-01T09:03:23",
+            "request-id": "519c81da-0956-4619-940b-922ea0ec1076",
+            "client-request-id": "519c81da-0956-4619-940b-922ea0ec1076"
+          }
+        }
+      }
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": null,
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "groupSyncInbound": null,
+        "roleEnabledGroupSyncInbound": null,
+        "userSyncInbound": {
+          "isSyncAllowed": null
+        }
+      }
+    }
+  },
+  {
+    "step": "24_patch_user_empty_object",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "userSyncInbound": {}
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": null,
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "groupSyncInbound": null,
+        "roleEnabledGroupSyncInbound": null,
+        "userSyncInbound": {
+          "isSyncAllowed": null
+        }
+      }
+    }
+  },
+  {
+    "step": "25_patch_group_empty_object",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "groupSyncInbound": {}
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": null,
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "groupSyncInbound": null,
+        "roleEnabledGroupSyncInbound": null,
+        "userSyncInbound": {
+          "isSyncAllowed": null
+        }
+      }
+    }
+  },
+  {
+    "step": "26_patch_both_empty_objects",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "groupSyncInbound": {},
+        "userSyncInbound": {}
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": false,
+      "status": 200,
+      "body": "{\"@odata.context\":\"https://graph.microsoft.com/beta/$metadata#policies/crossTenantAccessPolicy/partners('a22ff489-2ea9-48de-8d58-fa130b532d5d')/identitySynchronization/$entity\",\"tenantId\":\"a22ff489-2ea9-48de-8d58-fa130b532d5d\",\"displayName\":null,\"deletedDateTime\":null,\"externalCloudAuthorizedApplicationId\":null,\"roleEnabledGroupSyncInbound\":null,\"groupSyncInbound\":{{\"error\":{\"code\":\"InternalServerError\",\"message\":\"The property 'isSyncAllowed[Nullable=False]' of type 'Edm.Boolean' has a null value, which is not allowed.\",\"innerError\":{\"date\":\"2026-12-01T09:05:16\",\"request-id\":\"6ccb1d33-2228-43eb-b803-40f2397f13b2\",\"client-request-id\":\"6ccb1d33-2228-43eb-b803-40f2397f13b2\"}}}"
+    }
+  },
+  {
+    "step": "27_patch_display_name_only",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "displayName": "probe-optional"
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": false,
+      "status": 200,
+      "body": "{\"@odata.context\":\"https://graph.microsoft.com/beta/$metadata#policies/crossTenantAccessPolicy/partners('a22ff489-2ea9-48de-8d58-fa130b532d5d')/identitySynchronization/$entity\",\"tenantId\":\"a22ff489-2ea9-48de-8d58-fa130b532d5d\",\"displayName\":\"probe-optional\",\"deletedDateTime\":null,\"externalCloudAuthorizedApplicationId\":null,\"roleEnabledGroupSyncInbound\":null,\"groupSyncInbound\":{{\"error\":{\"code\":\"InternalServerError\",\"message\":\"The property 'isSyncAllowed[Nullable=False]' of type 'Edm.Boolean' has a null value, which is not allowed.\",\"innerError\":{\"date\":\"2026-12-01T09:06:52\",\"request-id\":\"f8b32265-8f7d-4f91-a0d1-1edbc1474f14\",\"client-request-id\":\"f8b32265-8f7d-4f91-a0d1-1edbc1474f14\"}}}"
+    }
+  },
+  {
+    "step": "28_patch_both_false",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "groupSyncInbound": {
+          "isSyncAllowed": false
+        },
+        "userSyncInbound": {
+          "isSyncAllowed": false
+        }
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": "probe-optional",
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "roleEnabledGroupSyncInbound": null,
+        "groupSyncInbound": {
+          "isSyncAllowed": false
+        },
+        "userSyncInbound": {
+          "isSyncAllowed": false
+        }
+      }
+    }
+  },
+  {
+    "step": "29_patch_user_empty_object_from_false",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "userSyncInbound": {}
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": "probe-optional",
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "roleEnabledGroupSyncInbound": null,
+        "groupSyncInbound": {
+          "isSyncAllowed": false
+        },
+        "userSyncInbound": {
+          "isSyncAllowed": null
+        }
+      }
+    }
+  },
+  {
+    "step": "30_patch_user_null",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "userSyncInbound": null
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": "probe-optional",
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "roleEnabledGroupSyncInbound": null,
+        "groupSyncInbound": {
+          "isSyncAllowed": false
+        },
+        "userSyncInbound": {
+          "isSyncAllowed": null
+        }
+      }
+    }
+  }
+]

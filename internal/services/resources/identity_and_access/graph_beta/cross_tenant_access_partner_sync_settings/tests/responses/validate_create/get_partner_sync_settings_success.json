@@ -1,0 +1,12 @@
+{
+  "@odata.context": "https://graph.microsoft.com/beta/$metadata#policies/crossTenantAccessPolicy/partners('a22ff489-2ea9-48de-8d58-fa130b532d5d')/identitySynchronization/$entity",
+  "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+  "displayName": null,
+  "deletedDateTime": null,
+  "externalCloudAuthorizedApplicationId": null,
+  "groupSyncInbound": null,
+  "roleEnabledGroupSyncInbound": null,
+  "userSyncInbound": {
+    "isSyncAllowed": true
+  }
+}

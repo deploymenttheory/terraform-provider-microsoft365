@@ -1,0 +1,351 @@
+[
+  {
+    "step": "10_put_without_partner_config",
+    "request": {
+      "method": "PUT",
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "userSyncInbound": {
+          "isSyncAllowed": true
+        },
+        "groupSyncInbound": {
+          "isSyncAllowed": true
+        }
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "Directory_ObjectNotFound",
+          "message": "Unable to read the company information from the directory.",
+          "innerError": {
+            "date": "2026-11-30T07:56:05",
+            "request-id": "4cb9574d-17a3-4eba-83bb-57cd01bc7507",
+            "client-request-id": "4cb9574d-17a3-4eba-83bb-57cd01bc7507"
+          }
+        }
+      }
+    },
+    "stable_read": {
+      "stable": false,
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "Directory_ObjectNotFound",
+          "message": "Unable to read the company information from the directory.",
+          "innerError": {
+            "date": "2026-11-30T07:57:37",
+            "request-id": "3843d274-fb1a-41b4-9b11-92e3d3993ffe",
+            "client-request-id": "3843d274-fb1a-41b4-9b11-92e3d3993ffe"
+          }
+        }
+      }
+    }
+  },
+  {
+    "step": "11_put_user_false_group_true",
+    "request": {
+      "method": "PUT",
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "userSyncInbound": {
+          "isSyncAllowed": false
+        },
+        "groupSyncInbound": {
+          "isSyncAllowed": true
+        }
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": {
+          "code": "Request_BadRequest",
+          "message": "Group sync is not allowed without User sync.",
+          "innerError": {
+            "date": "2026-11-30T07:57:47",
+            "request-id": "d975122d-a3c4-45c6-968c-8d204f5d2f03",
+            "client-request-id": "d975122d-a3c4-45c6-968c-8d204f5d2f03"
+          }
+        }
+      }
+    },
+    "stable_read": {
+      "stable": false,
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "Directory_ObjectNotFound",
+          "message": "Unable to read the company information from the directory.",
+          "innerError": {
+            "date": "2026-11-30T07:59:19",
+            "request-id": "ef144f24-a4c1-420b-8ac2-ee431856023a",
+            "client-request-id": "ef144f24-a4c1-420b-8ac2-ee431856023a"
+          }
+        }
+      }
+    }
+  },
+  {
+    "step": "12_put_both_false",
+    "request": {
+      "method": "PUT",
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": "probe-edge",
+        "userSyncInbound": {
+          "isSyncAllowed": false
+        },
+        "groupSyncInbound": {
+          "isSyncAllowed": false
+        }
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": "probe-edge",
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "roleEnabledGroupSyncInbound": null,
+        "groupSyncInbound": {
+          "isSyncAllowed": false
+        },
+        "userSyncInbound": {
+          "isSyncAllowed": false
+        }
+      }
+    }
+  },
+  {
+    "step": "13_patch_group_true_user_false",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "groupSyncInbound": {
+          "isSyncAllowed": true
+        }
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": {
+          "code": "Request_BadRequest",
+          "message": "Group sync is not allowed without User sync.",
+          "innerError": {
+            "date": "2026-11-30T07:59:42",
+            "request-id": "2bac8279-93fe-4cbd-8793-042650041452",
+            "client-request-id": "2bac8279-93fe-4cbd-8793-042650041452"
+          }
+        }
+      }
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": "probe-edge",
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "roleEnabledGroupSyncInbound": null,
+        "groupSyncInbound": {
+          "isSyncAllowed": false
+        },
+        "userSyncInbound": {
+          "isSyncAllowed": false
+        }
+      }
+    }
+  },
+  {
+    "step": "14_patch_both_true",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "userSyncInbound": {
+          "isSyncAllowed": true
+        },
+        "groupSyncInbound": {
+          "isSyncAllowed": true
+        }
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": "probe-edge",
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "roleEnabledGroupSyncInbound": null,
+        "groupSyncInbound": {
+          "isSyncAllowed": true
+        },
+        "userSyncInbound": {
+          "isSyncAllowed": true
+        }
+      }
+    }
+  },
+  {
+    "step": "15_patch_user_false_keep_group",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "userSyncInbound": {
+          "isSyncAllowed": false
+        }
+      }
+    },
+    "response": {
+      "status": 400,
+      "body": {
+        "error": {
+          "code": "Request_BadRequest",
+          "message": "Group sync is not allowed without User sync.",
+          "innerError": {
+            "date": "2026-11-30T07:59:59",
+            "request-id": "6b06b315-78d3-4742-b4f0-a4c5922e5a06",
+            "client-request-id": "6b06b315-78d3-4742-b4f0-a4c5922e5a06"
+          }
+        }
+      }
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": "probe-edge",
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "roleEnabledGroupSyncInbound": null,
+        "groupSyncInbound": {
+          "isSyncAllowed": true
+        },
+        "userSyncInbound": {
+          "isSyncAllowed": true
+        }
+      }
+    }
+  },
+  {
+    "step": "16_patch_display_name",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "displayName": "probe-renamed"
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": "probe-edge",
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "roleEnabledGroupSyncInbound": null,
+        "groupSyncInbound": {
+          "isSyncAllowed": true
+        },
+        "userSyncInbound": {
+          "isSyncAllowed": true
+        }
+      }
+    }
+  },
+  {
+    "step": "17_patch_group_null",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "groupSyncInbound": null
+      }
+    },
+    "response": {
+      "status": 204,
+      "body": null
+    },
+    "stable_read": {
+      "stable": true,
+      "status": 200,
+      "body": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "displayName": "probe-renamed",
+        "deletedDateTime": null,
+        "externalCloudAuthorizedApplicationId": null,
+        "groupSyncInbound": null,
+        "roleEnabledGroupSyncInbound": null,
+        "userSyncInbound": {
+          "isSyncAllowed": true
+        }
+      }
+    }
+  },
+  {
+    "step": "18_delete_propagation",
+    "delete_status": 204,
+    "reads": 8,
+    "seconds_to_first_stable_404": 16.189152,
+    "converged": true
+  },
+  {
+    "step": "19_patch_after_delete",
+    "request": {
+      "method": "PATCH",
+      "body": {
+        "userSyncInbound": {
+          "isSyncAllowed": true
+        }
+      }
+    },
+    "response": {
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "Directory_ObjectNotFound",
+          "message": "Unable to read the company information from the directory.",
+          "innerError": {
+            "date": "2026-11-30T08:00:51",
+            "request-id": "d8d17c68-73a3-4728-8add-a6bbd718c0a7",
+            "client-request-id": "d8d17c68-73a3-4728-8add-a6bbd718c0a7"
+          }
+        }
+      }
+    },
+    "stable_read": {
+      "stable": false,
+      "status": 404,
+      "body": {
+        "error": {
+          "code": "Directory_ObjectNotFound",
+          "message": "Unable to read the company information from the directory.",
+          "innerError": {
+            "date": "2026-11-30T08:02:23",
+            "request-id": "145af1f7-366b-4cd9-88f9-0d72e80bffe5",
+            "client-request-id": "145af1f7-366b-4cd9-88f9-0d72e80bffe5"
+          }
+        }
+      }
+    }
+  }
+]
