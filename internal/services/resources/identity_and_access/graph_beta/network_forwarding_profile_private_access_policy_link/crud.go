@@ -22,9 +22,9 @@
 //
 // Evidence:
 //   - SDK: github.com/microsoftgraph/msgraph-beta-sdk-go@v0.168.0 has no deviceForwardingProfiles request builder in
-//     networkaccess, so the policy links of pre-logon (device) profiles cannot be read or changed through the SDK.
+//     networkaccess, so the policy links of Device Access profiles cannot be read or changed through the SDK.
 //   - Learn: none. There is no deviceForwardingProfiles resource or API page; the endpoint follows the Entra admin
-//     centre's pre-logon forwarding profile requests to /networkAccess/deviceForwardingProfiles/{id}.
+//     centre's Device Access profile requests to /networkAccess/deviceForwardingProfiles/{id}.
 //   - Observed: checked by reading the SDK source on 2026-11-24; no live call, because the test tenant has no Global
 //     Secure Access licence. Both profile types go through custom_requests in raw JSON mode with forwardingProfile and
 //     map bodies. APIVersion is left empty so the requests use the beta client's own base URL, as the previous

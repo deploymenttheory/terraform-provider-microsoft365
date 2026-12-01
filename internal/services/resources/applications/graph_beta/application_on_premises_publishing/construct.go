@@ -2,46 +2,53 @@ package graphBetaApplicationsOnPremisesPublishing
 
 import "github.com/hashicorp/terraform-plugin-framework/types"
 
-func constructOnPremisesPublishingPatchPayload(data OnPremisesPublishingResourceModel) map[string]any {
+// constructOnPremisesPublishingPatchPayload builds the PATCH body. With a prior state it sends only changed values:
+// Graph rejects web-app-only properties on a nonwebapp PATCH (NonwebApp_InvalidPropertyPatch), even unchanged ones.
+func constructOnPremisesPublishingPatchPayload(plan OnPremisesPublishingResourceModel, prior *OnPremisesPublishingResourceModel) map[string]any {
 	onPremisesPublishing := map[string]any{}
+	var p OnPremisesPublishingResourceModel
+	if prior != nil {
+		p = *prior
+	}
+	addString := func(key string, planned, previous types.String) {
+		if planned.IsNull() || planned.IsUnknown() || (prior != nil && planned.Equal(previous)) {
+			return
+		}
+		onPremisesPublishing[key] = planned.ValueString()
+	}
+	addBool := func(key string, planned, previous types.Bool) {
+		if planned.IsNull() || planned.IsUnknown() || (prior != nil && planned.Equal(previous)) {
+			return
+		}
+		onPremisesPublishing[key] = planned.ValueBool()
+	}
 
-	addStringIfKnown(onPremisesPublishing, "alternateUrl", data.AlternateUrl)
-	addStringIfKnown(onPremisesPublishing, "applicationServerTimeout", data.ApplicationServerTimeout)
-	addStringIfKnown(onPremisesPublishing, "applicationType", data.ApplicationType)
-	addStringIfKnown(onPremisesPublishing, "externalAuthenticationType", data.ExternalAuthenticationType)
-	addStringIfKnown(onPremisesPublishing, "internalUrl", data.InternalUrl)
-	addStringIfKnown(onPremisesPublishing, "externalUrl", data.ExternalUrl)
-	addStringIfKnown(onPremisesPublishing, "trafficRoutingMethod", data.TrafficRoutingMethod)
-	addStringIfKnown(onPremisesPublishing, "wafProvider", data.WafProvider)
+	addString("alternateUrl", plan.AlternateUrl, p.AlternateUrl)
+	addString("applicationServerTimeout", plan.ApplicationServerTimeout, p.ApplicationServerTimeout)
+	addString("applicationType", plan.ApplicationType, p.ApplicationType)
+	addString("externalAuthenticationType", plan.ExternalAuthenticationType, p.ExternalAuthenticationType)
+	addString("internalUrl", plan.InternalUrl, p.InternalUrl)
+	addString("externalUrl", plan.ExternalUrl, p.ExternalUrl)
+	addString("trafficRoutingMethod", plan.TrafficRoutingMethod, p.TrafficRoutingMethod)
+	addString("wafProvider", plan.WafProvider, p.WafProvider)
 
-	addBoolIfKnown(onPremisesPublishing, "isAccessibleViaZTNAClient", data.IsAccessibleViaZTNAClient)
-	addBoolIfKnown(onPremisesPublishing, "isBackendCertificateValidationEnabled", data.IsBackendCertificateValidationEnabled)
-	addBoolIfKnown(onPremisesPublishing, "isContinuousAccessEvaluationEnabled", data.IsContinuousAccessEvaluationEnabled)
-	addBoolIfKnown(onPremisesPublishing, "isDnsResolutionEnabled", data.IsDnsResolutionEnabled)
-	addBoolIfKnown(onPremisesPublishing, "isHttpOnlyCookieEnabled", data.IsHttpOnlyCookieEnabled)
-	addBoolIfKnown(onPremisesPublishing, "isOnPremPublishingEnabled", data.IsOnPremPublishingEnabled)
-	addBoolIfKnown(onPremisesPublishing, "isPersistentCookieEnabled", data.IsPersistentCookieEnabled)
-	addBoolIfKnown(onPremisesPublishing, "isSecureCookieEnabled", data.IsSecureCookieEnabled)
-	addBoolIfKnown(onPremisesPublishing, "isStateSessionEnabled", data.IsStateSessionEnabled)
-	addBoolIfKnown(onPremisesPublishing, "isTranslateHostHeaderEnabled", data.IsTranslateHostHeaderEnabled)
-	addBoolIfKnown(onPremisesPublishing, "isTranslateLinksInBodyEnabled", data.IsTranslateLinksInBodyEnabled)
-	addBoolIfKnown(onPremisesPublishing, "useAlternateUrlForTranslationAndRedirect", data.UseAlternateUrlForTranslationAndRedirect)
+	addBool("isAccessibleViaZTNAClient", plan.IsAccessibleViaZTNAClient, p.IsAccessibleViaZTNAClient)
+	addBool("isBackendCertificateValidationEnabled", plan.IsBackendCertificateValidationEnabled, p.IsBackendCertificateValidationEnabled)
+	addBool("isContinuousAccessEvaluationEnabled", plan.IsContinuousAccessEvaluationEnabled, p.IsContinuousAccessEvaluationEnabled)
+	addBool("isDeviceAccessEnabled", plan.IsDeviceAccessEnabled, p.IsDeviceAccessEnabled)
+	addBool("isDnsResolutionEnabled", plan.IsDnsResolutionEnabled, p.IsDnsResolutionEnabled)
+	addBool("isHttpOnlyCookieEnabled", plan.IsHttpOnlyCookieEnabled, p.IsHttpOnlyCookieEnabled)
+	addBool("isOnPremPublishingEnabled", plan.IsOnPremPublishingEnabled, p.IsOnPremPublishingEnabled)
+	addBool("isPersistentCookieEnabled", plan.IsPersistentCookieEnabled, p.IsPersistentCookieEnabled)
+	addBool("isSecureCookieEnabled", plan.IsSecureCookieEnabled, p.IsSecureCookieEnabled)
+	addBool("isStateSessionEnabled", plan.IsStateSessionEnabled, p.IsStateSessionEnabled)
+	addBool("isTranslateHostHeaderEnabled", plan.IsTranslateHostHeaderEnabled, p.IsTranslateHostHeaderEnabled)
+	addBool("isTranslateLinksInBodyEnabled", plan.IsTranslateLinksInBodyEnabled, p.IsTranslateLinksInBodyEnabled)
+	addBool("useAlternateUrlForTranslationAndRedirect", plan.UseAlternateUrlForTranslationAndRedirect, p.UseAlternateUrlForTranslationAndRedirect)
 
 	// The Graph beta applications PATCH endpoint rejects the top-level @odata.type
 	// emitted by the Kiota Application model for this nested property update.
 	return map[string]any{
 		"onPremisesPublishing": onPremisesPublishing,
-	}
-}
-
-func addStringIfKnown(values map[string]any, key string, value types.String) {
-	if !value.IsNull() && !value.IsUnknown() {
-		values[key] = value.ValueString()
-	}
-}
-
-func addBoolIfKnown(values map[string]any, key string, value types.Bool) {
-	if !value.IsNull() && !value.IsUnknown() {
-		values[key] = value.ValueBool()
 	}
 }

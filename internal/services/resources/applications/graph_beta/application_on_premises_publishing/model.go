@@ -17,6 +17,7 @@ type OnPremisesPublishingResourceModel struct {
 	IsAccessibleViaZTNAClient                types.Bool     `tfsdk:"is_accessible_via_ztna_client"`
 	IsBackendCertificateValidationEnabled    types.Bool     `tfsdk:"is_backend_certificate_validation_enabled"`
 	IsContinuousAccessEvaluationEnabled      types.Bool     `tfsdk:"is_continuous_access_evaluation_enabled"`
+	IsDeviceAccessEnabled                    types.Bool     `tfsdk:"is_device_access_enabled"`
 	IsDnsResolutionEnabled                   types.Bool     `tfsdk:"is_dns_resolution_enabled"`
 	IsHttpOnlyCookieEnabled                  types.Bool     `tfsdk:"is_http_only_cookie_enabled"`
 	IsOnPremPublishingEnabled                types.Bool     `tfsdk:"is_on_prem_publishing_enabled"`

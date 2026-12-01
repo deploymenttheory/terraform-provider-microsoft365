@@ -48,7 +48,7 @@ var (
 	_ resource.ResourceWithValidateConfig = &NetworkDeviceForwardingProfileResource{}
 )
 
-// NetworkDeviceForwardingProfileResource manages a pre-logon (device) forwarding profile.
+// NetworkDeviceForwardingProfileResource manages a Device Access forwarding profile.
 type NetworkDeviceForwardingProfileResource struct {
 	client           *msgraphbetasdk.GraphServiceClient
 	ReadPermissions  []string
@@ -129,7 +129,7 @@ func (r *NetworkDeviceForwardingProfileResource) ValidateConfig(
 		resp.Diagnostics.AddAttributeError(
 			path.Root("assignment_rules").AtName("user_ids"),
 			"User assignments are not supported",
-			"Pre-logon (device) forwarding profiles can be assigned to devices and groups only.",
+			"Device Access forwarding profiles can be assigned to devices and groups only.",
 		)
 	}
 }
@@ -158,12 +158,12 @@ func (r *NetworkDeviceForwardingProfileResource) Schema(
 		"traffic_forwarding_type": schema.StringAttribute{
 			Computed:            true,
 			Default:             stringdefault.StaticString(trafficForwardingTypePrivate),
-			MarkdownDescription: "Traffic type. Always `private`; Graph supports pre-logon profiles for Private Access only.",
+			MarkdownDescription: "Traffic type. Always `private`; Graph supports Device Access profiles for Private Access only.",
 		},
 		"priority": schema.Int32Attribute{
 			Required:            true,
-			MarkdownDescription: "Profile priority, 101-200; lower wins. Graph accepts other values on update, but they would fail on re-create.",
-			Validators:          []validator.Int32{int32validator.Between(101, 200)},
+			MarkdownDescription: "Profile priority, 101-199; lower wins. Must be unique.",
+			Validators:          []validator.Int32{int32validator.Between(101, 199)},
 		},
 		"version": schema.StringAttribute{
 			Computed:            true,
@@ -185,15 +185,19 @@ func (r *NetworkDeviceForwardingProfileResource) Schema(
 			nested["membership"] = m
 		}
 		if u, ok := nested["user_ids"].(schema.SetAttribute); ok {
-			u.MarkdownDescription = "Not supported on pre-logon profiles; Graph rejects user assignments."
+			u.MarkdownDescription = "Not supported on Device Access profiles; Graph rejects user assignments."
 			nested["user_ids"] = u
+		}
+		if p, ok := nested["platforms"].(schema.SetAttribute); ok {
+			p.MarkdownDescription = "Device platforms, at least one. Values: `windows`, `macOS`, `android`, `iOS`. The Microsoft Entra admin center offers only `windows`."
+			nested["platforms"] = p
 		}
 		rules.Attributes = nested
 		attributes["assignment_rules"] = rules
 	}
 	resp.Schema = schema.Schema{
-		MarkdownDescription: "Manages a Microsoft Entra Global Secure Access pre-logon (device) forwarding profile using Microsoft Graph beta `/networkaccess/deviceForwardingProfiles`. " +
-			"Pre-logon profiles connect a device to Private Access before a user signs in to Windows. They support Private Access only and are assigned to devices or groups, not users. " +
+		MarkdownDescription: "Manages a Microsoft Entra Global Secure Access Device Access forwarding profile using Microsoft Graph beta `/networkaccess/deviceForwardingProfiles`. " +
+			"Device Access profiles connect a device to Private Access before a user signs in to Windows. They support Private Access only and are assigned to devices or groups, not users. " +
 			"Destroy deletes the profile. Policy links are not managed by this resource.",
 		Attributes: attributes,
 	}

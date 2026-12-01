@@ -12,6 +12,7 @@ func TestUnit_ConstructOnPremisesPublishingPatchPayload(t *testing.T) {
 		ExternalUrl:                   types.StringUnknown(),
 		InternalUrl:                   types.StringNull(),
 		IsAccessibleViaZTNAClient:     types.BoolValue(true),
+		IsDeviceAccessEnabled:         types.BoolValue(true),
 		IsDnsResolutionEnabled:        types.BoolValue(false),
 		IsOnPremPublishingEnabled:     types.BoolValue(true),
 		TrafficRoutingMethod:          types.StringValue("none"),
@@ -19,7 +20,7 @@ func TestUnit_ConstructOnPremisesPublishingPatchPayload(t *testing.T) {
 		IsHttpOnlyCookieEnabled:       types.BoolUnknown(),
 		IsPersistentCookieEnabled:     types.BoolNull(),
 		IsTranslateLinksInBodyEnabled: types.BoolValue(false),
-	})
+	}, nil)
 
 	if _, ok := payload["@odata.type"]; ok {
 		t.Fatal("payload must not include top-level @odata.type")
@@ -33,6 +34,7 @@ func TestUnit_ConstructOnPremisesPublishingPatchPayload(t *testing.T) {
 	expected := map[string]any{
 		"applicationType":               "nonwebapp",
 		"isAccessibleViaZTNAClient":     true,
+		"isDeviceAccessEnabled":         true,
 		"isDnsResolutionEnabled":        false,
 		"isOnPremPublishingEnabled":     true,
 		"trafficRoutingMethod":          "none",
@@ -49,5 +51,22 @@ func TestUnit_ConstructOnPremisesPublishingPatchPayload(t *testing.T) {
 		if _, ok := onPremisesPublishing[omittedKey]; ok {
 			t.Fatalf("expected %s to be omitted", omittedKey)
 		}
+	}
+}
+
+func TestUnit_ConstructOnPremisesPublishingPatchPayload_UpdateSendsOnlyChanges(t *testing.T) {
+	prior := OnPremisesPublishingResourceModel{
+		ApplicationType:         types.StringValue("nonwebapp"),
+		IsDeviceAccessEnabled:   types.BoolValue(false),
+		IsHttpOnlyCookieEnabled: types.BoolValue(false),
+		WafProvider:             types.StringNull(),
+	}
+	plan := prior
+	plan.IsDeviceAccessEnabled = types.BoolValue(true)
+
+	got := constructOnPremisesPublishingPatchPayload(plan, &prior)["onPremisesPublishing"]
+	want := map[string]any{"isDeviceAccessEnabled": true}
+	if len(got.(map[string]any)) != 1 || got.(map[string]any)["isDeviceAccessEnabled"] != true {
+		t.Fatalf("expected %v, got %v", want, got)
 	}
 }

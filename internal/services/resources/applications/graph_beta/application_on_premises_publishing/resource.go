@@ -192,6 +192,14 @@ func (r *OnPremisesPublishingResource) Schema(ctx context.Context, req resource.
 					boolplanmodifier.UseStateForUnknown(),
 				},
 			},
+			"is_device_access_enabled": schema.BoolAttribute{
+				MarkdownDescription: "Whether devices can reach the application through a Global Secure Access Device Access profile.",
+				Optional:            true,
+				Computed:            true,
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.UseStateForUnknown(),
+				},
+			},
 			"is_dns_resolution_enabled": schema.BoolAttribute{
 				MarkdownDescription: "Indicates whether Microsoft Entra Private Access should handle DNS resolution. Default is `false`.",
 				Optional:            true,

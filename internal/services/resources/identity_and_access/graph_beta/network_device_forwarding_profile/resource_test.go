@@ -264,16 +264,21 @@ func TestUnitResourceNetworkDeviceForwardingProfile_03e_KeepsPollingAfterListTra
 
 func TestUnitResourceNetworkDeviceForwardingProfile_04_ValidationErrors(t *testing.T) {
 	setup(t)
+	invalid := hcl(t, "resource_invalid.tf")
+	steps := []resource.TestStep{}
+	for _, want := range []string{
+		`value must be between 101 and 199, got: 200`,
+		`User assignments are not supported`,
+	} {
+		steps = append(steps, resource.TestStep{
+			Config:      invalid,
+			PlanOnly:    true,
+			ExpectError: regexp.MustCompile(want),
+		})
+	}
 	resource.UnitTest(t, resource.TestCase{
 		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
-		Steps: []resource.TestStep{
-			{
-				Config: hcl(t, "resource_invalid.tf"),
-				ExpectError: regexp.MustCompile(
-					`(?s)(Invalid Attribute Value|User assignments are not supported).*(Invalid Attribute Value|User assignments are not supported)`,
-				),
-			},
-		},
+		Steps:                    steps,
 	})
 }
 
