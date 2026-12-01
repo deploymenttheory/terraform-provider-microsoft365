@@ -247,6 +247,7 @@ func (r *NetworkRemoteNetworkResource) Update(ctx context.Context, req resource.
 
 	predicate := crud.RequireStableReads(crud.AttributesMatchPredicate(req.Plan, crud.AttributeMatchOptions{Paths: readbackPaths}))
 	opts := crud.NewReadWithRetryOptions(constants.TfOperationUpdate, ResourceName, crud.ReadWithMaxRetries(1000), crud.ReadWithConsistencyPredicate(predicate))
+	resp.Diagnostics.Append(crud.SetTimeoutsFromPlan(ctx, req.Plan, &resp.State)...)
 	readRequest := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	if err := crud.ReadWithRetry(ctx, r.Read, readRequest, &crud.UpdateResponseContainer{UpdateResponse: resp}, opts); err != nil {
 		resp.Diagnostics.AddError(

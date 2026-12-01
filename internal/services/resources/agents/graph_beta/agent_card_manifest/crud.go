@@ -148,6 +148,7 @@ func (r *AgentCardManifestResource) Update(ctx context.Context, req resource.Upd
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	resp.Diagnostics.Append(crud.SetTimeoutsFromPlan(ctx, req.Plan, &resp.State)...)
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	container := &crud.UpdateResponseContainer{UpdateResponse: resp}
 	opts := crud.NewReadWithRetryOptions(

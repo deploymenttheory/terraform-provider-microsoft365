@@ -43,6 +43,16 @@ class ChangedPackagesTests(RepositoryTest):
         self.commit()
         self.assertEqual(get_changed_packages(self.base), ["another", "selected", "selected/child"])
 
+    def test_go_ignored_directories(self):
+        """Verify directories the go tool ignores are never selected."""
+        self.write("internal/_template/crud.go", "package template\n")
+        self.write("internal/_template/construct.go", "package other\n")
+        self.write("internal/.hidden/value.go", "package hidden\n")
+        self.write("selected/testdata/value.go", "package testdata\n")
+        self.write("selected/value.go", "package selected\nfunc Value() int { return 3 }\n")
+        self.commit()
+        self.assertEqual(get_changed_packages(self.base), ["selected"])
+
     def test_deleted_file_with_surviving_package(self):
         """Verify deleted file with surviving package."""
         self.write("selected/other.go", "package selected\n")

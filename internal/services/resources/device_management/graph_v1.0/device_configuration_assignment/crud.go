@@ -186,6 +186,7 @@ func (r *DeviceConfigurationAssignmentResource) Update(ctx context.Context, req 
 
 	tflog.Debug(ctx, fmt.Sprintf("Successfully updated assignment %s", state.ID.ValueString()))
 
+	resp.Diagnostics.Append(crud.SetTimeoutsFromPlan(ctx, req.Plan, &resp.State)...)
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	stateContainer := &crud.UpdateResponseContainer{UpdateResponse: resp}
 
