@@ -7,6 +7,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -20,10 +21,10 @@ import (
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/crud"
 )
 
-// authorizationPolicyPreCheck preserves the tenant settings for acceptance-test cleanup.
+// authorizationPolicyPreCheck preserves the tenant settings for acceptance-test cleanup and returns their snapshot.
 // Graph ignores null resets for risky-app consent, so the acceptance configs omit it to
 // keep an originally-null value restorable.
-func authorizationPolicyPreCheck(t *testing.T) {
+func authorizationPolicyPreCheck(t *testing.T) map[string]any {
 	t.Helper()
 	mocks.TestAccPreCheck(t)
 	client, err := acceptance.TestGraphClient()
@@ -95,6 +96,7 @@ func authorizationPolicyPreCheck(t *testing.T) {
 			}
 		}
 	})
+	return expected
 }
 
 // authorizationPolicyRestoreBody marks every original value for serialization.
@@ -218,4 +220,50 @@ func patchAuthorizationPolicyForCleanup(
 		MaxRetries: 15, RetryInterval: 2 * time.Second, StatusCodes: []int{404},
 		ResourceTypeName: "authorization_policy", Operation: "restore",
 	})
+}
+
+// checkUnmanagedSettingsUnchanged verifies Graph still holds the pre-test value of every setting
+// except the managed ones. Managed nested settings use "parent.child" names.
+func checkUnmanagedSettingsUnchanged(original *map[string]any, managed ...string) func(*terraform.State) error {
+	return func(*terraform.State) error {
+		client, err := acceptance.TestGraphClient()
+		if err != nil {
+			return err
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+		defer cancel()
+		response, err := client.Policies().AuthorizationPolicy().Get(ctx, nil)
+		if err != nil {
+			return err
+		}
+		if response == nil || len(response.GetValue()) != 1 {
+			return fmt.Errorf("expected one authorization policy")
+		}
+		expected := withoutSettings(*original, managed)
+		observed := withoutSettings(authorizationPolicySnapshot(response.GetValue()[0]), managed)
+		if !reflect.DeepEqual(expected, observed) {
+			expectedJSON, _ := json.Marshal(expected)
+			observedJSON, _ := json.Marshal(observed)
+			return fmt.Errorf("unmanaged authorization settings changed: expected %s; got %s", expectedJSON, observedJSON)
+		}
+		return nil
+	}
+}
+
+// withoutSettings returns a copy of a policy snapshot with the named settings removed.
+func withoutSettings(snapshot map[string]any, names []string) map[string]any {
+	result := maps.Clone(snapshot)
+	for _, name := range names {
+		parent, child, nested := strings.Cut(name, ".")
+		if !nested {
+			delete(result, name)
+			continue
+		}
+		if values, ok := result[parent].(map[string]any); ok {
+			values = maps.Clone(values)
+			delete(values, child)
+			result[parent] = values
+		}
+	}
+	return result
 }

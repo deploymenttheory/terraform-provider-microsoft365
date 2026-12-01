@@ -117,3 +117,44 @@ func TestAccResourceAuthorizationPolicy_02_EmptySets(t *testing.T) {
 		},
 	})
 }
+
+// TestAccResourceAuthorizationPolicy_03_PartialConfiguration manages a subset of the policy (issue #5024).
+// Settings left out of the configuration must keep their pre-test values in Graph.
+func TestAccResourceAuthorizationPolicy_03_PartialConfiguration(t *testing.T) {
+	var original map[string]any
+	address := resourceType + ".test"
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { original = authorizationPolicyPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"random": {
+				Source:            "hashicorp/random",
+				VersionConstraint: constants.ExternalProviderRandomVersion,
+			},
+		},
+		CheckDestroy: nil,
+		Steps: []resource.TestStep{
+			{
+				PreConfig: func() { testlog.StepAction(resourceType, "Managing only invitation and guest role settings") },
+				Config:    loadAcceptanceTestTerraform("resource_partial.tf"),
+				Check: resource.ComposeTestCheckFunc(
+					check.That(address).ExistsInGraph(testResource),
+					check.That(address).Key("allow_invites_from").HasValue("adminsAndGuestInviters"),
+					check.That(address).Key("guest_user_role_id").HasValue("2af84b1e-32c8-42b7-82bc-daa82404023b"),
+					checkUnmanagedSettingsUnchanged(&original, "allowInvitesFrom", "guestUserRoleId"),
+				),
+			},
+			{Config: loadAcceptanceTestTerraform("resource_partial.tf"), PlanOnly: true},
+			{
+				PreConfig: func() { testlog.StepAction(resourceType, "Managing a single default user role permission") },
+				Config:    loadAcceptanceTestTerraform("resource_partial_nested.tf"),
+				Check: resource.ComposeTestCheckFunc(
+					check.That(address).Key("allow_invites_from").HasValue("adminsAndGuestInviters"),
+					check.That(address).Key("default_user_role_permissions.allowed_to_create_tenants").HasValue("false"),
+					checkUnmanagedSettingsUnchanged(&original, "allowInvitesFrom", "guestUserRoleId", "defaultUserRolePermissions.allowedToCreateTenants"),
+				),
+			},
+			{Config: loadAcceptanceTestTerraform("resource_partial_nested.tf"), PlanOnly: true},
+		},
+	})
+}

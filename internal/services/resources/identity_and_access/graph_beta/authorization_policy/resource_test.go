@@ -3,6 +3,8 @@ package graphBetaAuthorizationPolicy_test
 import (
 	"fmt"
 	"regexp"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -142,24 +144,93 @@ func TestUnitResourceAuthorizationPolicy_04_Forbidden(t *testing.T) {
 	})
 }
 
-// TestUnitResourceAuthorizationPolicy_05_RequiredBooleans rejects omitted Boolean settings.
-func TestUnitResourceAuthorizationPolicy_05_RequiredBooleans(t *testing.T) {
-	for _, name := range []string{"missing_bool", "missing_nested_bool"} {
-		t.Run(name, func(t *testing.T) {
-			setupMockEnvironment(t)
-			resource.UnitTest(t, resource.TestCase{
-				ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
-				Steps: []resource.TestStep{
-					{
-						Config: loadUnitTestTerraform(t, name),
-						ExpectError: regexp.MustCompile(
-							`Missing Configuration for Required Attribute|Missing required argument|"allowed_to_create_tenants" is required`,
-						),
-					},
-				},
-			})
-		})
+// patchKeys returns the sorted property names of a PATCH body, ignoring OData annotations.
+func patchKeys(body map[string]any) []string {
+	keys := make([]string, 0, len(body))
+	for key := range body {
+		if !strings.HasPrefix(key, "@odata.") {
+			keys = append(keys, key)
+		}
 	}
+	slices.Sort(keys)
+	return keys
+}
+
+// expectPatchKeys checks that a PATCH body carries exactly the configured properties.
+func expectPatchKeys(name string, body map[string]any, want ...string) error {
+	if got := patchKeys(body); !slices.Equal(got, want) {
+		return fmt.Errorf("%s PATCH sent %v, want only %v", name, got, want)
+	}
+	return nil
+}
+
+// TestUnitResourceAuthorizationPolicy_05_PartialConfiguration manages a subset of the policy (issue #5024).
+// Unconfigured settings are not sent and keep the service values Graph returns.
+func TestUnitResourceAuthorizationPolicy_05_PartialConfiguration(t *testing.T) {
+	m := setupMockEnvironment(t)
+	address := policy.ResourceName + ".test"
+	patchCount := func() int { _, patches := m.Snapshot(); return patches }
+	var patchesBeforeRemoval int
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: loadUnitTestTerraform(t, "partial"),
+				Check: resource.ComposeTestCheckFunc(
+					check.That(address).Key("allow_invites_from").HasValue("adminsAndGuestInviters"),
+					check.That(address).Key("guest_user_role_id").HasValue("2af84b1e-32c8-42b7-82bc-daa82404023b"),
+					check.That(address).Key("allowed_to_use_sspr").HasValue("true"),
+					check.That(address).Key("block_msol_powershell").HasValue("false"),
+					check.That(address).Key("default_user_role_permissions.allowed_to_create_tenants").HasValue("true"),
+					func(*terraform.State) error {
+						if patches := patchCount(); patches != 1 {
+							return fmt.Errorf("expected one PATCH, got %d", patches)
+						}
+						return expectPatchKeys("create", m.LastPatch(), "allowInvitesFrom", "guestUserRoleId")
+					},
+				),
+			},
+			{Config: loadUnitTestTerraform(t, "partial"), PlanOnly: true},
+			{
+				Config: loadUnitTestTerraform(t, "partial_nested"),
+				Check: resource.ComposeTestCheckFunc(
+					check.That(address).Key("allow_invites_from").HasValue("adminsAndGuestInviters"),
+					check.That(address).Key("default_user_role_permissions.allowed_to_create_tenants").HasValue("false"),
+					check.That(address).Key("default_user_role_permissions.allowed_to_create_apps").HasValue("true"),
+					check.That(address).Key("block_msol_powershell").HasValue("false"),
+					func(*terraform.State) error {
+						settings := m.LastSettingsPatch()
+						if err := expectPatchKeys("update", settings, "allowInvitesFrom", "defaultUserRolePermissions", "guestUserRoleId"); err != nil {
+							return err
+						}
+						permissions, ok := settings["defaultUserRolePermissions"].(map[string]any)
+						if !ok {
+							return fmt.Errorf("defaultUserRolePermissions was not an object: %v", settings["defaultUserRolePermissions"])
+						}
+						if err := expectPatchKeys("defaultUserRolePermissions", permissions, "allowedToCreateTenants"); err != nil {
+							return err
+						}
+						patchesBeforeRemoval = patchCount()
+						return nil
+					},
+				),
+			},
+			{Config: loadUnitTestTerraform(t, "partial_nested"), PlanOnly: true},
+			// Removing the nested block stops managing it without reverting the service value.
+			{
+				Config: loadUnitTestTerraform(t, "partial"),
+				Check: resource.ComposeTestCheckFunc(
+					check.That(address).Key("default_user_role_permissions.allowed_to_create_tenants").HasValue("false"),
+					func(*terraform.State) error {
+						if patches := patchCount(); patches != patchesBeforeRemoval {
+							return fmt.Errorf("expected no PATCH after removing the block, got %d more", patches-patchesBeforeRemoval)
+						}
+						return nil
+					},
+				),
+			},
+		},
+	})
 }
 
 // TestUnitResourceAuthorizationPolicy_06_NullRiskyAppConsent keeps a service null without sending it.

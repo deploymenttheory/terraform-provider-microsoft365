@@ -1,0 +1,133 @@
+{
+  "validation": {
+    "case": "25_partial_nested_single_key",
+    "patch_status": 204,
+    "unpatched_properties_unchanged": true
+  },
+  "request": {
+    "defaultUserRolePermissions": {
+      "allowedToCreateTenants": false
+    }
+  },
+  "response": {
+    "status": 204,
+    "body": ""
+  },
+  "expected": {
+    "id": "authorizationPolicy",
+    "allowInvitesFrom": "adminsAndGuestInviters",
+    "allowedToSignUpEmailBasedSubscriptions": true,
+    "allowedToUseSSPR": true,
+    "allowEmailVerifiedUsersToJoinOrganization": false,
+    "allowUserConsentForRiskyApps": false,
+    "blockMsolPowerShell": false,
+    "description": "Used to manage authorization related settings across the company.",
+    "displayName": "Authorization Policy",
+    "enabledPreviewFeatures": [],
+    "guestUserRoleId": "2af84b1e-32c8-42b7-82bc-daa82404023b",
+    "permissionGrantPolicyIdsAssignedToDefaultUserRole": [
+      "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-chat",
+      "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team"
+    ],
+    "defaultUserRolePermissions": {
+      "allowedToCreateApps": true,
+      "allowedToCreateAgentIdentityBlueprints": true,
+      "allowedToCreateSecurityGroups": true,
+      "allowedToCreateTenants": false,
+      "allowedToReadBitlockerKeysForOwnedDevice": true,
+      "allowedToReadOtherUsers": true
+    }
+  },
+  "readbacks": [
+    {
+      "attempt": 2,
+      "status": 200,
+      "matches_expected": true,
+      "body": {
+        "id": "authorizationPolicy",
+        "allowInvitesFrom": "adminsAndGuestInviters",
+        "allowedToSignUpEmailBasedSubscriptions": true,
+        "allowedToUseSSPR": true,
+        "allowEmailVerifiedUsersToJoinOrganization": false,
+        "allowUserConsentForRiskyApps": false,
+        "blockMsolPowerShell": false,
+        "description": "Used to manage authorization related settings across the company.",
+        "displayName": "Authorization Policy",
+        "enabledPreviewFeatures": [],
+        "guestUserRoleId": "2af84b1e-32c8-42b7-82bc-daa82404023b",
+        "permissionGrantPolicyIdsAssignedToDefaultUserRole": [
+          "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-chat",
+          "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team"
+        ],
+        "defaultUserRolePermissions": {
+          "allowedToCreateApps": true,
+          "allowedToCreateAgentIdentityBlueprints": true,
+          "allowedToCreateSecurityGroups": true,
+          "allowedToCreateTenants": false,
+          "allowedToReadBitlockerKeysForOwnedDevice": true,
+          "allowedToReadOtherUsers": true
+        }
+      }
+    },
+    {
+      "attempt": 3,
+      "status": 200,
+      "matches_expected": true,
+      "body": {
+        "id": "authorizationPolicy",
+        "allowInvitesFrom": "adminsAndGuestInviters",
+        "allowedToSignUpEmailBasedSubscriptions": true,
+        "allowedToUseSSPR": true,
+        "allowEmailVerifiedUsersToJoinOrganization": false,
+        "allowUserConsentForRiskyApps": false,
+        "blockMsolPowerShell": false,
+        "description": "Used to manage authorization related settings across the company.",
+        "displayName": "Authorization Policy",
+        "enabledPreviewFeatures": [],
+        "guestUserRoleId": "2af84b1e-32c8-42b7-82bc-daa82404023b",
+        "permissionGrantPolicyIdsAssignedToDefaultUserRole": [
+          "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-chat",
+          "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team"
+        ],
+        "defaultUserRolePermissions": {
+          "allowedToCreateApps": true,
+          "allowedToCreateAgentIdentityBlueprints": true,
+          "allowedToCreateSecurityGroups": true,
+          "allowedToCreateTenants": false,
+          "allowedToReadBitlockerKeysForOwnedDevice": true,
+          "allowedToReadOtherUsers": true
+        }
+      }
+    },
+    {
+      "attempt": 4,
+      "status": 200,
+      "matches_expected": true,
+      "body": {
+        "id": "authorizationPolicy",
+        "allowInvitesFrom": "adminsAndGuestInviters",
+        "allowedToSignUpEmailBasedSubscriptions": true,
+        "allowedToUseSSPR": true,
+        "allowEmailVerifiedUsersToJoinOrganization": false,
+        "allowUserConsentForRiskyApps": false,
+        "blockMsolPowerShell": false,
+        "description": "Used to manage authorization related settings across the company.",
+        "displayName": "Authorization Policy",
+        "enabledPreviewFeatures": [],
+        "guestUserRoleId": "2af84b1e-32c8-42b7-82bc-daa82404023b",
+        "permissionGrantPolicyIdsAssignedToDefaultUserRole": [
+          "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-chat",
+          "ManagePermissionGrantsForOwnedResource.microsoft-dynamically-managed-permissions-for-team"
+        ],
+        "defaultUserRolePermissions": {
+          "allowedToCreateApps": true,
+          "allowedToCreateAgentIdentityBlueprints": true,
+          "allowedToCreateSecurityGroups": true,
+          "allowedToCreateTenants": false,
+          "allowedToReadBitlockerKeysForOwnedDevice": true,
+          "allowedToReadOtherUsers": true
+        }
+      }
+    }
+  ]
+}
