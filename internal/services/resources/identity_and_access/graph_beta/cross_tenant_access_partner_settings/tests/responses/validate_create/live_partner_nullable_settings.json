@@ -1,0 +1,1061 @@
+{
+  "description": "Live probe of partner settings null handling (issue #5023) and permanent deletion propagation, 2026-12-01. Script: local_testing/.../identity_and_access/Test-CrossTenantPartnerNullableSettings.ps1. Findings: automaticUserConsentSettings: null is rejected with 400 on POST and PATCH; a partner created without it, and a PATCH of both flags to null, read back as both flags null (the inherited state). The PATCH 404s straight after create are replica lag, not a contract. The purge DELETE returned 404 while GET kept returning the partner from policy deleted items for 300 seconds; a re-sent purge returned 204 and cleared it.",
+  "steps": [
+    {
+      "name": "precheck_active",
+      "seconds": 0.2,
+      "method": "GET",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 404,
+      "response": {
+        "error": {
+          "code": "Directory_ObjectNotFound",
+          "message": "Unable to read the company information from the directory.",
+          "innerError": {
+            "date": "2026-12-01T11:23:44",
+            "request-id": "f66b4ca7-32d1-4739-89a0-1fbf43e928d4",
+            "client-request-id": "f66b4ca7-32d1-4739-89a0-1fbf43e928d4"
+          }
+        }
+      }
+    },
+    {
+      "name": "precheck_deleted_items",
+      "seconds": 0.5,
+      "method": "GET",
+      "uri": "/beta/policies/deletedItems/crossTenantPartners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 404,
+      "response": {
+        "error": {
+          "code": "Directory_ObjectNotFound",
+          "message": "Unable to read the company information from the directory.",
+          "innerError": {
+            "date": "2026-12-01T11:23:45",
+            "request-id": "170aa806-465c-4efd-a62f-aca01a8c06d5",
+            "client-request-id": "170aa806-465c-4efd-a62f-aca01a8c06d5"
+          }
+        }
+      }
+    },
+    {
+      "name": "default_policy",
+      "seconds": 0.9,
+      "method": "GET",
+      "uri": "/beta/policies/crossTenantAccessPolicy/default",
+      "request": null,
+      "status": 200,
+      "response": {
+        "automaticUserConsentSettings": {
+          "inboundAllowed": false,
+          "outboundAllowed": false
+        }
+      }
+    },
+    {
+      "name": "post_provider_body_all_unset_null",
+      "seconds": 1.3,
+      "method": "POST",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners",
+      "request": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "b2bCollaborationOutbound": {
+          "usersAndGroups": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllUsers",
+                "targetType": "user"
+              }
+            ]
+          },
+          "applications": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllApplications",
+                "targetType": "application"
+              }
+            ]
+          }
+        },
+        "b2bCollaborationInbound": null,
+        "b2bDirectConnectInbound": null,
+        "b2bDirectConnectOutbound": null,
+        "inboundTrust": null,
+        "automaticUserConsentSettings": null,
+        "tenantRestrictions": null
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "Request_BadRequest",
+          "message": "A null value was found for the property named 'automaticUserConsentSettings', which has the expected type 'Microsoft.DirectoryServices.InboundOutboundPolicyConfiguration[Nullable=False]'. The expected type 'Microsoft.DirectoryServices.InboundOutboundPolicyConfiguration[Nullable=False]' does not allow null values.",
+          "innerError": {
+            "date": "2026-12-01T11:23:45",
+            "request-id": "0727e879-e516-48fc-a38c-20ce081ad94a",
+            "client-request-id": "0727e879-e516-48fc-a38c-20ce081ad94a"
+          }
+        }
+      }
+    },
+    {
+      "name": "post_unset_null_except_automatic_consent",
+      "seconds": 1.9,
+      "method": "POST",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners",
+      "request": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "b2bCollaborationOutbound": {
+          "usersAndGroups": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllUsers",
+                "targetType": "user"
+              }
+            ]
+          },
+          "applications": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllApplications",
+                "targetType": "application"
+              }
+            ]
+          }
+        },
+        "b2bCollaborationInbound": null,
+        "b2bDirectConnectInbound": null,
+        "b2bDirectConnectOutbound": null,
+        "inboundTrust": null,
+        "tenantRestrictions": null
+      },
+      "status": 201,
+      "response": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "deletedDateTime": null,
+        "isServiceProvider": null,
+        "isInMultiTenantOrganization": false,
+        "blockServiceProviderOutboundAccess": null,
+        "serviceProviderType": null,
+        "inboundTrust": null,
+        "b2bCollaborationInbound": null,
+        "b2bDirectConnectOutbound": null,
+        "b2bDirectConnectInbound": null,
+        "tenantRestrictions": null,
+        "invitationRedemptionIdentityProviderConfiguration": null,
+        "m365CollaborationInbound": null,
+        "m365CollaborationOutbound": null,
+        "appServiceConnectInbound": null,
+        "b2bCollaborationOutbound": {
+          "usersAndGroups": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllUsers",
+                "targetType": "user"
+              }
+            ]
+          },
+          "applications": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllApplications",
+                "targetType": "application"
+              }
+            ]
+          }
+        },
+        "crossCloudMeetingConfiguration": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        },
+        "automaticUserConsentSettings": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        },
+        "protectedContentSharing": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        }
+      }
+    },
+    {
+      "name": "read_after_create",
+      "seconds": 21.2,
+      "method": "GET",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 200,
+      "response": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "deletedDateTime": null,
+        "isServiceProvider": null,
+        "isInMultiTenantOrganization": false,
+        "blockServiceProviderOutboundAccess": null,
+        "serviceProviderType": null,
+        "inboundTrust": null,
+        "b2bCollaborationInbound": null,
+        "b2bDirectConnectOutbound": null,
+        "b2bDirectConnectInbound": null,
+        "tenantRestrictions": null,
+        "invitationRedemptionIdentityProviderConfiguration": null,
+        "m365CollaborationInbound": null,
+        "m365CollaborationOutbound": null,
+        "appServiceConnectInbound": null,
+        "b2bCollaborationOutbound": {
+          "usersAndGroups": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllUsers",
+                "targetType": "user"
+              }
+            ]
+          },
+          "applications": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllApplications",
+                "targetType": "application"
+              }
+            ]
+          }
+        },
+        "crossCloudMeetingConfiguration": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        },
+        "automaticUserConsentSettings": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        },
+        "protectedContentSharing": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        }
+      },
+      "stable": true,
+      "reads": 7
+    },
+    {
+      "name": "patch_b2bCollaborationInbound_null",
+      "seconds": 21.5,
+      "method": "PATCH",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": {
+        "b2bCollaborationInbound": null
+      },
+      "status": 204,
+      "response": null
+    },
+    {
+      "name": "patch_b2bCollaborationOutbound_null",
+      "seconds": 21.7,
+      "method": "PATCH",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": {
+        "b2bCollaborationOutbound": null
+      },
+      "status": 404,
+      "response": {
+        "error": {
+          "code": "Request_ResourceNotFound",
+          "message": "Resource '{0}' does not exist or one of its queried reference-property objects are not present.",
+          "innerError": {
+            "date": "2026-12-01T11:24:06",
+            "request-id": "a181609f-b0be-4d3f-a76d-5d3a5b9dec89",
+            "client-request-id": "a181609f-b0be-4d3f-a76d-5d3a5b9dec89"
+          }
+        }
+      }
+    },
+    {
+      "name": "patch_b2bDirectConnectInbound_null",
+      "seconds": 21.9,
+      "method": "PATCH",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": {
+        "b2bDirectConnectInbound": null
+      },
+      "status": 404,
+      "response": {
+        "error": {
+          "code": "Request_ResourceNotFound",
+          "message": "Resource '{0}' does not exist or one of its queried reference-property objects are not present.",
+          "innerError": {
+            "date": "2026-12-01T11:24:06",
+            "request-id": "7694854a-074e-4dd8-b0b8-9b761291a450",
+            "client-request-id": "7694854a-074e-4dd8-b0b8-9b761291a450"
+          }
+        }
+      }
+    },
+    {
+      "name": "patch_b2bDirectConnectOutbound_null",
+      "seconds": 22.0,
+      "method": "PATCH",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": {
+        "b2bDirectConnectOutbound": null
+      },
+      "status": 404,
+      "response": {
+        "error": {
+          "code": "Request_ResourceNotFound",
+          "message": "Resource '{0}' does not exist or one of its queried reference-property objects are not present.",
+          "innerError": {
+            "date": "2026-12-01T11:24:06",
+            "request-id": "fcc009d2-2b63-4539-a116-c314b60f1e94",
+            "client-request-id": "fcc009d2-2b63-4539-a116-c314b60f1e94"
+          }
+        }
+      }
+    },
+    {
+      "name": "patch_inboundTrust_null",
+      "seconds": 22.2,
+      "method": "PATCH",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": {
+        "inboundTrust": null
+      },
+      "status": 404,
+      "response": {
+        "error": {
+          "code": "Request_ResourceNotFound",
+          "message": "Resource '{0}' does not exist or one of its queried reference-property objects are not present.",
+          "innerError": {
+            "date": "2026-12-01T11:24:06",
+            "request-id": "2cce6225-c282-4942-b354-e8e04c315f3f",
+            "client-request-id": "2cce6225-c282-4942-b354-e8e04c315f3f"
+          }
+        }
+      }
+    },
+    {
+      "name": "patch_automaticUserConsentSettings_null",
+      "seconds": 22.4,
+      "method": "PATCH",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": {
+        "automaticUserConsentSettings": null
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "Request_BadRequest",
+          "message": "A null value was found for the property named 'automaticUserConsentSettings', which has the expected type 'Microsoft.DirectoryServices.InboundOutboundPolicyConfiguration[Nullable=False]'. The expected type 'Microsoft.DirectoryServices.InboundOutboundPolicyConfiguration[Nullable=False]' does not allow null values.",
+          "innerError": {
+            "date": "2026-12-01T11:24:07",
+            "request-id": "7d9007d3-6e86-4307-94f3-828f28e837a6",
+            "client-request-id": "7d9007d3-6e86-4307-94f3-828f28e837a6"
+          }
+        }
+      }
+    },
+    {
+      "name": "patch_tenantRestrictions_null",
+      "seconds": 22.6,
+      "method": "PATCH",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": {
+        "tenantRestrictions": null
+      },
+      "status": 204,
+      "response": null
+    },
+    {
+      "name": "read_after_null_patches",
+      "seconds": 29.1,
+      "method": "GET",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 200,
+      "response": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "deletedDateTime": null,
+        "isServiceProvider": null,
+        "isInMultiTenantOrganization": false,
+        "blockServiceProviderOutboundAccess": null,
+        "serviceProviderType": null,
+        "inboundTrust": null,
+        "b2bCollaborationInbound": null,
+        "b2bDirectConnectOutbound": null,
+        "b2bDirectConnectInbound": null,
+        "tenantRestrictions": null,
+        "invitationRedemptionIdentityProviderConfiguration": null,
+        "m365CollaborationInbound": null,
+        "m365CollaborationOutbound": null,
+        "appServiceConnectInbound": null,
+        "b2bCollaborationOutbound": {
+          "usersAndGroups": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllUsers",
+                "targetType": "user"
+              }
+            ]
+          },
+          "applications": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllApplications",
+                "targetType": "application"
+              }
+            ]
+          }
+        },
+        "crossCloudMeetingConfiguration": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        },
+        "automaticUserConsentSettings": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        },
+        "protectedContentSharing": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        }
+      },
+      "stable": true,
+      "reads": 3
+    },
+    {
+      "name": "patch_automatic_consent_true",
+      "seconds": 29.3,
+      "method": "PATCH",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": {
+        "automaticUserConsentSettings": {
+          "inboundAllowed": true,
+          "outboundAllowed": true
+        }
+      },
+      "status": 204,
+      "response": null
+    },
+    {
+      "name": "read_after_automatic_consent_true",
+      "seconds": 38.9,
+      "method": "GET",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 200,
+      "response": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "deletedDateTime": null,
+        "isServiceProvider": null,
+        "isInMultiTenantOrganization": false,
+        "blockServiceProviderOutboundAccess": null,
+        "serviceProviderType": null,
+        "inboundTrust": null,
+        "b2bCollaborationInbound": null,
+        "b2bDirectConnectOutbound": null,
+        "b2bDirectConnectInbound": null,
+        "tenantRestrictions": null,
+        "invitationRedemptionIdentityProviderConfiguration": null,
+        "m365CollaborationInbound": null,
+        "m365CollaborationOutbound": null,
+        "appServiceConnectInbound": null,
+        "b2bCollaborationOutbound": {
+          "usersAndGroups": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllUsers",
+                "targetType": "user"
+              }
+            ]
+          },
+          "applications": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllApplications",
+                "targetType": "application"
+              }
+            ]
+          }
+        },
+        "crossCloudMeetingConfiguration": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        },
+        "automaticUserConsentSettings": {
+          "inboundAllowed": true,
+          "outboundAllowed": true
+        },
+        "protectedContentSharing": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        }
+      },
+      "stable": true,
+      "reads": 4
+    },
+    {
+      "name": "patch_automatic_consent_null_after_true",
+      "seconds": 39.0,
+      "method": "PATCH",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": {
+        "automaticUserConsentSettings": null
+      },
+      "status": 400,
+      "response": {
+        "error": {
+          "code": "Request_BadRequest",
+          "message": "A null value was found for the property named 'automaticUserConsentSettings', which has the expected type 'Microsoft.DirectoryServices.InboundOutboundPolicyConfiguration[Nullable=False]'. The expected type 'Microsoft.DirectoryServices.InboundOutboundPolicyConfiguration[Nullable=False]' does not allow null values.",
+          "innerError": {
+            "date": "2026-12-01T11:24:23",
+            "request-id": "a0d051bc-5769-4245-88f7-c506f4315972",
+            "client-request-id": "a0d051bc-5769-4245-88f7-c506f4315972"
+          }
+        }
+      }
+    },
+    {
+      "name": "patch_automatic_consent_both_null",
+      "seconds": 39.2,
+      "method": "PATCH",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": {
+        "automaticUserConsentSettings": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        }
+      },
+      "status": 204,
+      "response": null
+    },
+    {
+      "name": "read_after_automatic_consent_both_null",
+      "seconds": 45.6,
+      "method": "GET",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 200,
+      "response": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "deletedDateTime": null,
+        "isServiceProvider": null,
+        "isInMultiTenantOrganization": false,
+        "blockServiceProviderOutboundAccess": null,
+        "serviceProviderType": null,
+        "inboundTrust": null,
+        "b2bCollaborationInbound": null,
+        "b2bDirectConnectOutbound": null,
+        "b2bDirectConnectInbound": null,
+        "tenantRestrictions": null,
+        "invitationRedemptionIdentityProviderConfiguration": null,
+        "m365CollaborationInbound": null,
+        "m365CollaborationOutbound": null,
+        "appServiceConnectInbound": null,
+        "b2bCollaborationOutbound": {
+          "usersAndGroups": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllUsers",
+                "targetType": "user"
+              }
+            ]
+          },
+          "applications": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllApplications",
+                "targetType": "application"
+              }
+            ]
+          }
+        },
+        "crossCloudMeetingConfiguration": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        },
+        "automaticUserConsentSettings": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        },
+        "protectedContentSharing": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        }
+      },
+      "stable": true,
+      "reads": 3
+    },
+    {
+      "name": "patch_automatic_consent_false",
+      "seconds": 45.8,
+      "method": "PATCH",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": {
+        "automaticUserConsentSettings": {
+          "inboundAllowed": false,
+          "outboundAllowed": false
+        }
+      },
+      "status": 204,
+      "response": null
+    },
+    {
+      "name": "read_after_automatic_consent_false",
+      "seconds": 61.8,
+      "method": "GET",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 200,
+      "response": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "deletedDateTime": null,
+        "isServiceProvider": null,
+        "isInMultiTenantOrganization": false,
+        "blockServiceProviderOutboundAccess": null,
+        "serviceProviderType": null,
+        "inboundTrust": null,
+        "b2bCollaborationInbound": null,
+        "b2bDirectConnectOutbound": null,
+        "b2bDirectConnectInbound": null,
+        "tenantRestrictions": null,
+        "invitationRedemptionIdentityProviderConfiguration": null,
+        "m365CollaborationInbound": null,
+        "m365CollaborationOutbound": null,
+        "appServiceConnectInbound": null,
+        "b2bCollaborationOutbound": {
+          "usersAndGroups": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllUsers",
+                "targetType": "user"
+              }
+            ]
+          },
+          "applications": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllApplications",
+                "targetType": "application"
+              }
+            ]
+          }
+        },
+        "crossCloudMeetingConfiguration": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        },
+        "automaticUserConsentSettings": {
+          "inboundAllowed": false,
+          "outboundAllowed": false
+        },
+        "protectedContentSharing": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        }
+      },
+      "stable": true,
+      "reads": 6
+    },
+    {
+      "name": "soft_delete",
+      "seconds": 62.0,
+      "method": "DELETE",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 204,
+      "response": null
+    },
+    {
+      "name": "active_after_soft_delete",
+      "seconds": 68.5,
+      "method": "GET",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 200,
+      "response": {
+        "tenantId": "a22ff489-2ea9-48de-8d58-fa130b532d5d",
+        "deletedDateTime": null,
+        "isServiceProvider": null,
+        "isInMultiTenantOrganization": false,
+        "blockServiceProviderOutboundAccess": null,
+        "serviceProviderType": null,
+        "inboundTrust": null,
+        "b2bCollaborationInbound": null,
+        "b2bDirectConnectOutbound": null,
+        "b2bDirectConnectInbound": null,
+        "tenantRestrictions": null,
+        "invitationRedemptionIdentityProviderConfiguration": null,
+        "m365CollaborationInbound": null,
+        "m365CollaborationOutbound": null,
+        "appServiceConnectInbound": null,
+        "b2bCollaborationOutbound": {
+          "usersAndGroups": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllUsers",
+                "targetType": "user"
+              }
+            ]
+          },
+          "applications": {
+            "accessType": "allowed",
+            "targets": [
+              {
+                "target": "AllApplications",
+                "targetType": "application"
+              }
+            ]
+          }
+        },
+        "crossCloudMeetingConfiguration": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        },
+        "automaticUserConsentSettings": {
+          "inboundAllowed": false,
+          "outboundAllowed": false
+        },
+        "protectedContentSharing": {
+          "inboundAllowed": null,
+          "outboundAllowed": null
+        }
+      },
+      "stable": true,
+      "reads": 3
+    },
+    {
+      "name": "deleted_items_visible",
+      "seconds": 68.7,
+      "method": "GET",
+      "uri": "/beta/policies/deletedItems/crossTenantPartners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 200,
+      "response": null,
+      "reads": 1
+    },
+    {
+      "name": "purge_once",
+      "seconds": 68.9,
+      "method": "DELETE",
+      "uri": "/beta/policies/deletedItems/crossTenantPartners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 404,
+      "response": {
+        "error": {
+          "code": "Directory_ObjectNotFound",
+          "message": "Unable to read the company information from the directory.",
+          "innerError": {
+            "date": "2026-12-01T11:24:53",
+            "request-id": "a50a7803-bd03-464a-b9fc-28d88e4847d6",
+            "client-request-id": "a50a7803-bd03-464a-b9fc-28d88e4847d6"
+          }
+        }
+      }
+    },
+    {
+      "name": "deleted_items_after_single_purge",
+      "seconds": 373.0,
+      "method": "GET",
+      "uri": "/beta/policies/deletedItems/crossTenantPartners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 200,
+      "response": null,
+      "cleared": false,
+      "reads": [
+        {
+          "seconds": 0.3,
+          "status": 200
+        },
+        {
+          "seconds": 6.8,
+          "status": 200
+        },
+        {
+          "seconds": 12.1,
+          "status": 200
+        },
+        {
+          "seconds": 17.2,
+          "status": 200
+        },
+        {
+          "seconds": 22.4,
+          "status": 200
+        },
+        {
+          "seconds": 27.7,
+          "status": 200
+        },
+        {
+          "seconds": 32.9,
+          "status": 200
+        },
+        {
+          "seconds": 38.1,
+          "status": 200
+        },
+        {
+          "seconds": 43.2,
+          "status": 200
+        },
+        {
+          "seconds": 48.4,
+          "status": 200
+        },
+        {
+          "seconds": 53.5,
+          "status": 200
+        },
+        {
+          "seconds": 58.7,
+          "status": 200
+        },
+        {
+          "seconds": 63.9,
+          "status": 200
+        },
+        {
+          "seconds": 69.1,
+          "status": 200
+        },
+        {
+          "seconds": 74.3,
+          "status": 200
+        },
+        {
+          "seconds": 79.5,
+          "status": 200
+        },
+        {
+          "seconds": 84.8,
+          "status": 200
+        },
+        {
+          "seconds": 90.0,
+          "status": 200
+        },
+        {
+          "seconds": 95.1,
+          "status": 200
+        },
+        {
+          "seconds": 100.3,
+          "status": 200
+        },
+        {
+          "seconds": 105.6,
+          "status": 200
+        },
+        {
+          "seconds": 110.8,
+          "status": 200
+        },
+        {
+          "seconds": 116.0,
+          "status": 200
+        },
+        {
+          "seconds": 121.4,
+          "status": 200
+        },
+        {
+          "seconds": 126.6,
+          "status": 200
+        },
+        {
+          "seconds": 131.7,
+          "status": 200
+        },
+        {
+          "seconds": 136.8,
+          "status": 200
+        },
+        {
+          "seconds": 142.0,
+          "status": 200
+        },
+        {
+          "seconds": 147.3,
+          "status": 200
+        },
+        {
+          "seconds": 152.5,
+          "status": 200
+        },
+        {
+          "seconds": 157.7,
+          "status": 200
+        },
+        {
+          "seconds": 162.8,
+          "status": 200
+        },
+        {
+          "seconds": 168.0,
+          "status": 200
+        },
+        {
+          "seconds": 173.1,
+          "status": 200
+        },
+        {
+          "seconds": 178.5,
+          "status": 200
+        },
+        {
+          "seconds": 183.7,
+          "status": 200
+        },
+        {
+          "seconds": 188.9,
+          "status": 200
+        },
+        {
+          "seconds": 194.0,
+          "status": 200
+        },
+        {
+          "seconds": 199.2,
+          "status": 200
+        },
+        {
+          "seconds": 204.4,
+          "status": 200
+        },
+        {
+          "seconds": 209.5,
+          "status": 200
+        },
+        {
+          "seconds": 214.7,
+          "status": 200
+        },
+        {
+          "seconds": 219.8,
+          "status": 200
+        },
+        {
+          "seconds": 225.0,
+          "status": 200
+        },
+        {
+          "seconds": 230.1,
+          "status": 200
+        },
+        {
+          "seconds": 235.3,
+          "status": 200
+        },
+        {
+          "seconds": 240.5,
+          "status": 200
+        },
+        {
+          "seconds": 245.7,
+          "status": 200
+        },
+        {
+          "seconds": 252.5,
+          "status": 200
+        },
+        {
+          "seconds": 257.6,
+          "status": 200
+        },
+        {
+          "seconds": 262.9,
+          "status": 200
+        },
+        {
+          "seconds": 268.2,
+          "status": 200
+        },
+        {
+          "seconds": 273.3,
+          "status": 200
+        },
+        {
+          "seconds": 278.4,
+          "status": 200
+        },
+        {
+          "seconds": 283.6,
+          "status": 200
+        },
+        {
+          "seconds": 288.8,
+          "status": 200
+        },
+        {
+          "seconds": 294.0,
+          "status": 200
+        },
+        {
+          "seconds": 299.3,
+          "status": 200
+        }
+      ]
+    },
+    {
+      "name": "purge_retry_1",
+      "seconds": 373.5,
+      "method": "DELETE",
+      "uri": "/beta/policies/deletedItems/crossTenantPartners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 204,
+      "response": null
+    },
+    {
+      "name": "final_active",
+      "seconds": 394.1,
+      "method": "GET",
+      "uri": "/beta/policies/crossTenantAccessPolicy/partners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 404,
+      "response": {
+        "error": {
+          "code": "Directory_ObjectNotFound",
+          "message": "Unable to read the company information from the directory.",
+          "innerError": {
+            "date": "2026-12-01T11:30:18",
+            "request-id": "8ae64af6-74b2-4be1-8310-9e1ca03daa8a",
+            "client-request-id": "8ae64af6-74b2-4be1-8310-9e1ca03daa8a"
+          }
+        }
+      }
+    },
+    {
+      "name": "final_deleted_items",
+      "seconds": 394.4,
+      "method": "GET",
+      "uri": "/beta/policies/deletedItems/crossTenantPartners/a22ff489-2ea9-48de-8d58-fa130b532d5d",
+      "request": null,
+      "status": 404,
+      "response": {
+        "error": {
+          "code": "Directory_ObjectNotFound",
+          "message": "Unable to read the company information from the directory.",
+          "innerError": {
+            "date": "2026-12-01T11:30:19",
+            "request-id": "e562da29-d411-407f-859c-7d192baaf575",
+            "client-request-id": "e562da29-d411-407f-859c-7d192baaf575"
+          }
+        }
+      }
+    }
+  ]
+}

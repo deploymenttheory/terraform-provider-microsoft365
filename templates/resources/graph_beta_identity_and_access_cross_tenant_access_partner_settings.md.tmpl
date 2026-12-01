@@ -47,9 +47,10 @@ Find out more about the permissions required for managing cross-tenant access po
 - **Create Behavior**: The `create` operation uses a POST request (`/policies/crossTenantAccessPolicy/partners`) to create a new partner configuration.
 - **Update Behavior**: The `update` operation uses a PATCH request to modify the partner configuration.
 - **Inheritance**: With the default `enforce_default_inheritance = false`, omitted/null settings accept the remote configuration. Set `enforce_default_inheritance = true` to enforce tenant-default inheritance for every omitted/null top-level setting. A normal plan then proposes removing out-of-band partner overrides and apply restores inheritance without copying tenant-default values. Explicitly configured settings remain partner-specific. `terraform plan -refresh-only` reports remote state changes but never proposes changes to Entra.
+- **Automatic User Consent Inheritance**: Graph does not accept a null `automaticUserConsentSettings`, so inheritance is restored by sending `inboundAllowed` and `outboundAllowed` as null. An inherited setting reads back with both flags null and is shown as unset in state.
 - **Delete Behavior**: The `delete` operation supports both soft delete (default) and hard delete:
   - **Soft Delete** (`hard_delete = false`, default): Moves the partner configuration to deleted items (can be restored within 30 days).
-  - **Hard Delete** (`hard_delete = true`): Permanently removes the partner configuration from deleted items using `/directory/deletedItems/{tenantId}`.
+  - **Hard Delete** (`hard_delete = true`): Permanently removes the partner configuration from policy deleted items using `/policies/deletedItems/crossTenantPartners/{tenantId}`. Graph can return 404 for a delete while still returning the partner, so the delete is re-sent while the partner remains readable.
 - **Import with Hard Delete**: When importing, use the format `tenant_id:hard_delete=true` to enable hard delete on destroy. Example: `terraform import microsoft365_graph_beta_identity_and_access_cross_tenant_access_partner_settings.example "12345678-1234-1234-1234-123456789012:hard_delete=true"`
 
 ## Example Usage

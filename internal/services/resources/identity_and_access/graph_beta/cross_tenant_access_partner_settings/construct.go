@@ -85,7 +85,7 @@ func constructResource(ctx context.Context, data *CrossTenantAccessPartnerSettin
 	if data.EnforceDefaultInheritance.ValueBool() {
 		for _, setting := range inheritablePartnerSettings {
 			if setting.value(data).IsNull() {
-				requestBody.inheritedFields = append(requestBody.inheritedFields, setting.graphName)
+				requestBody.inheritedFields = append(requestBody.inheritedFields, setting)
 			}
 		}
 	}
@@ -102,19 +102,26 @@ func constructResource(ctx context.Context, data *CrossTenantAccessPartnerSettin
 }
 
 // Kiota omits nil object properties (and nil AdditionalData values). Graph PATCH
-// needs an explicit JSON null to remove an override and restore inheritance.
+// needs an explicit JSON null to remove an override and restore inheritance, or
+// the setting's inherited body where Graph rejects null.
 type partnerSettingsRequestBody struct {
 	graphmodels.CrossTenantAccessPolicyConfigurationPartnerable
-	inheritedFields []string
+	inheritedFields []inheritablePartnerSetting
 }
 
 func (b *partnerSettingsRequestBody) Serialize(writer serialization.SerializationWriter) error {
 	if err := b.CrossTenantAccessPolicyConfigurationPartnerable.Serialize(writer); err != nil {
 		return fmt.Errorf("failed to serialize partner settings: %w", err)
 	}
-	for _, name := range b.inheritedFields {
-		if err := writer.WriteNullValue(name); err != nil {
-			return fmt.Errorf("failed to serialize inherited setting %s: %w", name, err)
+	for _, setting := range b.inheritedFields {
+		var err error
+		if setting.inherited == nil {
+			err = writer.WriteNullValue(setting.graphName)
+		} else {
+			err = writer.WriteObjectValue(setting.graphName, setting.inherited)
+		}
+		if err != nil {
+			return fmt.Errorf("failed to serialize inherited setting %s: %w", setting.graphName, err)
 		}
 	}
 	return nil

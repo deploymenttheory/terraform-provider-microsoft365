@@ -22,7 +22,10 @@ func TestUnitCrossTenantPartnerHardDeletePolicyRecycleBin(t *testing.T) {
 	for _, tc := range []struct {
 		name                                                                                  string
 		alreadySoftDeleted, alreadyGone, softOnly, readDenied, hardDenied, concurrentlyPurged bool
-		propagationDelay                                                                      int
+		// missSoftDelete and missPurge make the first DELETE to that store return 404 while GET keeps returning the
+		// partner, as Graph did on 2026-12-01; a re-sent DELETE then succeeds.
+		missSoftDelete, missPurge bool
+		propagationDelay          int
 	}{
 		{name: "normal"},
 		{name: "already_soft_deleted", alreadySoftDeleted: true},
@@ -32,6 +35,8 @@ func TestUnitCrossTenantPartnerHardDeletePolicyRecycleBin(t *testing.T) {
 		{name: "verification_permission_denied", readDenied: true},
 		{name: "concurrent_purge_404", concurrentlyPurged: true},
 		{name: "recycle_bin_propagation", propagationDelay: 1},
+		{name: "missed_soft_delete", missSoftDelete: true},
+		{name: "missed_purge", missPurge: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -39,7 +44,7 @@ func TestUnitCrossTenantPartnerHardDeletePolicyRecycleBin(t *testing.T) {
 			var mu sync.Mutex
 			active := !tc.alreadySoftDeleted
 			recycled := tc.alreadySoftDeleted && !tc.alreadyGone
-			directoryDeletes, policyDeletes := 0, 0
+			directoryDeletes, policyDeletes, activeDeletes := 0, 0, 0
 			beforeDelay, afterDelay := tc.propagationDelay, tc.propagationDelay
 			purging := false
 			falseAbsence := tc.propagationDelay > 0
@@ -57,7 +62,8 @@ func TestUnitCrossTenantPartnerHardDeletePolicyRecycleBin(t *testing.T) {
 				}
 				switch {
 				case req.Method == http.MethodDelete && req.URL.Path == "/policies/crossTenantAccessPolicy/partners/"+tenantID:
-					if !active {
+					activeDeletes++
+					if !active || (tc.missSoftDelete && activeDeletes == 1) {
 						notFound()
 						return
 					}
@@ -67,6 +73,10 @@ func TestUnitCrossTenantPartnerHardDeletePolicyRecycleBin(t *testing.T) {
 				case req.Method == http.MethodGet && req.URL.Path == "/policies/crossTenantAccessPolicy/partners/"+tenantID:
 					if tc.readDenied {
 						denied()
+						return
+					}
+					if active {
+						fmt.Fprintf(w, "{\"tenantId\":%q}", tenantID)
 						return
 					}
 					notFound()
@@ -105,6 +115,10 @@ func TestUnitCrossTenantPartnerHardDeletePolicyRecycleBin(t *testing.T) {
 					}
 					if tc.concurrentlyPurged {
 						recycled = false
+						notFound()
+						return
+					}
+					if tc.missPurge && policyDeletes == 1 {
 						notFound()
 						return
 					}
@@ -156,10 +170,16 @@ func TestUnitCrossTenantPartnerHardDeletePolicyRecycleBin(t *testing.T) {
 				require.Zero(t, policyDeletes)
 			} else {
 				require.False(t, recycled, "Terraform reported successful hard deletion but the partner remains in policy deleted items")
-				if tc.alreadyGone {
+				switch {
+				case tc.alreadyGone:
 					require.Zero(t, policyDeletes)
-				} else {
+				case tc.missPurge:
+					require.Equal(t, 2, policyDeletes, "a purge that returned 404 while the partner stayed visible must be re-sent")
+				default:
 					require.Equal(t, 1, policyDeletes)
+				}
+				if tc.missSoftDelete {
+					require.Equal(t, 2, activeDeletes, "a soft delete that returned 404 while the partner stayed visible must be re-sent")
 				}
 			}
 		})

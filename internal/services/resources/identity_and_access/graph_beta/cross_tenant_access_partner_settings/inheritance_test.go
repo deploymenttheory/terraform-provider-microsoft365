@@ -74,12 +74,54 @@ func TestUnitResourceCrossTenantAccessPartnerSettings_InheritancePayload(t *test
 		}
 		for _, setting := range inheritablePartnerSettings {
 			value, exists := payload[setting.graphName]
-			if enforce && (!exists || string(value) != "null") {
-				t.Errorf("%s must serialize as explicit null: %s", setting.graphName, content)
+			// automaticUserConsentSettings is non-nullable in Graph; inheritance sends both flags null instead.
+			inherited := "null"
+			if setting.inherited != nil {
+				inherited = `{"inboundAllowed":null,"outboundAllowed":null}`
+			}
+			if enforce && (!exists || string(value) != inherited) {
+				t.Errorf("%s must serialize as %s: %s", setting.graphName, inherited, content)
 			} else if !enforce && exists {
 				t.Errorf("legacy request must omit %s: %s", setting.graphName, content)
 			}
 		}
+	}
+}
+
+// TestUnitResourceCrossTenantAccessPartnerSettings_InheritedAutomaticUserConsent checks that the inherited shape Graph
+// returns (both flags null) maps to a null object, unless the model already holds the object.
+func TestUnitResourceCrossTenantAccessPartnerSettings_InheritedAutomaticUserConsent(t *testing.T) {
+	configured := types.ObjectValueMust(getAutomaticUserConsentAttrTypes(), map[string]attr.Value{"inbound_allowed": types.BoolNull(), "outbound_allowed": types.BoolNull()})
+	for _, tc := range []struct {
+		name        string
+		prior       types.Object
+		inbound     *bool
+		wantNull    bool
+		wantInbound types.Bool
+	}{
+		{name: "inherited_with_null_model", prior: types.ObjectNull(getAutomaticUserConsentAttrTypes()), wantNull: true},
+		{name: "inherited_with_unknown_model", prior: types.ObjectUnknown(getAutomaticUserConsentAttrTypes()), wantNull: true},
+		{name: "inherited_with_configured_model", prior: configured, wantInbound: types.BoolNull()},
+		{name: "override", prior: types.ObjectNull(getAutomaticUserConsentAttrTypes()), inbound: new(true), wantInbound: types.BoolValue(true)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := inheritedModel()
+			data.AutomaticUserConsentSettings = tc.prior
+			remote := graphmodels.NewCrossTenantAccessPolicyConfigurationPartner()
+			autoConsent := graphmodels.NewInboundOutboundPolicyConfiguration()
+			autoConsent.SetInboundAllowed(tc.inbound)
+			remote.SetAutomaticUserConsentSettings(autoConsent)
+			MapRemoteResourceStateToTerraform(t.Context(), &data, remote)
+			if tc.wantNull {
+				if !data.AutomaticUserConsentSettings.IsNull() {
+					t.Fatalf("inherited automatic user consent must map to null, got %s", data.AutomaticUserConsentSettings)
+				}
+				return
+			}
+			if got := data.AutomaticUserConsentSettings.Attributes()["inbound_allowed"]; !got.Equal(tc.wantInbound) {
+				t.Fatalf("inbound_allowed = %s, want %s", got, tc.wantInbound)
+			}
+		})
 	}
 }
 
