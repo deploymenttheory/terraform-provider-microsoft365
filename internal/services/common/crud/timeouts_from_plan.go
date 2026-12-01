@@ -9,7 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 )
 
-// CarryPlannedTimeouts copies the planned timeouts into an Update response state.
+// SetTimeoutsFromPlan copies the planned timeouts into an Update response state.
 //
 // The framework seeds an Update response with the prior state, and Read keeps the timeouts it is given because Graph
 // has no such field. An Update that builds its read-back request from that state therefore returns the prior timeouts,
@@ -18,7 +18,7 @@ import (
 // timeouts (issue #4849). Call it after the write and before building the read-back request from resp.State.
 //
 // A schema without a timeouts attribute or block is left unchanged.
-func CarryPlannedTimeouts(ctx context.Context, plan tfsdk.Plan, state *tfsdk.State) diag.Diagnostics {
+func SetTimeoutsFromPlan(ctx context.Context, plan tfsdk.Plan, state *tfsdk.State) diag.Diagnostics {
 	if !hasTimeouts(plan) {
 		return nil
 	}

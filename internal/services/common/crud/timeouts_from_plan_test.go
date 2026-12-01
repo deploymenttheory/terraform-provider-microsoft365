@@ -57,7 +57,7 @@ func timeoutsValue(ctx context.Context, t *testing.T, s schema.Schema, duration 
 	return value
 }
 
-func TestCarryPlannedTimeouts(t *testing.T) {
+func TestSetTimeoutsFromPlan(t *testing.T) {
 	ctx := context.Background()
 	for _, tc := range []struct {
 		name         string
@@ -77,7 +77,7 @@ func TestCarryPlannedTimeouts(t *testing.T) {
 			state := tfsdk.State{Schema: tc.schema}
 			require.False(t, state.Set(ctx, &plannedTimeoutsModel{ID: types.StringValue("1"), Timeouts: timeoutsValue(ctx, t, tc.schema, tc.prior)}).HasError())
 
-			diags := CarryPlannedTimeouts(ctx, plan, &state)
+			diags := SetTimeoutsFromPlan(ctx, plan, &state)
 			require.False(t, diags.HasError(), diags)
 
 			var got plannedTimeoutsModel
@@ -97,10 +97,10 @@ func TestCarryPlannedTimeouts(t *testing.T) {
 		require.False(t, plan.Set(ctx, &noTimeoutsModel{ID: types.StringValue("1")}).HasError())
 		state := tfsdk.State{Schema: s}
 		require.False(t, state.Set(ctx, &noTimeoutsModel{ID: types.StringValue("1")}).HasError())
-		require.False(t, CarryPlannedTimeouts(ctx, plan, &state).HasError())
+		require.False(t, SetTimeoutsFromPlan(ctx, plan, &state).HasError())
 	})
 
 	t.Run("nil_schema", func(t *testing.T) {
-		require.False(t, CarryPlannedTimeouts(ctx, tfsdk.Plan{}, &tfsdk.State{}).HasError())
+		require.False(t, SetTimeoutsFromPlan(ctx, tfsdk.Plan{}, &tfsdk.State{}).HasError())
 	})
 }

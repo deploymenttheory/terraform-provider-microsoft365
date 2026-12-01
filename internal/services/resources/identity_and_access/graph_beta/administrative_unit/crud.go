@@ -220,7 +220,7 @@ func (r *AdministrativeUnitResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 
-	resp.Diagnostics.Append(crud.CarryPlannedTimeouts(ctx, req.Plan, &resp.State)...)
+	resp.Diagnostics.Append(crud.SetTimeoutsFromPlan(ctx, req.Plan, &resp.State)...)
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	stateContainer := &crud.UpdateResponseContainer{UpdateResponse: resp}
 

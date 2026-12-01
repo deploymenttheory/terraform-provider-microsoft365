@@ -158,9 +158,9 @@ func (r *ResourceTemplateResource) Update(ctx context.Context, req resource.Upda
 		return
 	}
 
-	// The framework seeds resp.State with the prior state, and Read keeps the timeouts it is given. Carry the planned
-	// timeouts across before reading back, or a timeouts change or an imported state fails the apply (issue #4849).
-	resp.Diagnostics.Append(crud.CarryPlannedTimeouts(ctx, req.Plan, &resp.State)...)
+	// The framework seeds resp.State with the prior state, and Read keeps the timeouts it is given. Set the
+	// timeouts from the plan before reading back, or a timeouts change or an imported state fails the apply (issue #4849).
+	resp.Diagnostics.Append(crud.SetTimeoutsFromPlan(ctx, req.Plan, &resp.State)...)
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	stateContainer := &crud.UpdateResponseContainer{UpdateResponse: resp}
 
