@@ -165,3 +165,42 @@ func TestUnitApplicationMetadataUpdateWaitsForStableReads(t *testing.T) {
 	})
 	require.GreaterOrEqual(t, reads, 7)
 }
+
+// TestUnitApplicationMetadataUpdateWaitsPastStaleReadAfterThreeFresh reproduces the 2026-11-29 nightly failure: Graph
+// returned the updated description on three reads in a row and the pre-update one on the next. The read-back must not
+// settle on those three reads, or the refresh after apply reads the stale value and plans a change.
+func TestUnitApplicationMetadataUpdateWaitsPastStaleReadAfterThreeFresh(t *testing.T) {
+	reads := 0
+	setupApplicationPlanningMock(t, nil, func(body map[string]any) map[string]any {
+		if body["description"] != "Updated metadata" {
+			return body
+		}
+		reads++
+		if reads != 4 {
+			return body
+		}
+		stale := make(map[string]any, len(body))
+		for key, value := range body {
+			stale[key] = value
+		}
+		stale["description"] = "Empty collection import probe"
+		return stale
+	})
+	const before = `resource "microsoft365_graph_beta_applications_application" "test" {
+      display_name = "application-role-origin"
+    }`
+	const after = `resource "microsoft365_graph_beta_applications_application" "test" {
+      display_name = "application-role-origin"
+      description = "Updated metadata"
+    }`
+	address := resourceType + ".test"
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: before, ResourceName: address, ImportState: true, ImportStateId: "11111111-1111-4111-8111-111111111111", ImportStatePersist: true},
+			{Config: after, Check: resource.TestCheckResourceAttr(address, "description", "Updated metadata")},
+			{Config: after, PlanOnly: true},
+		},
+	})
+	require.GreaterOrEqual(t, reads, 9)
+}
