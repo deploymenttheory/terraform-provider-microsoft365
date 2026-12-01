@@ -5,8 +5,10 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/mocks"
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/mocks/factories"
 	"github.com/jarcoal/httpmock"
 )
 
@@ -58,32 +60,48 @@ func (m *ApplicationIdentifierUriMock) RegisterMocks() {
 
 	// Update application - PATCH /applications/{applicationId}
 	httpmock.RegisterResponder("PATCH", `=~^https://graph\.microsoft\.com/beta/applications/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`,
-		func(req *http.Request) (*http.Response, error) {
-			parts := strings.Split(req.URL.Path, "/")
-			applicationId := parts[len(parts)-1]
+		patchApplication)
+}
 
-			var requestBody map[string]any
-			if err := json.NewDecoder(req.Body).Decode(&requestBody); err != nil {
-				return httpmock.NewStringResponse(400, `{"error":{"code":"BadRequest","message":"Invalid request body"}}`), nil
-			}
+// patchApplication applies a PATCH /applications/{applicationId} to the mock application.
+func patchApplication(req *http.Request) (*http.Response, error) {
+	parts := strings.Split(req.URL.Path, "/")
+	applicationId := parts[len(parts)-1]
 
-			mockState.Lock()
-			application, exists := mockState.applications[applicationId]
-			if !exists {
-				mockState.Unlock()
-				return httpmock.NewStringResponse(404, `{"error":{"code":"ResourceNotFound","message":"Application not found"}}`), nil
-			}
+	var requestBody map[string]any
+	if err := json.NewDecoder(req.Body).Decode(&requestBody); err != nil {
+		return httpmock.NewStringResponse(400, `{"error":{"code":"BadRequest","message":"Invalid request body"}}`), nil
+	}
 
-			// Update identifier URIs if provided
-			if identifierUris, ok := requestBody["identifierUris"].([]any); ok {
-				application["identifierUris"] = identifierUris
-			}
+	mockState.Lock()
+	application, exists := mockState.applications[applicationId]
+	if !exists {
+		mockState.Unlock()
+		return httpmock.NewStringResponse(404, `{"error":{"code":"ResourceNotFound","message":"Application not found"}}`), nil
+	}
 
-			mockState.applications[applicationId] = application
-			mockState.Unlock()
+	// Update identifier URIs if provided
+	if identifierUris, ok := requestBody["identifierUris"].([]any); ok {
+		application["identifierUris"] = identifierUris
+	}
 
-			return httpmock.NewStringResponse(204, ""), nil
-		})
+	mockState.applications[applicationId] = application
+	mockState.Unlock()
+
+	return httpmock.NewStringResponse(204, ""), nil
+}
+
+// RegisterEtagMismatchMocks rejects every other PATCH with 412 Request_EtagMismatch without applying it, as Graph does
+// when a write to an application follows another write before that write has settled.
+func (m *ApplicationIdentifierUriMock) RegisterEtagMismatchMocks() {
+	var patches int32
+	applicationPattern := `=~^https://graph\.microsoft\.com/beta/applications/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`
+	httpmock.RegisterResponder("PATCH", applicationPattern, func(req *http.Request) (*http.Response, error) {
+		if atomic.AddInt32(&patches, 1)%2 == 1 {
+			return factories.ErrorResponse(http.StatusPreconditionFailed, "Request_EtagMismatch", "The Etag values did not match.")(req)
+		}
+		return patchApplication(req)
+	})
 }
 
 func (m *ApplicationIdentifierUriMock) RegisterErrorMocks() {
