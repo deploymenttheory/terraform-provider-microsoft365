@@ -6,9 +6,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
 	// Graph Beta - Agents
-	graphBetaAgentCardManifest "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/agents/graph_beta/agent_card_manifest"
-	graphBetaAgentCollection "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/agents/graph_beta/agent_collection"
-	graphBetaAgentCollectionAssignment "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/agents/graph_beta/agent_collection_assignment"
 	graphBetaAgentIdentity "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/agents/graph_beta/agent_identity"
 	graphBetaApplicationsAgentIdentityBlueprint "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/agents/graph_beta/agent_identity_blueprint"
 	graphBetaAgentIdentityBlueprintCertificateCredential "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/agents/graph_beta/agent_identity_blueprint_certificate_credential"
@@ -16,7 +13,6 @@ import (
 	graphBetaAgentIdentityBlueprintIdentifierUri "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/agents/graph_beta/agent_identity_blueprint_identifier_uri"
 	graphBetaAgentIdentityBlueprintPasswordCredential "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/agents/graph_beta/agent_identity_blueprint_password_credential"
 	graphBetaApplicationsAgentIdentityBlueprintServicePrincipal "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/agents/graph_beta/agent_identity_blueprint_service_principal"
-	graphBetaAgentInstance "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/agents/graph_beta/agent_instance"
 	graphBetaAgentUser "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/agents/graph_beta/agent_user"
 
 	// Graph Beta - Applications resources
@@ -297,11 +293,7 @@ func (p *M365Provider) Resources(ctx context.Context) []func() resource.Resource
 		graphBetaChangeNotificationsSubscription.NewSubscriptionResource,
 
 		// Agents
-		graphBetaAgentCollection.NewAgentCollectionResource,
-		graphBetaAgentCollectionAssignment.NewAgentCollectionAssignmentResource,
 		graphBetaAgentIdentity.NewAgentIdentityResource,
-		graphBetaAgentInstance.NewAgentInstanceResource,
-		graphBetaAgentCardManifest.NewAgentCardManifestResource,
 		graphBetaAgentUser.NewAgentUserResource,
 		graphBetaApplicationsAgentIdentityBlueprint.NewAgentIdentityBlueprintResource,
 		graphBetaAgentIdentityBlueprintFederatedIdentityCredential.NewAgentIdentityBlueprintFederatedIdentityCredentialResource,
