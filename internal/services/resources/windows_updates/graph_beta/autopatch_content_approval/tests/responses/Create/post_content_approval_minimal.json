@@ -10,5 +10,13 @@
       "@odata.type": "#microsoft.graph.windowsUpdates.featureUpdateCatalogEntry",
       "id": "c1dec151-c151-c1de-51c1-dec151c1dec1"
     }
+  },
+  "deploymentSettings": {
+    "@odata.type": "#microsoft.graph.windowsUpdates.deploymentSettings",
+    "schedule": null,
+    "monitoring": null,
+    "contentApplicability": null,
+    "userExperience": null,
+    "expedite": null
   }
 }

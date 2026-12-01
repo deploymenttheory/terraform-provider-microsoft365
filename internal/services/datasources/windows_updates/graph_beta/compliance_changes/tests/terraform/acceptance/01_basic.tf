@@ -47,10 +47,11 @@ resource "time_sleep" "wait_for_policy" {
   create_duration = "10s"
 }
 
-# Get a quality update from catalog
-data "microsoft365_graph_beta_windows_updates_catalog_enteries" "quality" {
+# Get a feature update from catalog. Graph rejects quality update catalog entries in content approvals
+# with "Parameter 'catalogEntry' in payload has a value that does not match schema".
+data "microsoft365_graph_beta_windows_updates_catalog_enteries" "feature" {
   filter_type  = "catalog_entry_type"
-  filter_value = "qualityUpdate"
+  filter_value = "featureUpdate"
 
   timeouts = {
     read = "30s"
@@ -60,8 +61,8 @@ data "microsoft365_graph_beta_windows_updates_catalog_enteries" "quality" {
 # Create a content approval
 resource "microsoft365_graph_beta_windows_updates_autopatch_content_approval" "test" {
   update_policy_id   = microsoft365_graph_beta_windows_updates_update_policy.test.id
-  catalog_entry_id   = data.microsoft365_graph_beta_windows_updates_catalog_enteries.quality.entries[0].id
-  catalog_entry_type = "qualityUpdate"
+  catalog_entry_id   = data.microsoft365_graph_beta_windows_updates_catalog_enteries.feature.entries[0].id
+  catalog_entry_type = "featureUpdate"
   is_revoked         = false
 
   depends_on = [time_sleep.wait_for_policy]

@@ -18,10 +18,13 @@ import (
 var mockState struct {
 	sync.Mutex
 	contentApprovals map[string]map[string]any
+	// deleted records approvals removed by DELETE, so a later GET returns 404 as Graph does
+	deleted map[string]bool
 }
 
 func init() {
 	mockState.contentApprovals = make(map[string]map[string]any)
+	mockState.deleted = make(map[string]bool)
 	httpmock.RegisterNoResponder(httpmock.NewStringResponder(404, `{"error":{"code":"ResourceNotFound","message":"Resource not found"}}`))
 	mocks.GlobalRegistry.Register("windows_update_content_approval", &WindowsUpdateContentApprovalMock{})
 }
@@ -33,6 +36,7 @@ var _ mocks.MockRegistrar = (*WindowsUpdateContentApprovalMock)(nil)
 func (m *WindowsUpdateContentApprovalMock) RegisterMocks() {
 	mockState.Lock()
 	mockState.contentApprovals = make(map[string]map[string]any)
+	mockState.deleted = make(map[string]bool)
 	mockState.Unlock()
 
 	m.registerCreateContentApprovalResponder()
@@ -108,7 +112,12 @@ func (m *WindowsUpdateContentApprovalMock) registerGetContentApprovalResponder()
 
 		mockState.Lock()
 		approval, exists := mockState.contentApprovals[complianceChangeId]
+		deleted := mockState.deleted[complianceChangeId]
 		mockState.Unlock()
+
+		if deleted {
+			return httpmock.NewStringResponse(404, `{"error":{"code":"NotFound","message":"Content approval not found"}}`), nil
+		}
 
 		if !exists {
 			_, filename, _, _ := runtime.Caller(0)
@@ -174,6 +183,7 @@ func (m *WindowsUpdateContentApprovalMock) registerDeleteContentApprovalResponde
 
 		mockState.Lock()
 		delete(mockState.contentApprovals, complianceChangeId)
+		mockState.deleted[complianceChangeId] = true
 		mockState.Unlock()
 
 		return httpmock.NewStringResponse(204, ""), nil
@@ -183,6 +193,7 @@ func (m *WindowsUpdateContentApprovalMock) registerDeleteContentApprovalResponde
 func (m *WindowsUpdateContentApprovalMock) RegisterErrorMocks() {
 	mockState.Lock()
 	mockState.contentApprovals = make(map[string]map[string]any)
+	mockState.deleted = make(map[string]bool)
 	mockState.Unlock()
 
 	m.registerCreateContentApprovalErrorResponder()
@@ -258,5 +269,6 @@ func (m *WindowsUpdateContentApprovalMock) registerDeleteContentApprovalErrorRes
 func (m *WindowsUpdateContentApprovalMock) CleanupMockState() {
 	mockState.Lock()
 	mockState.contentApprovals = make(map[string]map[string]any)
+	mockState.deleted = make(map[string]bool)
 	mockState.Unlock()
 }

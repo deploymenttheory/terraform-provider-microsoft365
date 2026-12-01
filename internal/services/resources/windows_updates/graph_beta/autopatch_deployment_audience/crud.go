@@ -6,13 +6,17 @@ import (
 	"strings"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
+	graphadmin "github.com/microsoftgraph/msgraph-beta-sdk-go/admin"
+	graphmodelswindowsupdates "github.com/microsoftgraph/msgraph-beta-sdk-go/models/windowsupdates"
+	graphcore "github.com/microsoftgraph/msgraph-sdk-go-core"
+
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/crud"
 	errors "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/errors/kiota"
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 // Create handles the Create operation for Windows Update deployment audience resources.
@@ -352,10 +356,11 @@ func (r *WindowsUpdatesAutopatchDeploymentAudienceResource) Update(ctx context.C
 //
 // Reference: https://learn.microsoft.com/en-us/graph/api/windowsupdates-deploymentaudience-delete?view=graph-rest-beta
 //
-// Note: If the audience is still referenced by deployments (e.g. implicit deployments created
-// by a content_approval that have not yet been cleaned up by the Graph API), the delete
-// is retried with exponential backoff until the dependency clears or the context deadline
-// is exceeded.
+// Note: If the audience is still referenced by active deployments, the delete is retried with exponential
+// backoff until the dependency clears or the context deadline is exceeded. If every referencing deployment is
+// archived (for example the deployments a content approval creates, once its update policy is deleted), Graph
+// never releases the audience, so it is removed from state with a warning instead.
+//   - GET /admin/windows/updates/deployments?$filter=audience/id eq '{id}' (when the delete is blocked by deployments)
 func (r *WindowsUpdatesAutopatchDeploymentAudienceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object WindowsUpdatesAutopatchDeploymentAudienceResourceModel
 
@@ -435,6 +440,42 @@ func (r *WindowsUpdatesAutopatchDeploymentAudienceResource) Delete(ctx context.C
 				strings.Contains(errorInfo.ErrorCode, "Conflict"))
 
 		if isDeploymentReferenceError {
+			// Deployments created by a content approval are archived once their update policy is deleted. Graph keeps
+			// listing them and keeps blocking the audience delete, but returns 404 for GET and DELETE on them, so the
+			// reference never clears. Stop waiting once every referencing deployment is archived.
+			filter := fmt.Sprintf("audience/id eq '%s'", audienceID)
+			referenced, allArchived := 0, true
+			deployments, listErr := r.client.Admin().Windows().Updates().Deployments().Get(ctx, &graphadmin.WindowsUpdatesDeploymentsRequestBuilderGetRequestConfiguration{
+				QueryParameters: &graphadmin.WindowsUpdatesDeploymentsRequestBuilderGetQueryParameters{Filter: &filter},
+			})
+			if listErr == nil {
+				pageIterator, iteratorErr := graphcore.NewPageIterator[graphmodelswindowsupdates.Deploymentable](
+					deployments,
+					r.client.GetAdapter(),
+					graphmodelswindowsupdates.CreateDeploymentCollectionResponseFromDiscriminatorValue,
+				)
+				listErr = iteratorErr
+				if iteratorErr == nil {
+					listErr = pageIterator.Iterate(ctx, func(deployment graphmodelswindowsupdates.Deploymentable) bool {
+						referenced++
+						state := deployment.GetState()
+						allArchived = state != nil && state.GetEffectiveValue() != nil && *state.GetEffectiveValue() == graphmodelswindowsupdates.ARCHIVED_DEPLOYMENTSTATEVALUE
+						return allArchived
+					})
+				}
+			}
+			if listErr != nil {
+				tflog.Warn(ctx, fmt.Sprintf("Could not list deployments for audience %s: %s", audienceID, listErr.Error()))
+			} else if referenced > 0 && allArchived {
+				resp.Diagnostics.AddWarning(
+					"Deployment audience retained by Microsoft Graph",
+					fmt.Sprintf("Audience %s is referenced only by archived deployments, which Microsoft Graph keeps permanently and does not allow to be deleted "+
+						"(for example the deployments a content approval creates). "+
+						"Graph therefore rejects deleting the audience. Its members and exclusions have been removed, and it has been removed from Terraform state.", audienceID),
+				)
+				resp.State.RemoveResource(ctx)
+				return
+			}
 			tflog.Warn(ctx, fmt.Sprintf("Audience %s still referenced by deployments (attempt %d, status %d, code '%s', msg: '%s'), waiting %s before retry",
 				audienceID, attempt, errorInfo.StatusCode, errorInfo.ErrorCode, errorInfo.ErrorMessage, wait))
 			select {

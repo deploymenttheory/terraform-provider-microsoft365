@@ -44,20 +44,21 @@ func MapRemoteStateToTerraform(ctx context.Context, data *WindowsUpdatesAutopatc
 		}
 	}
 
+	// Graph returns a deploymentSettings object even when none was set, with every setting null. Only the schedule is
+	// modelled, so deployment_settings is mapped only when Graph returns a schedule. A configured empty block stays empty.
+	var schedule graphmodelswindowsupdates.ScheduleSettingsable
 	if deploymentSettings := contentApproval.GetDeploymentSettings(); deploymentSettings != nil {
-		data.DeploymentSettings = &DeploymentSettings{}
+		schedule = deploymentSettings.GetSchedule()
+	}
 
-		if schedule := deploymentSettings.GetSchedule(); schedule != nil {
-			data.DeploymentSettings.Schedule = &Schedule{}
-			data.DeploymentSettings.Schedule.StartDateTime = convert.GraphToFrameworkTime(schedule.GetStartDateTime())
-
-			if gradualRollout := schedule.GetGradualRollout(); gradualRollout != nil {
-				if dateDrivenRollout, ok := gradualRollout.(graphmodelswindowsupdates.DateDrivenRolloutSettingsable); ok {
-					data.DeploymentSettings.Schedule.GradualRollout = &GradualRollout{}
-					data.DeploymentSettings.Schedule.GradualRollout.EndDateTime = convert.GraphToFrameworkTime(dateDrivenRollout.GetEndDateTime())
-				}
-			}
+	switch {
+	case schedule != nil:
+		data.DeploymentSettings = &DeploymentSettings{Schedule: &Schedule{StartDateTime: convert.GraphToFrameworkTime(schedule.GetStartDateTime())}}
+		if dateDrivenRollout, ok := schedule.GetGradualRollout().(graphmodelswindowsupdates.DateDrivenRolloutSettingsable); ok && dateDrivenRollout != nil {
+			data.DeploymentSettings.Schedule.GradualRollout = &GradualRollout{EndDateTime: convert.GraphToFrameworkTime(dateDrivenRollout.GetEndDateTime())}
 		}
+	case data.DeploymentSettings != nil:
+		data.DeploymentSettings.Schedule = nil
 	}
 
 	tflog.Debug(ctx, fmt.Sprintf("Finished mapping remote state to Terraform state for %s", ResourceName))

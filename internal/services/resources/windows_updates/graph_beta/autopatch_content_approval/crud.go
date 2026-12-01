@@ -236,30 +236,15 @@ func (r *WindowsUpdatesAutopatchContentApprovalResource) Update(ctx context.Cont
 
 // Delete handles the Delete operation for Windows Update content approval resources.
 //
-// Creating a contentApproval causes the Graph API to implicitly create a deployment
-// bound to the update policy's audience. Deleting the compliance change does not
-// remove that deployment, which prevents the audience from being deleted later.
-// This method therefore:
-//  1. Deletes the compliance change itself.
-//  2. Resolves the audience ID from the update policy.
-//  3. Lists all deployments whose audience matches and deletes each one.
-//
-// API Calls:
-//   - DELETE /admin/windows/updates/updatePolicies/{updatePolicyId}/complianceChanges/{complianceChangeId}
-//   - GET    /admin/windows/updates/updatePolicies/{updatePolicyId}
-//   - GET    /admin/windows/updates/deployments?$filter=audience/id eq '{audienceId}'
-//   - DELETE /admin/windows/updates/deployments/{deploymentId}  (repeated per deployment)
-//
-// Delete handles the Delete operation for Windows Update content approval resources.
-//
 // Operation: Deletes a compliance change (content approval)
 // API Calls:
 //   - DELETE /admin/windows/updates/updatePolicies/{updatePolicyId}/complianceChanges/{complianceChangeId}
 //
 // Reference: https://learn.microsoft.com/en-us/graph/api/windowsupdates-compliancechange-delete?view=graph-rest-beta
 //
-// Note: Includes retry logic to handle cases where the audience is still being used by deployments
-// during cleanup race conditions.
+// Note: Creating a content approval makes Graph create a deployment for the update policy's audience. Deleting the
+// approval does not remove it, and Graph returns 404 for DELETE on that deployment; it is archived once the update
+// policy is deleted. The deployment audience resource handles the audience that this deployment keeps referenced.
 func (r *WindowsUpdatesAutopatchContentApprovalResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object WindowsUpdatesAutopatchContentApprovalResourceModel
 
@@ -364,66 +349,6 @@ verifyLoop:
 
 		if verifyWait*2 <= maxWait {
 			verifyWait *= 2
-		}
-	}
-
-	// Clean up implicit deployments created by this content approval.
-	// The Graph API creates a deployment bound to the update policy's audience when
-	// a content approval is created. These deployments are not automatically removed
-	// when the compliance change is deleted, which prevents the audience from being
-	// deleted later. This is best-effort: failures are logged but do not block the
-	// compliance change from being removed from Terraform state.
-	tflog.Debug(ctx, fmt.Sprintf("Cleaning up implicit deployments for update policy %s", object.UpdatePolicyId.ValueString()))
-
-	policy, policyErr := r.client.
-		Admin().
-		Windows().
-		Updates().
-		UpdatePolicies().
-		ByUpdatePolicyId(object.UpdatePolicyId.ValueString()).
-		Get(ctx, nil)
-
-	if policyErr != nil {
-		tflog.Warn(ctx, fmt.Sprintf("Could not retrieve update policy for deployment cleanup: %s", policyErr.Error()))
-	} else if policy != nil && policy.GetAudience() != nil && policy.GetAudience().GetId() != nil {
-		audienceID := *policy.GetAudience().GetId()
-		tflog.Debug(ctx, fmt.Sprintf("Found audience ID %s, listing deployments for cleanup", audienceID))
-
-		deploymentsResult, deployErr := r.client.
-			Admin().
-			Windows().
-			Updates().
-			Deployments().
-			Get(ctx, nil)
-
-		if deployErr != nil {
-			tflog.Warn(ctx, fmt.Sprintf("Could not list deployments for cleanup: %s", deployErr.Error()))
-		} else if deploymentsResult != nil {
-			for _, deployment := range deploymentsResult.GetValue() {
-				if deployment == nil || deployment.GetId() == nil {
-					continue
-				}
-				if deployment.GetAudience() == nil || deployment.GetAudience().GetId() == nil {
-					continue
-				}
-				if *deployment.GetAudience().GetId() != audienceID {
-					continue
-				}
-				deploymentID := *deployment.GetId()
-				tflog.Debug(ctx, fmt.Sprintf("Deleting implicit deployment %s (audience %s)", deploymentID, audienceID))
-				delErr := r.client.
-					Admin().
-					Windows().
-					Updates().
-					Deployments().
-					ByDeploymentId(deploymentID).
-					Delete(ctx, nil)
-				if delErr != nil {
-					tflog.Warn(ctx, fmt.Sprintf("Could not delete implicit deployment %s: %s", deploymentID, delErr.Error()))
-				} else {
-					tflog.Debug(ctx, fmt.Sprintf("Successfully deleted implicit deployment %s", deploymentID))
-				}
-			}
 		}
 	}
 

@@ -101,6 +101,8 @@ func TestUnitResourceWindowsUpdateContentApproval_03_MinimalApproval(t *testing.
 					check.That(resourceType+".test").Key("update_policy_id").HasValue("983f03cd-03cd-983f-cd03-3f98cd033f98"),
 					check.That(resourceType+".test").Key("catalog_entry_id").HasValue("c1dec151-c151-c1de-51c1-dec151c1dec1"),
 					check.That(resourceType+".test").Key("catalog_entry_type").HasValue("featureUpdate"),
+					// Graph returns deploymentSettings with every setting null; an unconfigured block must stay null
+					check.That(resourceType+".test").Key("deployment_settings").DoesNotExist(),
 				),
 			},
 		},

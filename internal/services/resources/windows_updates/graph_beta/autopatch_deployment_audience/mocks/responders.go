@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/helpers"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/mocks/factories"
@@ -302,6 +303,38 @@ func (m *WindowsUpdateDeploymentAudienceMock) deleteAudienceResponder() httpmock
 
 		return httpmock.NewStringResponse(204, ""), nil
 	}
+}
+
+// RegisterArchivedDeploymentReferenceMocks makes every audience delete fail because deployments reference it, and lists
+// one deployment for the audience that is offering on the first list and archived afterwards, as Graph reports a
+// content approval's deployment once its update policy is deleted.
+func (m *WindowsUpdateDeploymentAudienceMock) RegisterArchivedDeploymentReferenceMocks() {
+	audiencePattern := `=~^https://graph\.microsoft\.com/beta/admin/windows/updates/deploymentAudiences/([^/]+)$`
+	httpmock.RegisterResponder("DELETE", audiencePattern, func(req *http.Request) (*http.Response, error) {
+		id := extractAudienceID(req.URL.Path)
+		return factories.ErrorResponse(400, "BadRequest", "Audience "+id+" is being used by deployments. Please delete deployments before proceeding.")(req)
+	})
+
+	var lists int32
+	httpmock.RegisterResponder("GET", `=~^https://graph\.microsoft\.com/beta/admin/windows/updates/deployments`, func(req *http.Request) (*http.Response, error) {
+		filter := req.URL.Query().Get("$filter")
+		if !strings.HasPrefix(filter, "audience/id eq '") {
+			return factories.ErrorResponse(400, "BadRequest", "expected an audience filter")(req)
+		}
+		state := "offering"
+		if atomic.AddInt32(&lists, 1) > 1 {
+			state = "archived"
+		}
+		audienceID := strings.TrimSuffix(strings.TrimPrefix(filter, "audience/id eq '"), "'")
+		return httpmock.NewJsonResponse(200, map[string]any{
+			"value": []map[string]any{{
+				"@odata.type": "#microsoft.graph.windowsUpdates.deployment",
+				"id":          "36f1a913-7c73-42b2-8f16-ac5d005f573b",
+				"state":       map[string]any{"effectiveValue": state, "requestedValue": "none"},
+				"audience":    map[string]any{"id": audienceID},
+			}},
+		})
+	})
 }
 
 func (m *WindowsUpdateDeploymentAudienceMock) RegisterErrorMocks() {
