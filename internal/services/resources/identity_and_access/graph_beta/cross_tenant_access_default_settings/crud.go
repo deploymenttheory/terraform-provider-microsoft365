@@ -13,6 +13,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
+// readbackConsecutiveReads is how many matching reads in a row a write's read-back needs. Three were not enough: in the
+// 2026-11-29 nightly run an update read back matching on three consecutive GETs and the refresh that followed returned
+// the pre-update b2b_direct_connect_outbound targets (acceptance TestAccResourceCrossTenantAccessDefaultSettings_03).
+const readbackConsecutiveReads = 5
+
 // readbackAttributes are the attributes readbackMatch compares.
 var readbackAttributes = []string{
 	"b2b_collaboration_inbound", "b2b_collaboration_outbound", "b2b_direct_connect_inbound", "b2b_direct_connect_outbound", "inbound_trust",
@@ -95,7 +100,7 @@ func (r *CrossTenantAccessDefaultSettingsResource) Create(ctx context.Context, r
 	opts := crud.DefaultReadWithRetryOptions()
 	opts.Operation = constants.TfOperationCreate
 	opts.ResourceTypeName = ResourceName
-	opts.ConsistencyPredicate = crud.RequireStableReads(crud.AttributesMatchPredicate(resp.State, constructDefaultSettingsReadbackMatch(&object)))
+	opts.ConsistencyPredicate = crud.RequireConsecutiveReads(readbackConsecutiveReads, crud.AttributesMatchPredicate(resp.State, constructDefaultSettingsReadbackMatch(&object)))
 
 	err = crud.ReadWithRetry(ctx, r.Read, readReq, stateContainer, opts)
 	if err != nil {
@@ -222,7 +227,7 @@ func (r *CrossTenantAccessDefaultSettingsResource) Update(ctx context.Context, r
 	opts := crud.DefaultReadWithRetryOptions()
 	opts.Operation = constants.TfOperationUpdate
 	opts.ResourceTypeName = ResourceName
-	opts.ConsistencyPredicate = crud.RequireStableReads(crud.AttributesMatchPredicate(resp.State, constructDefaultSettingsReadbackMatch(&plan)))
+	opts.ConsistencyPredicate = crud.RequireConsecutiveReads(readbackConsecutiveReads, crud.AttributesMatchPredicate(resp.State, constructDefaultSettingsReadbackMatch(&plan)))
 
 	err = crud.ReadWithRetry(ctx, r.Read, readReq, stateContainer, opts)
 	if err != nil {
