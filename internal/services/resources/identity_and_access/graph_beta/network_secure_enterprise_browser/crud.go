@@ -16,6 +16,7 @@ package graphBetaNetworkSecureEnterpriseBrowser
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -35,11 +36,15 @@ func (r *NetworkSecureEnterpriseBrowserResource) patch(ctx context.Context, body
 	if len(body) == 0 {
 		return nil
 	}
-	return customrequests.PatchRequestByResourceId(ctx, r.client.GetAdapter(), customrequests.PatchRequestConfig{
+	err := customrequests.PatchRequestByResourceId(ctx, r.client.GetAdapter(), customrequests.PatchRequestConfig{
 		Endpoint:          r.ResourcePath,
 		ResourceIDPattern: customrequests.ResourceIDPatternNone,
 		RawBody:           body,
 	})
+	if err != nil {
+		return fmt.Errorf("patch Microsoft Edge settings: %w", err)
+	}
+	return nil
 }
 
 func (r *NetworkSecureEnterpriseBrowserResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
