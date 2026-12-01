@@ -15,8 +15,9 @@ resource "random_string" "test" {
 # Get Test Devices
 # ==============================================================================
 
-data "microsoft365_graph_beta_device_management_managed_device" "test_devices" {
-  odata_query = "$filter=operatingSystem eq 'Windows'&$top=3"
+# Windows Updates enrollment uses Entra deviceId values and does not require Intune enrollment.
+data "microsoft365_graph_beta_identity_and_access_device" "test_devices" {
+  odata_query = "operatingSystem eq 'Windows' and accountEnabled eq true"
 }
 
 # ==============================================================================
@@ -26,10 +27,17 @@ data "microsoft365_graph_beta_device_management_managed_device" "test_devices" {
 resource "microsoft365_graph_beta_windows_updates_autopatch_device_registration" "test" {
   update_category = "quality"
   entra_device_object_ids = [
-    for device in slice(data.microsoft365_graph_beta_device_management_managed_device.test_devices.items, 0, min(3, length(data.microsoft365_graph_beta_device_management_managed_device.test_devices.items))) :
-    device.azure_ad_device_id
-    if device.azure_ad_device_id != null && device.azure_ad_device_id != ""
+    for device in slice(data.microsoft365_graph_beta_identity_and_access_device.test_devices.items, 0, min(3, length(data.microsoft365_graph_beta_identity_and_access_device.test_devices.items))) :
+    device.device_id
+    if device.device_id != null && device.device_id != ""
   ]
+
+  lifecycle {
+    precondition {
+      condition     = length(data.microsoft365_graph_beta_identity_and_access_device.test_devices.items) > 0
+      error_message = "This acceptance test requires at least one enabled Windows Entra device. Intune enrollment is not required."
+    }
+  }
 }
 
 # ==============================================================================

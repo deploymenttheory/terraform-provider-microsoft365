@@ -2,6 +2,7 @@ package mocks
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -9,6 +10,9 @@ import (
 
 	"github.com/jarcoal/httpmock"
 )
+
+// azureADDeviceFilter is the filter the data source sends to keep updatable asset groups out of list results.
+const azureADDeviceFilter = "isof('microsoft.graph.windowsUpdates.azureADDevice')"
 
 // RegisterGetDeviceByIdSuccessMock registers a mock for successful device lookup by ID
 func RegisterGetDeviceByIdSuccessMock() {
@@ -54,6 +58,9 @@ func registerListAllDevicesResponder() {
 	}
 
 	httpmock.RegisterResponder("GET", `=~^https://graph\.microsoft\.com/beta/admin/windows/updates/updatableAssets`, func(req *http.Request) (*http.Response, error) {
+		if req.URL.Query().Get("$filter") != azureADDeviceFilter {
+			return httpmock.NewStringResponse(400, `{"error":{"code":"BadRequest","message":"expected the azureADDevice filter"}}`), nil
+		}
 		resp, err := httpmock.NewJsonResponse(200, responseObj)
 		if err != nil {
 			return httpmock.NewStringResponse(500, ""), nil
@@ -80,6 +87,9 @@ func registerListDevicesWithFilterResponder() {
 	}
 
 	httpmock.RegisterResponder("GET", `=~^https://graph\.microsoft\.com/beta/admin/windows/updates/updatableAssets\?.*filter=`, func(req *http.Request) (*http.Response, error) {
+		if req.URL.Query().Get("$filter") != azureADDeviceFilter+" and (id eq 'fb95f07d-9e73-411d-99ab-7eca3a5122b1')" {
+			return httpmock.NewStringResponse(400, `{"error":{"code":"BadRequest","message":"expected the azureADDevice filter combined with the custom filter"}}`), nil
+		}
 		resp, err := httpmock.NewJsonResponse(200, responseObj)
 		if err != nil {
 			return httpmock.NewStringResponse(500, ""), nil
@@ -135,34 +145,29 @@ func registerGetDeviceWithRegistrationErrorResponder() {
 	})
 }
 
-// RegisterGetDeviceByNameSuccessMock registers mocks for device name lookup (managed devices + enrollment)
+// RegisterGetDeviceByNameSuccessMock registers mocks for device name lookup (Entra devices + enrollment)
 func RegisterGetDeviceByNameSuccessMock() {
-	registerManagedDevicesResponder()
+	registerEntraDevicesByNameResponder([]string{"fb95f07d-9e73-411d-99ab-7eca3a5122b1"})
 	registerGetDeviceByIdResponder()
 }
 
-func registerManagedDevicesResponder() {
-	managedDevicesResponse := map[string]interface{}{
-		"@odata.context": "https://graph.microsoft.com/beta/$metadata#deviceManagement/managedDevices",
-		"value": []map[string]interface{}{
-			{
-				"id":              "managed-device-id-001",
-				"deviceName":      "TEST-DEVICE-001",
-				"azureADDeviceId": "fb95f07d-9e73-411d-99ab-7eca3a5122b1",
-				"operatingSystem": "Windows",
-				"osVersion":       "10.0.19045",
-				"complianceState": "compliant",
-				"managementAgent": "mdm",
-			},
-		},
-	}
+// RegisterGetDeviceByAmbiguousNameMock registers an Entra device lookup that returns two devices with the same name
+func RegisterGetDeviceByAmbiguousNameMock() {
+	registerEntraDevicesByNameResponder([]string{"fb95f07d-9e73-411d-99ab-7eca3a5122b1", "0489a07d-c99c-4362-9d97-ab3230406808"})
+	registerGetDeviceByIdResponder()
+}
 
-	httpmock.RegisterResponder("GET", `=~^https://graph\.microsoft\.com/beta/deviceManagement/managedDevices`, func(req *http.Request) (*http.Response, error) {
-		resp, err := httpmock.NewJsonResponse(200, managedDevicesResponse)
-		if err != nil {
-			return httpmock.NewStringResponse(500, ""), nil
+// registerEntraDevicesByNameResponder answers GET /devices filtered by displayName eq 'TEST-DEVICE-001' and rejects any other filter
+func registerEntraDevicesByNameResponder(deviceIds []string) {
+	httpmock.RegisterResponder("GET", `=~^https://graph\.microsoft\.com/beta/devices`, func(req *http.Request) (*http.Response, error) {
+		if req.URL.Query().Get("$filter") != "displayName eq 'TEST-DEVICE-001'" {
+			return httpmock.NewStringResponse(400, `{"error":{"code":"BadRequest","message":"unexpected filter"}}`), nil
 		}
-		return resp, nil
+		value := make([]map[string]any, 0, len(deviceIds))
+		for i, deviceId := range deviceIds {
+			value = append(value, map[string]any{"id": fmt.Sprintf("entra-object-id-%03d", i+1), "deviceId": deviceId, "displayName": "TEST-DEVICE-001"})
+		}
+		return httpmock.NewJsonResponse(200, map[string]any{"@odata.context": "https://graph.microsoft.com/beta/$metadata#devices(id,deviceId,displayName)", "value": value})
 	})
 }
 

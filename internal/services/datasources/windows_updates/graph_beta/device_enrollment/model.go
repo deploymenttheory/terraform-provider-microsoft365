@@ -22,7 +22,8 @@ type EnrolledDevice struct {
 }
 
 type UpdateManagementEnrollment struct {
-	UpdateCategory types.String `tfsdk:"update_category"`
+	UpdateCategory  types.String `tfsdk:"update_category"`
+	EnrollmentState types.String `tfsdk:"enrollment_state"`
 }
 
 type UpdatableAssetError struct {

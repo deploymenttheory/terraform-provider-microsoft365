@@ -1,40 +1,48 @@
 package graphBetaWindowsUpdatesDeviceEnrollment
 
 import (
-	"context"
-	"fmt"
-
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-log/tflog"
-	graphmodelswindowsupdates "github.com/microsoftgraph/msgraph-beta-sdk-go/models/windowsupdates"
+	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models/windowsupdates"
 )
 
-func MapRemoteStateToDataSource(ctx context.Context, device graphmodelswindowsupdates.UpdatableAssetable) ([]UpdateManagementEnrollment, []UpdatableAssetError) {
-	tflog.Debug(ctx, fmt.Sprintf("Mapping remote state to data source for %s", DataSourceName))
+// mapDeviceToModel maps a Windows Updates updatable asset to the Terraform model.
+//
+// Graph returns enrollment information for every update category, including categories the device is not enrolled in
+// (enrollmentState notEnrolled). Only categories the device is enrolled in, or moving into or out of, are mapped.
+func mapDeviceToModel(device graphmodels.UpdatableAssetable) EnrolledDevice {
+	enrolledDevice := EnrolledDevice{
+		ID:          types.StringValue(*device.GetId()),
+		Enrollments: []UpdateManagementEnrollment{},
+		Errors:      []UpdatableAssetError{},
+	}
 
-	var enrollments []UpdateManagementEnrollment
-	var assetErrors []UpdatableAssetError
+	azureADDevice, ok := device.(graphmodels.AzureADDeviceable)
+	if !ok {
+		return enrolledDevice
+	}
 
-	if azureADDevice, ok := device.(graphmodelswindowsupdates.AzureADDeviceable); ok {
-		if enrollment := azureADDevice.GetEnrollment(); enrollment != nil {
-			if driverEnrollment := enrollment.GetDriver(); driverEnrollment != nil {
-				enrollments = append(enrollments, UpdateManagementEnrollment{
-					UpdateCategory: types.StringValue("driver"),
-				})
-			}
-			if featureEnrollment := enrollment.GetFeature(); featureEnrollment != nil {
-				enrollments = append(enrollments, UpdateManagementEnrollment{
-					UpdateCategory: types.StringValue("feature"),
-				})
-			}
-			if qualityEnrollment := enrollment.GetQuality(); qualityEnrollment != nil {
-				enrollments = append(enrollments, UpdateManagementEnrollment{
-					UpdateCategory: types.StringValue("quality"),
-				})
-			}
+	if enrollment := azureADDevice.GetEnrollment(); enrollment != nil {
+		enrolledDevice.Enrollments = appendEnrollment(enrolledDevice.Enrollments, "driver", enrollment.GetDriver())
+		enrolledDevice.Enrollments = appendEnrollment(enrolledDevice.Enrollments, "feature", enrollment.GetFeature())
+		enrolledDevice.Enrollments = appendEnrollment(enrolledDevice.Enrollments, "quality", enrollment.GetQuality())
+	}
+
+	for _, deviceError := range azureADDevice.GetErrors() {
+		if _, ok := deviceError.(graphmodels.AzureADDeviceRegistrationErrorable); ok {
+			enrolledDevice.Errors = append(enrolledDevice.Errors, UpdatableAssetError{
+				ErrorCode:    types.StringValue("AzureADDeviceRegistrationError"),
+				ErrorMessage: types.StringValue("Device registration error occurred"),
+			})
 		}
 	}
 
-	tflog.Debug(ctx, fmt.Sprintf("Finished mapping remote state to data source for %s", DataSourceName))
-	return enrollments, assetErrors
+	return enrolledDevice
+}
+
+// appendEnrollment adds the category to enrollments unless Graph reports it as not enrolled.
+func appendEnrollment(enrollments []UpdateManagementEnrollment, category string, information graphmodels.UpdateCategoryEnrollmentInformationable) []UpdateManagementEnrollment {
+	if information == nil || information.GetEnrollmentState() == nil || *information.GetEnrollmentState() == graphmodels.NOTENROLLED_ENROLLMENTSTATE {
+		return enrollments
+	}
+	return append(enrollments, UpdateManagementEnrollment{UpdateCategory: types.StringValue(category), EnrollmentState: types.StringValue(information.GetEnrollmentState().String())})
 }

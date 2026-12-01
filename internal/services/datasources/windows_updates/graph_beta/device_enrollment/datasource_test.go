@@ -47,6 +47,8 @@ func TestUnitDatasourceDeviceEnrollment_01_ByEntraDeviceId(t *testing.T) {
 					check.That(dataSourceType+".test").Key("devices.0.enrollments.#").HasValue("2"),
 					check.That(dataSourceType+".test").Key("devices.0.enrollments.0.update_category").HasValue("feature"),
 					check.That(dataSourceType+".test").Key("devices.0.enrollments.1.update_category").HasValue("quality"),
+					check.That(dataSourceType+".test").Key("devices.0.enrollments.0.enrollment_state").HasValue("enrolled"),
+					check.That(dataSourceType+".test").Key("devices.0.enrollments.1.enrollment_state").HasValue("enrolled"),
 					check.That(dataSourceType+".test").Key("devices.0.errors.#").HasValue("0"),
 				),
 			},
@@ -78,6 +80,8 @@ func TestUnitDatasourceDeviceEnrollment_02_ListAll(t *testing.T) {
 					check.That(dataSourceType+".test").Key("devices.1.enrollments.#").HasValue("2"),
 					check.That(dataSourceType+".test").Key("devices.2.id").HasValue("0ee3eb63-caf3-44ce-9769-b83188cc683d"),
 					check.That(dataSourceType+".test").Key("devices.2.enrollments.#").HasValue("1"),
+					check.That(dataSourceType+".test").Key("devices.2.enrollments.0.update_category").HasValue("quality"),
+					check.That(dataSourceType+".test").Key("devices.2.enrollments.0.enrollment_state").HasValue("enrolling"),
 				),
 			},
 		},
@@ -257,6 +261,51 @@ func TestUnitDatasourceDeviceEnrollment_09_Error(t *testing.T) {
 			{
 				Config:      loadUnitTestTerraform("01_by_entra_device_id.tf"),
 				ExpectError: regexp.MustCompile("device not found|NotFound|404"),
+			},
+		},
+	})
+}
+
+// Test 10: A device name shared by more than one Entra device is rejected rather than resolved arbitrarily
+func TestUnitDatasourceDeviceEnrollment_10_ByAmbiguousDeviceName(t *testing.T) {
+	mocks.SetupUnitTestEnvironment(t)
+	httpmock.Activate()
+	defer httpmock.DeactivateAndReset()
+
+	mockClient := mocks.NewMocks()
+	mockClient.AuthMocks.RegisterMocks()
+	deviceEnrollmentMocks.RegisterGetDeviceByAmbiguousNameMock()
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:      loadUnitTestTerraform("08_by_device_name.tf"),
+				ExpectError: regexp.MustCompile("more than one Entra device is named TEST-DEVICE-001"),
+			},
+		},
+	})
+}
+
+// Test 11: A category filter that matches no device returns an empty list rather than null
+func TestUnitDatasourceDeviceEnrollment_11_FilterWithNoMatches(t *testing.T) {
+	mocks.SetupUnitTestEnvironment(t)
+	httpmock.Activate()
+	defer httpmock.DeactivateAndReset()
+
+	mockClient := mocks.NewMocks()
+	mockClient.AuthMocks.RegisterMocks()
+	deviceEnrollmentMocks.RegisterGetDeviceWithRegistrationErrorMock()
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: loadUnitTestTerraform("11_filter_with_no_matches.tf"),
+				Check: resource.ComposeTestCheckFunc(
+					check.That(dataSourceType+".test").Key("update_category").HasValue("driver"),
+					check.That(dataSourceType+".test").Key("devices.#").HasValue("0"),
+				),
 			},
 		},
 	})
