@@ -9,7 +9,6 @@ import (
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/acceptance/testlog"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/helpers"
-	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/mocks"
 	graphBetaGroupLifecycleExpirationPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/groups/graph_beta/group_lifecycle_expiration_policy"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -41,7 +40,7 @@ func testAccGroupLifecyclePolicyConfig_None() string {
 // TestAccGroupLifecycleExpirationPolicyResource_ManagedGroupTypes_All tests managed_group_types = "All"
 func TestAccResourceGroupLifecycleExpirationPolicy_01_ManagedGroupTypes_All(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
+		PreCheck:                 func() { lifecyclePolicyPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy: destroy.CheckDestroyedAllFunc(
 			testResource,
@@ -89,7 +88,7 @@ func TestAccResourceGroupLifecycleExpirationPolicy_01_ManagedGroupTypes_All(t *t
 // TestAccGroupLifecycleExpirationPolicyResource_ManagedGroupTypes_Selected tests managed_group_types = "Selected"
 func TestAccResourceGroupLifecycleExpirationPolicy_02_ManagedGroupTypes_Selected(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
+		PreCheck:                 func() { lifecyclePolicyPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy: destroy.CheckDestroyedAllFunc(
 			testResource,
@@ -137,7 +136,7 @@ func TestAccResourceGroupLifecycleExpirationPolicy_02_ManagedGroupTypes_Selected
 // TestAccGroupLifecycleExpirationPolicyResource_ManagedGroupTypes_None tests managed_group_types = "None"
 func TestAccResourceGroupLifecycleExpirationPolicy_03_ManagedGroupTypes_None(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
+		PreCheck:                 func() { lifecyclePolicyPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		CheckDestroy: destroy.CheckDestroyedAllFunc(
 			testResource,
