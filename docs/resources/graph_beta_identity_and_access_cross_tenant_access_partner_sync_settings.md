@@ -41,7 +41,8 @@ The following client `application` permissions are needed in order to use this r
 - **Partner configuration required**: The partner must already have a cross-tenant access configuration, for example from `microsoft365_graph_beta_identity_and_access_cross_tenant_access_partner_settings`. Without one, Graph returns 404 "Unable to read the company information from the directory." Reference the partner resource's `tenant_id` so Terraform creates it first.
 - **Create Behavior**: Create uses PUT on `/policies/crossTenantAccessPolicy/partners/{tenantId}/identitySynchronization`. PUT only creates: if a policy already exists for the partner, Graph returns 409 and the existing policy must be imported instead.
 - **Update Behavior**: Update uses PATCH with user and group settings in one request. Removing `group_sync_inbound` from the configuration sends `groupSyncInbound: null`, which clears group synchronization.
-- **Group sync requires user sync**: Graph rejects `group_sync_inbound.is_sync_allowed = true` unless `user_sync_inbound.is_sync_allowed` is also `true`. The provider checks this at plan time.
+- **Group sync requires user sync**: Graph rejects `group_sync_inbound.is_sync_allowed = true` unless user synchronization is also allowed. The provider rejects an explicit `user_sync_inbound.is_sync_allowed = false` at plan time; when the user flag is omitted, Graph checks the stored value at apply time.
+- **Omitted `is_sync_allowed`**: Both flags are optional. An omitted flag is not managed: the provider sends no `userSyncInbound` or `groupSyncInbound` object for it, Graph keeps the stored value, and that value is read into state without a planned change. Removing a flag from an existing configuration stops managing it but does not change it. The provider never sends an object without `isSyncAllowed`: Graph accepts one but stores null in a non-nullable property, after which reads of the policy fail.
 - **Read consistency**: After create and update, the provider waits until consecutive reads return the configured values, because Graph can briefly return the previous values.
 - **Delete Behavior**: Delete removes the policy, then waits until three consecutive reads return 404. Graph can keep returning the policy for around 15 seconds after the delete is accepted.
 - **Migrating from the previous resources**: Remove `..._partner_user_sync_settings` and `..._partner_group_sync_settings` from state without destroying them, then import this resource by partner tenant ID. See the migration example below.
@@ -123,7 +124,7 @@ import {
 ### Optional
 
 - `display_name` (String) Display name for the cross-tenant identity synchronization policy. Use the name of the partner Microsoft Entra tenant to easily identify the policy.
-- `group_sync_inbound` (Attributes) Determines whether groups are synchronized from the partner tenant to your tenant. Group synchronization requires user synchronization: `is_sync_allowed = true` is only valid when `user_sync_inbound.is_sync_allowed` is also `true`. Omit the block to leave group synchronization unset; removing it from an existing configuration clears the setting. (see [below for nested schema](#nestedatt--group_sync_inbound))
+- `group_sync_inbound` (Attributes) Determines whether groups are synchronized from the partner tenant to your tenant. Group synchronization requires user synchronization: `is_sync_allowed = true` is only valid when `user_sync_inbound.is_sync_allowed` is also `true`. Omit the block to leave group synchronization unset; removing it from an existing configuration clears the setting. An empty block (`group_sync_inbound = {}`) leaves the existing setting unmanaged instead. (see [below for nested schema](#nestedatt--group_sync_inbound))
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 ### Read-Only
@@ -133,17 +134,17 @@ import {
 <a id="nestedatt--user_sync_inbound"></a>
 ### Nested Schema for `user_sync_inbound`
 
-Required:
+Optional:
 
-- `is_sync_allowed` (Boolean) Specifies whether users can be synchronized from the partner tenant. When set to `false`, any current user synchronization from the partner tenant to your tenant stops. This has no impact on existing users who have already been synchronized.
+- `is_sync_allowed` (Boolean) Specifies whether users can be synchronized from the partner tenant. When set to `false`, any current user synchronization from the partner tenant to your tenant stops. This has no impact on existing users who have already been synchronized. When omitted, the setting is not managed: the existing value is kept and read into state, and no `userSyncInbound` object is sent.
 
 
 <a id="nestedatt--group_sync_inbound"></a>
 ### Nested Schema for `group_sync_inbound`
 
-Required:
+Optional:
 
-- `is_sync_allowed` (Boolean) Specifies whether groups can be synchronized from the partner tenant. When set to `false`, any current group synchronization from the partner tenant to your tenant stops. This has no impact on existing groups that have already been synchronized.
+- `is_sync_allowed` (Boolean) Specifies whether groups can be synchronized from the partner tenant. When set to `false`, any current group synchronization from the partner tenant to your tenant stops. This has no impact on existing groups that have already been synchronized. When omitted, the setting is not managed: the existing value is kept and read into state, and no `groupSyncInbound` object is sent.
 
 
 <a id="nestedatt--timeouts"></a>

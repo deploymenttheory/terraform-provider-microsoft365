@@ -47,7 +47,7 @@ func loadAcceptanceTestTerraform(filename string) string {
 }
 
 // waitForReplication gives Graph time to replicate a new partner configuration and policy. A create's read-back can
-// succeed while the next GET, such as an import, lands on a replica that still returns 404.
+// succeed while the next GET, such as the post-apply refresh or an import, lands on a replica that still returns 404.
 func waitForReplication(_ *terraform.State) error {
 	testlog.WaitForConsistency("cross-tenant access partner sync settings", 20*time.Second)
 	time.Sleep(20 * time.Second)
@@ -122,8 +122,8 @@ func TestAccResourceCrossTenantAccessPartnerSyncSettings_02_Maximal(t *testing.T
 	})
 }
 
-// TestAccResourceCrossTenantAccessPartnerSyncSettings_03_Updates walks the PATCH paths: add group sync, switch both off
-// together, then remove the group block so group sync is cleared.
+// TestAccResourceCrossTenantAccessPartnerSyncSettings_03_Updates walks the PATCH paths: add group sync, unmanage both flags
+// (values kept), switch both off together, then remove the group block so group sync is cleared.
 func TestAccResourceCrossTenantAccessPartnerSyncSettings_03_Updates(t *testing.T) {
 	r := resourceType + ".test"
 	resource.Test(t, resource.TestCase{
@@ -135,7 +135,10 @@ func TestAccResourceCrossTenantAccessPartnerSyncSettings_03_Updates(t *testing.T
 			{
 				PreConfig: func() { testlog.StepAction(resourceType, "Creating partner sync settings with user sync only") },
 				Config:    loadAcceptanceTestTerraform("resource_01_minimal.tf"),
-				Check:     check.That(r).Key("group_sync_inbound.is_sync_allowed").DoesNotExist(),
+				Check: resource.ComposeTestCheckFunc(
+					waitForReplication,
+					check.That(r).Key("group_sync_inbound.is_sync_allowed").DoesNotExist(),
+				),
 			},
 			{
 				PreConfig: func() { testlog.StepAction(resourceType, "Adding group sync and a display name") },
@@ -146,6 +149,15 @@ func TestAccResourceCrossTenantAccessPartnerSyncSettings_03_Updates(t *testing.T
 					check.That(r).Key("group_sync_inbound.is_sync_allowed").HasValue("true"),
 				),
 			},
+			{
+				PreConfig: func() { testlog.StepAction(resourceType, "Unmanaging both flags; stored values must be kept") },
+				Config:    loadAcceptanceTestTerraform("resource_04_unmanaged.tf"),
+				Check: resource.ComposeTestCheckFunc(
+					check.That(r).Key("user_sync_inbound.is_sync_allowed").HasValue("true"),
+					check.That(r).Key("group_sync_inbound.is_sync_allowed").HasValue("true"),
+				),
+			},
+			{Config: loadAcceptanceTestTerraform("resource_04_unmanaged.tf"), PlanOnly: true},
 			{
 				PreConfig: func() { testlog.StepAction(resourceType, "Switching user and group sync off together") },
 				Config:    loadAcceptanceTestTerraform("resource_03_sync_disabled.tf"),
@@ -164,6 +176,31 @@ func TestAccResourceCrossTenantAccessPartnerSyncSettings_03_Updates(t *testing.T
 				),
 			},
 			{Config: loadAcceptanceTestTerraform("resource_01_minimal.tf"), PlanOnly: true},
+		},
+	})
+}
+
+// TestAccResourceCrossTenantAccessPartnerSyncSettings_04_UnmanagedCreate creates with both flags omitted. The PUT sends no
+// sync objects, Graph stores none, and both flags read back as null with no planned change.
+func TestAccResourceCrossTenantAccessPartnerSyncSettings_04_UnmanagedCreate(t *testing.T) {
+	r := resourceType + ".test"
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		ExternalProviders:        externalProviders,
+		CheckDestroy:             destroy.CheckDestroyedAllFunc(testResource, resourceType, 60*time.Second),
+		Steps: []resource.TestStep{
+			{
+				PreConfig: func() { testlog.StepAction(resourceType, "Creating partner sync settings with unmanaged flags") },
+				Config:    loadAcceptanceTestTerraform("resource_04_unmanaged.tf"),
+				Check: resource.ComposeTestCheckFunc(
+					waitForReplication,
+					check.That(r).ExistsInGraph(testResource),
+					check.That(r).Key("user_sync_inbound.is_sync_allowed").DoesNotExist(),
+					check.That(r).Key("group_sync_inbound.is_sync_allowed").DoesNotExist(),
+				),
+			},
+			{Config: loadAcceptanceTestTerraform("resource_04_unmanaged.tf"), PlanOnly: true},
 		},
 	})
 }

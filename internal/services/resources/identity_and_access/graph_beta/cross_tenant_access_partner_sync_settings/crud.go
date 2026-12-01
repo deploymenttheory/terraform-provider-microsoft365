@@ -34,6 +34,11 @@ import (
 // errDeletionPending reports that GET still returns the policy, or has not yet returned enough consecutive 404s, after DELETE.
 var errDeletionPending = stderrors.New("identity synchronization policy deletion has not propagated")
 
+// readbackConsecutiveReads is how many matching reads in a row a write's read-back needs. Three were not enough: on
+// 2026-12-01 an update read back matching on three consecutive GETs and the refresh one second later returned the
+// pre-update values (acceptance TestAccResourceCrossTenantAccessPartnerSyncSettings_03, step 2).
+const readbackConsecutiveReads = 5
+
 // readbackMatch is what the read-back after a write waits for: a populated id, the partner tenant and the written
 // settings. A removed group_sync_inbound must read back null, so null expected values are compared.
 var readbackMatch = crud.AttributeMatchOptions{
@@ -96,7 +101,7 @@ func (r *CrossTenantAccessPartnerSyncSettingsResource) Create(ctx context.Contex
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	stateContainer := &crud.CreateResponseContainer{CreateResponse: resp}
 
-	predicate := crud.RequireStableReads(crud.AttributesMatchPredicate(resp.State, readbackMatch))
+	predicate := crud.RequireConsecutiveReads(readbackConsecutiveReads, crud.AttributesMatchPredicate(resp.State, readbackMatch))
 	opts := crud.NewReadWithRetryOptions(constants.TfOperationCreate, ResourceName, crud.ReadWithConsistencyPredicate(predicate))
 	if deadline, ok := ctx.Deadline(); ok {
 		opts.MaxRetries = int(time.Until(deadline) / opts.RetryInterval)
@@ -223,7 +228,7 @@ func (r *CrossTenantAccessPartnerSyncSettingsResource) Update(ctx context.Contex
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	stateContainer := &crud.UpdateResponseContainer{UpdateResponse: resp}
 
-	predicate := crud.RequireStableReads(crud.AttributesMatchPredicate(resp.State, readbackMatch))
+	predicate := crud.RequireConsecutiveReads(readbackConsecutiveReads, crud.AttributesMatchPredicate(resp.State, readbackMatch))
 	opts := crud.NewReadWithRetryOptions(constants.TfOperationUpdate, ResourceName, crud.ReadWithConsistencyPredicate(predicate))
 	if deadline, ok := ctx.Deadline(); ok {
 		opts.MaxRetries = int(time.Until(deadline) / opts.RetryInterval)
@@ -244,8 +249,9 @@ func (r *CrossTenantAccessPartnerSyncSettingsResource) Update(ctx context.Contex
 // Delete removes the identity synchronization policy for a partner tenant.
 //
 // DELETE returns 204 before GET stops returning the policy (about 16 seconds when observed), and a PUT straight after
-// can race the removal. State is only removed once three consecutive GETs return 404. A 404 from DELETE means the
-// policy, or its partner configuration, is already gone.
+// can race the removal. State is only removed once three consecutive GETs return 404. DELETE has also been seen to
+// return 404 while GET kept returning the policy for minutes, and a later DELETE then returned 204, so DELETE is re-sent
+// every few reads while the policy stays readable.
 //
 // API Calls:
 //   - DELETE /policies/crossTenantAccessPolicy/partners/{tenantId}/identitySynchronization
@@ -278,11 +284,18 @@ func (r *CrossTenantAccessPartnerSyncSettingsResource) Delete(ctx context.Contex
 	}
 
 	const requiredAbsentReads = 3
-	absentReads := 0
+	const readsPerDeleteRetry = 5
+	absentReads, presentReads := 0, 0
 	err = crud.PollUntil(ctx, 2*time.Second, func(ctx context.Context) (bool, error) {
 		_, getErr := syncPolicy.Get(ctx, nil)
 		if getErr == nil {
 			absentReads = 0
+			presentReads++
+			if presentReads%readsPerDeleteRetry == 0 {
+				if retryErr := syncPolicy.Delete(ctx, nil); retryErr != nil && errors.GraphError(ctx, retryErr).StatusCode != 404 {
+					return false, &crud.FatalPollError{Err: retryErr}
+				}
+			}
 			return false, fmt.Errorf("%w: partner %s is still readable", errDeletionPending, tenantID)
 		}
 		if errors.GraphError(ctx, getErr).StatusCode != 404 {

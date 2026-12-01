@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -111,21 +112,32 @@ func (r *CrossTenantAccessPartnerSyncSettingsResource) Schema(ctx context.Contex
 				Attributes: map[string]schema.Attribute{
 					"is_sync_allowed": schema.BoolAttribute{
 						MarkdownDescription: "Specifies whether users can be synchronized from the partner tenant. " +
-							"When set to `false`, any current user synchronization from the partner tenant to your tenant stops. This has no impact on existing users who have already been synchronized.",
-						Required: true,
+							"When set to `false`, any current user synchronization from the partner tenant to your tenant stops. This has no impact on existing users who have already been synchronized. " +
+							"When omitted, the setting is not managed: the existing value is kept and read into state, and no `userSyncInbound` object is sent.",
+						Optional: true,
+						Computed: true,
+						PlanModifiers: []planmodifier.Bool{
+							boolplanmodifier.UseStateForUnknown(),
+						},
 					},
 				},
 			},
 			"group_sync_inbound": schema.SingleNestedAttribute{
 				MarkdownDescription: "Determines whether groups are synchronized from the partner tenant to your tenant. " +
 					"Group synchronization requires user synchronization: `is_sync_allowed = true` is only valid when `user_sync_inbound.is_sync_allowed` is also `true`. " +
-					"Omit the block to leave group synchronization unset; removing it from an existing configuration clears the setting.",
+					"Omit the block to leave group synchronization unset; removing it from an existing configuration clears the setting. " +
+					"An empty block (`group_sync_inbound = {}`) leaves the existing setting unmanaged instead.",
 				Optional: true,
 				Attributes: map[string]schema.Attribute{
 					"is_sync_allowed": schema.BoolAttribute{
 						MarkdownDescription: "Specifies whether groups can be synchronized from the partner tenant. " +
-							"When set to `false`, any current group synchronization from the partner tenant to your tenant stops. This has no impact on existing groups that have already been synchronized.",
-						Required: true,
+							"When set to `false`, any current group synchronization from the partner tenant to your tenant stops. This has no impact on existing groups that have already been synchronized. " +
+							"When omitted, the setting is not managed: the existing value is kept and read into state, and no `groupSyncInbound` object is sent.",
+						Optional: true,
+						Computed: true,
+						PlanModifiers: []planmodifier.Bool{
+							boolplanmodifier.UseStateForUnknown(),
+						},
 					},
 				},
 			},

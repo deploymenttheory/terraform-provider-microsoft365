@@ -34,10 +34,11 @@ type Request struct {
 
 var mockState struct {
 	sync.Mutex
-	policies  map[string]map[string]any
-	deleteLag map[string]int
-	deletedAt map[string]int
-	requests  []Request
+	policies   map[string]map[string]any
+	deleteLag  map[string]int
+	deletedAt  map[string]int
+	missDelete map[string]bool
+	requests   []Request
 }
 
 func init() {
@@ -56,6 +57,7 @@ func resetState() {
 	mockState.policies = make(map[string]map[string]any)
 	mockState.deleteLag = make(map[string]int)
 	mockState.deletedAt = make(map[string]int)
+	mockState.missDelete = make(map[string]bool)
 	mockState.requests = nil
 }
 
@@ -80,6 +82,20 @@ func groupSyncWithoutUserSync(policy map[string]any) bool {
 	group, _ := policy["groupSyncInbound"].(map[string]any)
 	user, _ := policy["userSyncInbound"].(map[string]any)
 	return group["isSyncAllowed"] == true && user["isSyncAllowed"] != true
+}
+
+// missingSyncFlag reports a userSyncInbound or groupSyncInbound object without isSyncAllowed. Graph accepts it with 204
+// but stores null in a non-nullable property, which breaks later reads (live_identity_sync_optional_bools.json), so the
+// mock rejects it to make any regression fail.
+func missingSyncFlag(body map[string]any) bool {
+	for _, key := range []string{"userSyncInbound", "groupSyncInbound"} {
+		if setting, ok := body[key].(map[string]any); ok {
+			if _, set := setting["isSyncAllowed"]; !set {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // deleting reports whether a DELETE is still propagating; Graph accepts a PUT during that window.
@@ -107,6 +123,9 @@ func (m *CrossTenantAccessPartnerSyncSettingsMock) RegisterMocks() {
 		mockState.Lock()
 		defer mockState.Unlock()
 		switch {
+		case missingSyncFlag(body):
+			record("PUT", tenantID, body, 400)
+			return graphError(400, "MockContractViolation", "isSyncAllowed is required in a sync object"), nil
 		case tenantID == MissingPartnerTenantID:
 			record("PUT", tenantID, body, 404)
 			return graphError(404, "Directory_ObjectNotFound", "Unable to read the company information from the directory."), nil
@@ -140,6 +159,10 @@ func (m *CrossTenantAccessPartnerSyncSettingsMock) RegisterMocks() {
 		}
 		mockState.Lock()
 		defer mockState.Unlock()
+		if missingSyncFlag(body) {
+			record("PATCH", tenantID, body, 400)
+			return graphError(400, "MockContractViolation", "isSyncAllowed is required in a sync object"), nil
+		}
 		policy := mockState.policies[tenantID]
 		if policy == nil {
 			record("PATCH", tenantID, body, 404)
@@ -184,6 +207,12 @@ func (m *CrossTenantAccessPartnerSyncSettingsMock) RegisterMocks() {
 		tenantID := httpmock.MustGetSubmatch(req, 1)
 		mockState.Lock()
 		defer mockState.Unlock()
+		if mockState.missDelete[tenantID] {
+			// Live behaviour: DELETE returned 404 while GET kept returning the policy (live_identity_sync_optional_bools.json, 21b).
+			delete(mockState.missDelete, tenantID)
+			record("DELETE", tenantID, nil, 404)
+			return graphError(404, "Directory_ObjectNotFound", "Unable to read the company information from the directory."), nil
+		}
 		if mockState.policies[tenantID] == nil {
 			record("DELETE", tenantID, nil, 404)
 			return graphError(404, "Directory_ObjectNotFound", "Unable to read the company information from the directory."), nil
@@ -220,6 +249,13 @@ func (m *CrossTenantAccessPartnerSyncSettingsMock) SeedPolicy(tenantID string, p
 	seeded := maps.Clone(policy)
 	seeded["tenantId"] = tenantID
 	mockState.policies[tenantID] = seeded
+}
+
+// MissNextDelete makes the next DELETE for the tenant return 404 without removing the policy.
+func (m *CrossTenantAccessPartnerSyncSettingsMock) MissNextDelete(tenantID string) {
+	mockState.Lock()
+	defer mockState.Unlock()
+	mockState.missDelete[tenantID] = true
 }
 
 // Requests returns the recorded calls with the given method, in order.

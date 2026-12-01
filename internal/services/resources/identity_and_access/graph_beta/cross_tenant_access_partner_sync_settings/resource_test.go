@@ -407,3 +407,133 @@ func TestUnitResourceCrossTenantAccessPartnerSyncSettings_13_Forbidden(t *testin
 		},
 	})
 }
+
+// TestUnitResourceCrossTenantAccessPartnerSyncSettings_14_UnmanagedCreate creates with both flags omitted: the PUT carries
+// neither sync object (never an object without isSyncAllowed) and the null remote settings read back as null.
+func TestUnitResourceCrossTenantAccessPartnerSyncSettings_14_UnmanagedCreate(t *testing.T) {
+	m := setupMockEnvironment(t)
+	r := resourceType + ".test"
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: loadUnitTestTerraform("resource_08_unmanaged.tf"),
+				Check: resource.ComposeTestCheckFunc(
+					check.That(r).Key("user_sync_inbound.%").HasValue("1"),
+					check.That(r).Key("user_sync_inbound.is_sync_allowed").DoesNotExist(),
+					check.That(r).Key("group_sync_inbound.%").HasValue("1"),
+					check.That(r).Key("group_sync_inbound.is_sync_allowed").DoesNotExist(),
+					func(*terraform.State) error {
+						body, err := lastBody(m, "PUT")
+						if err != nil {
+							return err
+						}
+						for _, key := range []string{"userSyncInbound", "groupSyncInbound"} {
+							if _, sent := body[key]; sent {
+								return fmt.Errorf("PUT must omit %s when is_sync_allowed is unmanaged, got %v", key, body[key])
+							}
+						}
+						return nil
+					},
+				),
+			},
+			{Config: loadUnitTestTerraform("resource_08_unmanaged.tf"), PlanOnly: true},
+		},
+	})
+}
+
+// TestUnitResourceCrossTenantAccessPartnerSyncSettings_15_UnmanagedKeepsValues removes both flags from the configuration:
+// the PATCH omits both sync objects, so Graph keeps the stored values and state keeps reading them.
+func TestUnitResourceCrossTenantAccessPartnerSyncSettings_15_UnmanagedKeepsValues(t *testing.T) {
+	m := setupMockEnvironment(t)
+	r := resourceType + ".test"
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: loadUnitTestTerraform("resource_02_maximal.tf")},
+			{
+				Config: loadUnitTestTerraform("resource_08_unmanaged.tf"),
+				Check: resource.ComposeTestCheckFunc(
+					check.That(r).Key("user_sync_inbound.is_sync_allowed").HasValue("true"),
+					check.That(r).Key("group_sync_inbound.is_sync_allowed").HasValue("true"),
+					func(*terraform.State) error {
+						for _, request := range m.Requests("PATCH") {
+							for _, key := range []string{"userSyncInbound", "groupSyncInbound"} {
+								if setting, sent := request.Body[key].(map[string]any); sent && setting["isSyncAllowed"] == nil {
+									return fmt.Errorf("PATCH sent %s without isSyncAllowed: %v", key, request.Body)
+								}
+							}
+						}
+						return nil
+					},
+				),
+			},
+			{Config: loadUnitTestTerraform("resource_08_unmanaged.tf"), PlanOnly: true},
+		},
+	})
+}
+
+// TestUnitResourceCrossTenantAccessPartnerSyncSettings_16_UnmanagedIgnoresRemoteChange reads an out-of-band change to an
+// unmanaged flag into state without planning a change back.
+func TestUnitResourceCrossTenantAccessPartnerSyncSettings_16_UnmanagedIgnoresRemoteChange(t *testing.T) {
+	m := setupMockEnvironment(t)
+	r := resourceType + ".test"
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: loadUnitTestTerraform("resource_02_maximal.tf")},
+			{Config: loadUnitTestTerraform("resource_08_unmanaged.tf")},
+			{
+				PreConfig: func() {
+					m.SeedPolicy(unitTenantID, map[string]any{"displayName": "Contoso partner sync", "userSyncInbound": map[string]any{"isSyncAllowed": true}, "groupSyncInbound": map[string]any{"isSyncAllowed": false}})
+				},
+				Config:   loadUnitTestTerraform("resource_08_unmanaged.tf"),
+				PlanOnly: true,
+			},
+			{
+				Config: loadUnitTestTerraform("resource_08_unmanaged.tf"),
+				Check:  check.That(r).Key("group_sync_inbound.is_sync_allowed").HasValue("false"),
+			},
+		},
+	})
+}
+
+// TestUnitResourceCrossTenantAccessPartnerSyncSettings_17_GroupWithUnmanagedUser passes plan validation when user sync is
+// unmanaged; Graph then rejects group sync because no user sync is stored.
+func TestUnitResourceCrossTenantAccessPartnerSyncSettings_17_GroupWithUnmanagedUser(t *testing.T) {
+	setupMockEnvironment(t)
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:      loadUnitTestTerraform("resource_09_group_with_unmanaged_user.tf"),
+				ExpectError: regexp.MustCompile(`Bad Request - 400`),
+			},
+		},
+	})
+}
+
+// TestUnitResourceCrossTenantAccessPartnerSyncSettings_18_DeleteRetriesMissedDelete re-sends DELETE when the first one
+// returns 404 but GET keeps returning the policy.
+func TestUnitResourceCrossTenantAccessPartnerSyncSettings_18_DeleteRetriesMissedDelete(t *testing.T) {
+	m := setupMockEnvironment(t)
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		CheckDestroy: func(*terraform.State) error {
+			deletes := m.Requests("DELETE")
+			if len(deletes) != 2 || deletes[0].Status != 404 || deletes[1].Status != 204 {
+				return fmt.Errorf("expected a missed DELETE (404) followed by a retried DELETE (204), got %v", deletes)
+			}
+			return nil
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: loadUnitTestTerraform("resource_01_minimal.tf"),
+				Check: func(*terraform.State) error {
+					m.MissNextDelete(unitTenantID)
+					return nil
+				},
+			},
+		},
+	})
+}
