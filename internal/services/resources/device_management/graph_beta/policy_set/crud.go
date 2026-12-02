@@ -16,6 +16,14 @@ import (
 	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models"
 )
 
+// Create handles the Create operation for Intune policy set resources.
+//
+// Operation: Creates a policy set with its items and assignments
+// API Calls:
+//   - GET the collection of each referenced item type (mobileApps, managedAppPolicies, deviceConfigurations, ...) to validate payload IDs, when items are set
+//   - POST /deviceAppManagement/policySets
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-policyset-policyset-create?view=graph-rest-beta
 func (r *PolicySetResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var object PolicySetResourceModel
 
@@ -77,6 +85,13 @@ func (r *PolicySetResource) Create(ctx context.Context, req resource.CreateReque
 	tflog.Debug(ctx, fmt.Sprintf("Finished Create Method: %s", ResourceName))
 }
 
+// Read handles the Read operation for Intune policy set resources.
+//
+// Operation: Retrieves a policy set with its assignments and items
+// API Calls:
+//   - GET /deviceAppManagement/policySets/{id}?$expand=assignments,items
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-policyset-policyset-get?view=graph-rest-beta
 func (r *PolicySetResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object PolicySetResourceModel
 	var identity sharedmodels.ResourceIdentity
@@ -137,6 +152,16 @@ func (r *PolicySetResource) Read(ctx context.Context, req resource.ReadRequest, 
 	tflog.Debug(ctx, fmt.Sprintf("Finished Read Method: %s", ResourceName))
 }
 
+// Update handles the Update operation for Intune policy set resources.
+//
+// Operation: Updates the changed parts of a policy set
+// API Calls:
+//   - PATCH /deviceAppManagement/policySets/{id} (when displayName or description changed)
+//   - GET the collection of each referenced item type to validate payload IDs (when items changed)
+//   - POST /deviceAppManagement/policySets/{id}/update (items, when items changed)
+//   - POST /deviceAppManagement/policySets/{id}/update (assignments, when assignments changed)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-policyset-policyset-update?view=graph-rest-beta
 func (r *PolicySetResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan PolicySetResourceModel
 	var state PolicySetResourceModel
@@ -263,6 +288,13 @@ func (r *PolicySetResource) Update(ctx context.Context, req resource.UpdateReque
 	tflog.Debug(ctx, fmt.Sprintf("Finished updating %s with ID: %s", ResourceName, state.ID.ValueString()))
 }
 
+// Delete handles the Delete operation for Intune policy set resources.
+//
+// Operation: Deletes a policy set
+// API Calls:
+//   - DELETE /deviceAppManagement/policySets/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-policyset-policyset-delete?view=graph-rest-beta
 func (r *PolicySetResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object PolicySetResourceModel
 

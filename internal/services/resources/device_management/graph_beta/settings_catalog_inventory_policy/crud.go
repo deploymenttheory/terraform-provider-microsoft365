@@ -17,6 +17,14 @@ import (
 	"github.com/microsoftgraph/msgraph-beta-sdk-go/models"
 )
 
+// Create handles the Create operation for settings catalog inventory policy resources.
+//
+// Operation: Creates an inventory policy and assigns it
+// API Calls:
+//   - POST /deviceManagement/inventoryPolicies
+//   - POST /deviceManagement/inventoryPolicies('{id}')/assign
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint
 func (r *InventoryPolicyResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var object InventoryPolicyResourceModel
 
@@ -124,6 +132,16 @@ func (r *InventoryPolicyResource) Create(ctx context.Context, req resource.Creat
 	tflog.Debug(ctx, fmt.Sprintf("Finished Create Method: %s", ResourceName))
 }
 
+// Read handles the Read operation for settings catalog inventory policy resources.
+//
+// Operation: Retrieves an inventory policy with its settings and assignments
+// API Calls:
+//   - GET /deviceManagement/inventoryPolicies('{id}')
+//   - GET /deviceManagement/inventoryPolicies('{id}')/settings
+//   - GET /deviceManagement/inventoryPolicies('{id}')/assignments
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-deviceconfigv2-devicemanagementconfigurationsetting-list?view=graph-rest-beta
+// Note: Learn documents only the settings GET; the policy and assignments GETs are undocumented
 func (r *InventoryPolicyResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object InventoryPolicyResourceModel
 	var identity sharedmodels.ResourceIdentity
@@ -254,6 +272,14 @@ func (r *InventoryPolicyResource) Read(ctx context.Context, req resource.ReadReq
 	tflog.Debug(ctx, fmt.Sprintf("Finished Read Method: %s", ResourceName))
 }
 
+// Update handles the Update operation for settings catalog inventory policy resources.
+//
+// Operation: Replaces an inventory policy and its assignments
+// API Calls:
+//   - PUT /deviceManagement/inventoryPolicies('{id}')
+//   - POST /deviceManagement/inventoryPolicies('{id}')/assign
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint
 func (r *InventoryPolicyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan InventoryPolicyResourceModel
 	var state InventoryPolicyResourceModel
@@ -340,6 +366,13 @@ func (r *InventoryPolicyResource) Update(ctx context.Context, req resource.Updat
 	tflog.Debug(ctx, fmt.Sprintf("Finished updating %s with ID: %s", ResourceName, state.ID.ValueString()))
 }
 
+// Delete handles the Delete operation for settings catalog inventory policy resources.
+//
+// Operation: Deletes an inventory policy
+// API Calls:
+//   - DELETE /deviceManagement/inventoryPolicies('{id}')
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint
 func (r *InventoryPolicyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object InventoryPolicyResourceModel
 

@@ -17,78 +17,17 @@ import (
 	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models"
 )
 
-/*
-Create Function API Call Summary
-
-	Step 1: Create Base Enrollment Notification Configuration
-
-	API Call: POST /deviceManagement/deviceEnrollmentConfigurations
-	- Purpose: Creates the main device enrollment notification configuration resource
-	- Request Body: Contains display name, description, platform type, default locale, role scope tag IDs, and transformed notification templates (e.g., "email" → "email_00000000-0000-0000-0000-000000000000")
-	- Response: Returns the created configuration with an ID and notification template IDs (format: "Email_56475a42-fa91-4245-99ee-a19c2eabdb6c", "Push_17f215be-e998-4020-9498-de6f2fe0e15c")
-
-	Step 2: Extract Notification Templates
-
-	- No API Call: Extracts notification template IDs from the creation response
-	- Processing: Logs and categorizes templates as email or push based on their ID prefixes
-
-	Step 3: Create Localized Notification Messages (if specified)
-
-	API Call: POST /deviceManagement/notificationMessageTemplates/{templateGuid}/localizedNotificationMessages
-	- Purpose: Creates localized messages for each notification template type
-	- Frequency: Called for each template ID × each localized message combination
-	- Request Processing:
-	  - Extracts GUID from template ID (e.g., "Email_56475a42-fa91-4245-99ee-a19c2eabdb6c" → "56475a42-fa91-4245-99ee-a19c2eabdb6c")
-	  - Matches template type (email/push) with message template type
-	  - 2-second delay between each message creation to avoid rate limiting
-	- Request Body: Contains locale, subject, message template, is_default flag
-
-	Step 3.5: Update Branding Options (if specified)
-
-	API Call: PATCH /deviceManagement/notificationMessageTemplates/{templateGuid}
-	- Purpose: Updates branding options for each notification template
-	- Frequency: Called once for each notification template created
-	- Request Processing:
-	  - Extracts GUID from each template ID
-	  - Converts set of branding options to comma-separated bitmask format
-	  - 1-second delay before each branding update
-	- Request Body: Contains branding options enum (e.g., "includeCompanyLogo,includeCompanyName")
-
-	Step 4: Assign Configuration to Groups (if specified)
-
-	API Call: POST /deviceManagement/deviceEnrollmentConfigurations/{configId}/assign
-	- Purpose: Assigns the enrollment configuration to specified groups or all licensed users
-	- Frequency: Called once with all assignments
-	- Request Body: Contains array of enrollment configuration assignments with target types:
-	  - #microsoft.graph.groupAssignmentTarget (with groupId)
-	  - #microsoft.graph.allLicensedUsersAssignmentTarget (no groupId needed)
-
-	Step 5: Final State Read
-
-	API Call: GET /deviceManagement/deviceEnrollmentConfigurations/{configId} (via ReadWithRetry)
-	- Purpose: Retrieves the final state of the created resource for Terraform state
-	- Additional Call: GET /deviceManagement/deviceEnrollmentConfigurations/{configId}/assignments
-	- Purpose: Retrieves assignments separately (as they don't support expand)
-
-	API Call Flow Summary
-
-	1. 1 POST - Create base configuration
-	2. N × M POST - Create localized messages (N templates × M messages)
-	3. N PATCH - Update branding options (N templates)
-	4. 1 POST - Assign to groups/users
-	5. 2 GET - Read final state (base + assignments)
-
-	Total API Calls
-
-	For a typical configuration with:
-	- 2 notification templates (email + push)
-	- 2 localized messages per template
-	- Branding options enabled
-	- 1 assignment
-
-	Total: 9 API calls
-	- 1 create + 4 localized messages + 2 branding updates + 1 assignment + 1 final read + 1 assignments read
-*/
+// Create handles the Create operation for device enrollment notification configuration resources.
+//
+// Operation: Creates a device enrollment notification configuration, its localized messages, branding and assignments
+// API Calls:
+//   - POST /deviceManagement/deviceEnrollmentConfigurations
+//   - POST /deviceManagement/notificationMessageTemplates/{templateGuid}/localizedNotificationMessages (per template and message, when localized messages are set)
+//   - PATCH /deviceManagement/notificationMessageTemplates/{templateGuid} (per template, when branding options are set)
+//   - POST /deviceManagement/deviceEnrollmentConfigurations/{id}/assign (when assignments are set)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-onboarding-deviceenrollmentnotificationconfiguration-create?view=graph-rest-beta
+// Note: The create response returns notification templates as <Type>_<GUID>; the template calls use the GUID part, with 2-second (message) and 1-second (branding) delays
 func (r *DeviceEnrollmentNotificationResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var object DeviceEnrollmentNotificationResourceModel
 
@@ -353,7 +292,17 @@ func (r *DeviceEnrollmentNotificationResource) Create(ctx context.Context, req r
 	tflog.Debug(ctx, fmt.Sprintf("Finished Create Method: %s", ResourceName))
 }
 
-// Read handles the Read operation for Android Enterprise Notification Configuration resources.
+// Read handles the Read operation for device enrollment notification configuration resources.
+//
+// Operation: Retrieves a device enrollment notification configuration with its assignments and notification templates
+// API Calls:
+//   - GET /deviceManagement/deviceEnrollmentConfigurations/{id}
+//   - GET /deviceManagement/deviceEnrollmentConfigurations/{id}/assignments
+//   - GET /deviceManagement/notificationMessageTemplates/{templateGuid} (per notification template)
+//   - GET /deviceManagement/notificationMessageTemplates/{templateGuid}/localizedNotificationMessages (per notification template)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-onboarding-deviceenrollmentnotificationconfiguration-get?view=graph-rest-beta
+// Note: Assignments and localized messages do not support $expand, so they are read with separate requests
 func (r *DeviceEnrollmentNotificationResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object DeviceEnrollmentNotificationResourceModel
 	var identity sharedmodels.ResourceIdentity
@@ -501,7 +450,17 @@ func (r *DeviceEnrollmentNotificationResource) Read(ctx context.Context, req res
 	tflog.Debug(ctx, fmt.Sprintf("Finished reading resource: %s with ID: %s", ResourceName, object.ID.ValueString()))
 }
 
-// Update handles the Update operation for Android Enterprise Notification Configuration resources.
+// Update handles the Update operation for device enrollment notification configuration resources.
+//
+// Operation: Updates a device enrollment notification configuration, its localized messages, branding and assignments
+// API Calls:
+//   - GET /deviceManagement/deviceEnrollmentConfigurations/{id} (current notification template IDs)
+//   - PATCH /deviceManagement/deviceEnrollmentConfigurations/{id}
+//   - PATCH /deviceManagement/notificationMessageTemplates/{templateGuid}/localizedNotificationMessages/{templateGuid}_{locale} (per message, when set)
+//   - PATCH /deviceManagement/notificationMessageTemplates/{templateGuid} (per template, when branding options are set)
+//   - POST /deviceManagement/deviceEnrollmentConfigurations/{id}/assign (when assignments are set)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-onboarding-deviceenrollmentnotificationconfiguration-update?view=graph-rest-beta
 func (r *DeviceEnrollmentNotificationResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan DeviceEnrollmentNotificationResourceModel
 	var state DeviceEnrollmentNotificationResourceModel
@@ -748,7 +707,13 @@ func (r *DeviceEnrollmentNotificationResource) Update(ctx context.Context, req r
 	tflog.Debug(ctx, fmt.Sprintf("Finished updating %s with ID: %s", ResourceName, state.ID.ValueString()))
 }
 
-// Delete handles the Delete operation for Android Enterprise Notification Configuration resources.
+// Delete handles the Delete operation for device enrollment notification configuration resources.
+//
+// Operation: Deletes a device enrollment notification configuration
+// API Calls:
+//   - DELETE /deviceManagement/deviceEnrollmentConfigurations/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-onboarding-deviceenrollmentnotificationconfiguration-delete?view=graph-rest-beta
 func (r *DeviceEnrollmentNotificationResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object DeviceEnrollmentNotificationResourceModel
 
