@@ -23,7 +23,7 @@ import (
 //
 // Operation: Configure on-premises publishing for an application
 // API Calls:
-//   - PATCH /applications/{application-id}
+//   - PATCH /applications/{application-id} (raw JSON through the Kiota request adapter, see patchRawApplication)
 //
 // Reference: https://learn.microsoft.com/en-us/graph/api/application-update?view=graph-rest-beta
 func (r *OnPremisesPublishingResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
@@ -43,7 +43,8 @@ func (r *OnPremisesPublishingResource) Create(ctx context.Context, req resource.
 	defer cancel()
 
 	// PATCH the application with on-premises publishing settings
-	if err := r.patchOnPremisesPublishing(ctx, object, nil); err != nil {
+	payload := constructOnPremisesPublishingPatchPayload(object, nil)
+	if err := r.patchRawApplication(ctx, object.ApplicationID.ValueString(), payload); err != nil {
 		kiotaerrors.HandleKiotaGraphError(ctx, err, resp, constants.TfOperationCreate, r.WritePermissions)
 		return
 	}
@@ -79,7 +80,7 @@ func (r *OnPremisesPublishingResource) Create(ctx context.Context, req resource.
 //
 // Operation: Retrieve on-premises publishing configuration
 // API Calls:
-//   - GET /applications/{application-id}
+//   - GET /applications/{application-id}?$select=id,onPremisesPublishing
 //
 // Reference: https://learn.microsoft.com/en-us/graph/api/application-get?view=graph-rest-beta
 func (r *OnPremisesPublishingResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -139,7 +140,7 @@ func (r *OnPremisesPublishingResource) Read(ctx context.Context, req resource.Re
 //
 // Operation: Update on-premises publishing configuration
 // API Calls:
-//   - PATCH /applications/{application-id}
+//   - PATCH /applications/{application-id} (raw JSON through the Kiota request adapter, skipped when no onPremisesPublishing property changed)
 //
 // Reference: https://learn.microsoft.com/en-us/graph/api/application-update?view=graph-rest-beta
 func (r *OnPremisesPublishingResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -159,9 +160,13 @@ func (r *OnPremisesPublishingResource) Update(ctx context.Context, req resource.
 	}
 	defer cancel()
 
-	if err := r.patchOnPremisesPublishing(ctx, plan, &state); err != nil {
-		kiotaerrors.HandleKiotaGraphError(ctx, err, resp, constants.TfOperationUpdate, r.WritePermissions)
-		return
+	// Skip the PATCH when the plan changes no onPremisesPublishing property.
+	payload := constructOnPremisesPublishingPatchPayload(plan, &state)
+	if len(payload["onPremisesPublishing"].(map[string]any)) > 0 {
+		if err := r.patchRawApplication(ctx, plan.ApplicationID.ValueString(), payload); err != nil {
+			kiotaerrors.HandleKiotaGraphError(ctx, err, resp, constants.TfOperationUpdate, r.WritePermissions)
+			return
+		}
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -193,7 +198,7 @@ func (r *OnPremisesPublishingResource) Update(ctx context.Context, req resource.
 //
 // Operation: Remove on-premises publishing configuration
 // API Calls:
-//   - PATCH /applications/{application-id} (with null/empty onPremisesPublishing)
+//   - PATCH /applications/{application-id} (raw JSON setting onPremisesPublishing to null)
 //
 // Reference: https://learn.microsoft.com/en-us/graph/api/application-update?view=graph-rest-beta
 func (r *OnPremisesPublishingResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -220,14 +225,6 @@ func (r *OnPremisesPublishingResource) Delete(ctx context.Context, req resource.
 	resp.State.RemoveResource(ctx)
 
 	tflog.Debug(ctx, fmt.Sprintf("Finished Delete Method: %s", ResourceName))
-}
-
-func (r *OnPremisesPublishingResource) patchOnPremisesPublishing(ctx context.Context, plan OnPremisesPublishingResourceModel, prior *OnPremisesPublishingResourceModel) error {
-	payload := constructOnPremisesPublishingPatchPayload(plan, prior)
-	if prior != nil && len(payload["onPremisesPublishing"].(map[string]any)) == 0 {
-		return nil
-	}
-	return r.patchRawApplication(ctx, plan.ApplicationID.ValueString(), payload)
 }
 
 func onPremisesPublishingStateKnown(ctx context.Context, state tfsdk.State) bool {
