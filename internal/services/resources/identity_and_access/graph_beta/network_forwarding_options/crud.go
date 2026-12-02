@@ -16,6 +16,14 @@ import (
 // readbackMatch is what the read-back after a write waits for: the singleton id and the written DNS lookup state.
 var readbackMatch = crud.AttributeMatchOptions{Paths: crud.RootPaths("id", "skip_dns_lookup_state")}
 
+// Create handles the Create operation for Global Secure Access forwarding options resources.
+//
+// Operation: Adopts the forwarding options singleton and sets skip_dns_lookup_state
+// API Calls:
+//   - PATCH /networkAccess/settings/forwardingOptions
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-forwardingoptions-update?view=graph-rest-beta
+// Note: Adopts the existing singleton; there is no create API
 func (r *NetworkForwardingOptionsResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
@@ -65,6 +73,13 @@ func (r *NetworkForwardingOptionsResource) Create(
 	}
 }
 
+// Read handles the Read operation for Global Secure Access forwarding options resources.
+//
+// Operation: Retrieves the forwarding options singleton
+// API Calls:
+//   - GET /networkAccess/settings/forwardingOptions
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-forwardingoptions-get?view=graph-rest-beta
 func (r *NetworkForwardingOptionsResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
@@ -120,6 +135,13 @@ func (r *NetworkForwardingOptionsResource) Read(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
+// Update handles the Update operation for Global Secure Access forwarding options resources.
+//
+// Operation: Updates the forwarding options singleton
+// API Calls:
+//   - PATCH /networkAccess/settings/forwardingOptions (only when skip_dns_lookup_state changed)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-forwardingoptions-update?view=graph-rest-beta
 func (r *NetworkForwardingOptionsResource) Update(
 	ctx context.Context,
 	req resource.UpdateRequest,
@@ -167,7 +189,12 @@ func (r *NetworkForwardingOptionsResource) Update(
 	}
 }
 
-// Delete releases Terraform management without sending a Graph request.
+// Delete handles the Delete operation for Global Secure Access forwarding options resources.
+//
+// Operation: Removes the forwarding options from Terraform state
+// API Calls: none; the singleton cannot be deleted, so Terraform releases management without sending a Graph request
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/resources/networkaccess-forwardingoptions?view=graph-rest-beta
 func (r *NetworkForwardingOptionsResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,
