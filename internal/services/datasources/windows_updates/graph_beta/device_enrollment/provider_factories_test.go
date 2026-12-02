@@ -4,7 +4,7 @@ package graphBetaWindowsUpdatesDeviceEnrollment_test
 import (
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/mocks"
 	providercore "github.com/deploymenttheory/terraform-provider-microsoft365/internal/provider/core"
-	testProvider0 "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/datasources/device_management/graph_beta/managed_device"
+	testProvider0 "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/datasources/identity_and_access/graph_beta/device"
 	testProvider1 "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/datasources/windows_updates/graph_beta/device_enrollment"
 	testProvider2 "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/windows_updates/graph_beta/autopatch_device_registration"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -16,8 +16,8 @@ var testProviderRegistry = providercore.Registry{
 		testProvider2.NewWindowsUpdatesAutopatchDeviceRegistrationResource,
 	},
 	DataSources: []func() datasource.DataSource{
-		testProvider0.NewManagedDeviceDataSource,
 		testProvider1.NewDeviceEnrollmentDataSource,
+		testProvider0.NewDeviceDataSource,
 	},
 }
 

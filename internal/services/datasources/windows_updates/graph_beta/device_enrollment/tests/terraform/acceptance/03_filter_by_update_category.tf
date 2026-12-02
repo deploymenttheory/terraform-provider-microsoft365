@@ -15,8 +15,9 @@ resource "random_string" "test" {
 # Get Test Devices
 # ==============================================================================
 
-data "microsoft365_graph_beta_device_management_managed_device" "test_devices" {
-  odata_query = "$filter=operatingSystem eq 'Windows'&$top=1"
+# Windows Updates enrollment uses Entra deviceId values and does not require Intune enrollment.
+data "microsoft365_graph_beta_identity_and_access_device" "test_devices" {
+  odata_query = "operatingSystem eq 'Windows' and accountEnabled eq true"
 }
 
 # ==============================================================================
@@ -26,8 +27,15 @@ data "microsoft365_graph_beta_device_management_managed_device" "test_devices" {
 resource "microsoft365_graph_beta_windows_updates_autopatch_device_registration" "test" {
   update_category = "quality"
   entra_device_object_ids = [
-    data.microsoft365_graph_beta_device_management_managed_device.test_devices.items[0].azure_ad_device_id
+    data.microsoft365_graph_beta_identity_and_access_device.test_devices.items[0].device_id
   ]
+
+  lifecycle {
+    precondition {
+      condition     = length(data.microsoft365_graph_beta_identity_and_access_device.test_devices.items) > 0
+      error_message = "This acceptance test requires at least one enabled Windows Entra device. Intune enrollment is not required."
+    }
+  }
 }
 
 # ==============================================================================

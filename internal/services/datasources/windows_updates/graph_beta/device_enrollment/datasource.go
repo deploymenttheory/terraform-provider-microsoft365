@@ -26,6 +26,7 @@ var (
 func NewDeviceEnrollmentDataSource() datasource.DataSource {
 	return &DeviceEnrollmentDataSource{
 		ReadPermissions: []string{
+			"Device.Read.All",
 			"WindowsUpdates.Read.All",
 		},
 	}
@@ -89,7 +90,7 @@ func (d *DeviceEnrollmentDataSource) Schema(ctx context.Context, _ datasource.Sc
 			},
 			"update_category": schema.StringAttribute{
 				Optional: true,
-				MarkdownDescription: "Optional filter to only return devices enrolled in a specific update category. " +
+				MarkdownDescription: "Optional filter to only return devices enrolled in a specific update category, meaning its `enrollment_state` is not `notEnrolled`. " +
 					"Valid values: `feature`, `quality`, `driver`. " +
 					"Can be used with any lookup method to filter results.",
 				Validators: []validator.String{
@@ -98,7 +99,7 @@ func (d *DeviceEnrollmentDataSource) Schema(ctx context.Context, _ datasource.Sc
 			},
 			"odata_filter": schema.StringAttribute{
 				Optional: true,
-				MarkdownDescription: "Custom OData filter query for advanced filtering when using `list_all`. " +
+				MarkdownDescription: "Custom OData filter query for advanced filtering when using `list_all`. It is combined with the provider's `isof('microsoft.graph.windowsUpdates.azureADDevice')` filter, which limits results to devices. " +
 					"Example: `id eq '12345678-1234-1234-1234-123456789012'`. " +
 					"Only applicable when `list_all` is `true`.",
 			},
@@ -113,12 +114,16 @@ func (d *DeviceEnrollmentDataSource) Schema(ctx context.Context, _ datasource.Sc
 						},
 						"enrollments": schema.ListNestedAttribute{
 							Computed:            true,
-							MarkdownDescription: "List of update management enrollments for this device.",
+							MarkdownDescription: "The update categories this device is enrolled in. Categories whose enrollment state is `notEnrolled` are omitted.",
 							NestedObject: schema.NestedAttributeObject{
 								Attributes: map[string]schema.Attribute{
 									"update_category": schema.StringAttribute{
 										Computed:            true,
 										MarkdownDescription: "The update category the device is enrolled in (feature, quality, driver).",
+									},
+									"enrollment_state": schema.StringAttribute{
+										Computed:            true,
+										MarkdownDescription: "The enrollment state for this update category, for example `enrolled`, `enrolledWithPolicy`, `enrolling` or `unenrolling`.",
 									},
 								},
 							},

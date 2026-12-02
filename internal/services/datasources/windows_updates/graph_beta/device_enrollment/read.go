@@ -2,7 +2,9 @@ package graphBetaWindowsUpdatesDeviceEnrollment
 
 import (
 	"context"
+	stderrors "errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
@@ -13,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	abstractions "github.com/microsoft/kiota-abstractions-go"
 	graphadmin "github.com/microsoftgraph/msgraph-beta-sdk-go/admin"
+	graphdevices "github.com/microsoftgraph/msgraph-beta-sdk-go/devices"
 	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models/windowsupdates"
 	graphcore "github.com/microsoftgraph/msgraph-sdk-go-core"
 )
@@ -118,7 +121,7 @@ func (d *DeviceEnrollmentDataSource) getDeviceByEntraId(ctx context.Context, obj
 			Get(ctx, nil)
 
 		if err == nil && device != nil && device.GetId() != nil {
-			return []EnrolledDevice{mapDeviceToModel(device)}, nil
+			return []EnrolledDevice{MapRemoteStateToTerraform(device)}, nil
 		}
 
 		if err != nil {
@@ -140,31 +143,35 @@ func (d *DeviceEnrollmentDataSource) getDeviceByEntraId(ctx context.Context, obj
 	return nil, fmt.Errorf("device not found or invalid after %d attempts", maxRetries)
 }
 
-// getDeviceByName retrieves a device by resolving its name to an Entra ID first
+// azureADDeviceFilter restricts GET /admin/windows/updates/updatableAssets to devices; the collection also holds updatable asset groups.
+const azureADDeviceFilter = "isof('microsoft.graph.windowsUpdates.azureADDevice')"
+
+// ErrAmbiguousDeviceName is returned when more than one Entra device has the requested display name.
+var ErrAmbiguousDeviceName = stderrors.New("more than one Entra device is named")
+
+// getDeviceByName resolves a device name to its Entra deviceId, then reads the device's enrollment.
+//
+// Windows Updates identifies devices by Entra deviceId and does not require Intune enrollment, so the name is resolved
+// through GET /devices?$filter=displayName eq '{name}' rather than Intune managed devices.
 func (d *DeviceEnrollmentDataSource) getDeviceByName(ctx context.Context, object DeviceEnrollmentDataSourceModel) ([]EnrolledDevice, error) {
 	deviceName := object.DeviceName.ValueString()
 	tflog.Debug(ctx, fmt.Sprintf("Looking up device by name: %s", deviceName))
 
-	// First, we need to query the device management API to get the Entra device ID
-	// This requires calling the managed devices endpoint and filtering by display name
-	managedDevices, err := d.client.
-		DeviceManagement().
-		ManagedDevices().
-		Get(ctx, nil)
-
+	filter := fmt.Sprintf("displayName eq '%s'", strings.ReplaceAll(deviceName, "'", "''"))
+	devices, err := d.client.Devices().Get(ctx, &graphdevices.DevicesRequestBuilderGetRequestConfiguration{
+		QueryParameters: &graphdevices.DevicesRequestBuilderGetQueryParameters{Filter: &filter, Select: []string{"id", "deviceId", "displayName"}},
+	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to query managed devices: %w", err)
+		return nil, fmt.Errorf("failed to query Entra devices: %w", err)
 	}
 
 	var entraDeviceId string
-	if managedDevices != nil && managedDevices.GetValue() != nil {
-		for _, device := range managedDevices.GetValue() {
-			if device.GetDeviceName() != nil && *device.GetDeviceName() == deviceName {
-				if device.GetAzureADDeviceId() != nil {
-					entraDeviceId = *device.GetAzureADDeviceId()
-					break
-				}
+	for _, device := range devices.GetValue() {
+		if device.GetDeviceId() != nil && *device.GetDeviceId() != "" {
+			if entraDeviceId != "" {
+				return nil, fmt.Errorf("%w %s; use entra_device_id instead", ErrAmbiguousDeviceName, deviceName)
 			}
+			entraDeviceId = *device.GetDeviceId()
 		}
 	}
 
@@ -183,20 +190,20 @@ func (d *DeviceEnrollmentDataSource) getDeviceByName(ctx context.Context, object
 func (d *DeviceEnrollmentDataSource) listAllDevices(ctx context.Context, object DeviceEnrollmentDataSourceModel) ([]EnrolledDevice, error) {
 	tflog.Debug(ctx, "Listing all enrolled devices")
 
+	// updatableAssets also returns updatable asset groups, so restrict the list to devices and combine any custom filter with it
+	filter := azureADDeviceFilter
+	if !object.ODataFilter.IsNull() && object.ODataFilter.ValueString() != "" {
+		filter = fmt.Sprintf("%s and (%s)", azureADDeviceFilter, object.ODataFilter.ValueString())
+	}
+
 	headers := abstractions.NewRequestHeaders()
 	headers.Add("ConsistencyLevel", "eventual")
 
 	requestConfig := &graphadmin.WindowsUpdatesUpdatableAssetsRequestBuilderGetRequestConfiguration{
 		Headers: headers,
 		QueryParameters: &graphadmin.WindowsUpdatesUpdatableAssetsRequestBuilderGetQueryParameters{
-			Filter: nil,
+			Filter: &filter,
 		},
-	}
-
-	// Apply custom OData filter if provided
-	if !object.ODataFilter.IsNull() && object.ODataFilter.ValueString() != "" {
-		filter := object.ODataFilter.ValueString()
-		requestConfig.QueryParameters.Filter = &filter
 	}
 
 	maxRetries := 6
@@ -223,7 +230,7 @@ func (d *DeviceEnrollmentDataSource) listAllDevices(ctx context.Context, object 
 			return nil, err
 		}
 
-		var devices []EnrolledDevice
+		devices := []EnrolledDevice{}
 
 		pageIterator, err := graphcore.NewPageIterator[graphmodels.UpdatableAssetable](
 			devicesResponse,
@@ -237,7 +244,7 @@ func (d *DeviceEnrollmentDataSource) listAllDevices(ctx context.Context, object 
 
 		err = pageIterator.Iterate(ctx, func(item graphmodels.UpdatableAssetable) bool {
 			if item != nil && item.GetId() != nil {
-				devices = append(devices, mapDeviceToModel(item))
+				devices = append(devices, MapRemoteStateToTerraform(item))
 			}
 			return true
 		})
@@ -254,7 +261,7 @@ func (d *DeviceEnrollmentDataSource) listAllDevices(ctx context.Context, object 
 
 // filterDevicesByUpdateCategory filters devices by a specific update category
 func filterDevicesByUpdateCategory(devices []EnrolledDevice, category string) []EnrolledDevice {
-	var filtered []EnrolledDevice
+	filtered := []EnrolledDevice{}
 
 	for _, device := range devices {
 		hasCategory := false
@@ -270,49 +277,4 @@ func filterDevicesByUpdateCategory(devices []EnrolledDevice, category string) []
 	}
 
 	return filtered
-}
-
-// mapDeviceToModel maps a Graph API device to the Terraform model
-func mapDeviceToModel(device graphmodels.UpdatableAssetable) EnrolledDevice {
-	enrolledDevice := EnrolledDevice{
-		ID:          types.StringValue(*device.GetId()),
-		Enrollments: []UpdateManagementEnrollment{},
-		Errors:      []UpdatableAssetError{},
-	}
-
-	if azureADDevice, ok := device.(graphmodels.AzureADDeviceable); ok {
-		if enrollment := azureADDevice.GetEnrollment(); enrollment != nil {
-			// Check for driver updateenrollment
-			if driverEnrollment := enrollment.GetDriver(); driverEnrollment != nil {
-				enrolledDevice.Enrollments = append(enrolledDevice.Enrollments, UpdateManagementEnrollment{
-					UpdateCategory: types.StringValue("driver"),
-				})
-			}
-			// Check for feature update enrollment
-			if featureEnrollment := enrollment.GetFeature(); featureEnrollment != nil {
-				enrolledDevice.Enrollments = append(enrolledDevice.Enrollments, UpdateManagementEnrollment{
-					UpdateCategory: types.StringValue("feature"),
-				})
-			}
-			// Check for quality update enrollment
-			if qualityEnrollment := enrollment.GetQuality(); qualityEnrollment != nil {
-				enrolledDevice.Enrollments = append(enrolledDevice.Enrollments, UpdateManagementEnrollment{
-					UpdateCategory: types.StringValue("quality"),
-				})
-			}
-		}
-
-		if deviceErrors := azureADDevice.GetErrors(); deviceErrors != nil {
-			for _, deviceError := range deviceErrors {
-				if _, ok := deviceError.(graphmodels.AzureADDeviceRegistrationErrorable); ok {
-					enrolledDevice.Errors = append(enrolledDevice.Errors, UpdatableAssetError{
-						ErrorCode:    types.StringValue("AzureADDeviceRegistrationError"),
-						ErrorMessage: types.StringValue("Device registration error occurred"),
-					})
-				}
-			}
-		}
-	}
-
-	return enrolledDevice
 }

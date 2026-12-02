@@ -162,9 +162,9 @@ output "filtered_enrollment_status" {
 - `device_name` (String) The device name to search for. The data source will resolve the name to an Entra device ID and then fetch enrollment status. One of `entra_device_id`, `device_name`, or `list_all` must be specified.
 - `entra_device_id` (String) The Entra ID (Azure AD) device object ID to query enrollment status for. One of `entra_device_id`, `device_name`, or `list_all` must be specified.
 - `list_all` (Boolean) Set to `true` to list all enrolled devices. Cannot be combined with `entra_device_id` or `device_name`. When using this option, the data source returns all devices in the `devices` attribute. Use `update_category` or `odata_filter` to narrow results.
-- `odata_filter` (String) Custom OData filter query for advanced filtering when using `list_all`. Example: `id eq '12345678-1234-1234-1234-123456789012'`. Only applicable when `list_all` is `true`.
+- `odata_filter` (String) Custom OData filter query for advanced filtering when using `list_all`. It is combined with the provider's `isof('microsoft.graph.windowsUpdates.azureADDevice')` filter, which limits results to devices. Example: `id eq '12345678-1234-1234-1234-123456789012'`. Only applicable when `list_all` is `true`.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
-- `update_category` (String) Optional filter to only return devices enrolled in a specific update category. Valid values: `feature`, `quality`, `driver`. Can be used with any lookup method to filter results.
+- `update_category` (String) Optional filter to only return devices enrolled in a specific update category, meaning its `enrollment_state` is not `notEnrolled`. Valid values: `feature`, `quality`, `driver`. Can be used with any lookup method to filter results.
 
 ### Read-Only
 
@@ -183,7 +183,7 @@ Optional:
 
 Read-Only:
 
-- `enrollments` (Attributes List) List of update management enrollments for this device. (see [below for nested schema](#nestedatt--devices--enrollments))
+- `enrollments` (Attributes List) The update categories this device is enrolled in. Categories whose enrollment state is `notEnrolled` are omitted. (see [below for nested schema](#nestedatt--devices--enrollments))
 - `errors` (Attributes List) List of errors associated with this device's enrollment. (see [below for nested schema](#nestedatt--devices--errors))
 - `id` (String) The Entra ID (Azure AD) device object ID.
 
@@ -192,6 +192,7 @@ Read-Only:
 
 Read-Only:
 
+- `enrollment_state` (String) The enrollment state for this update category, for example `enrolled`, `enrolledWithPolicy`, `enrolling` or `unenrolling`.
 - `update_category` (String) The update category the device is enrolled in (feature, quality, driver).
 
 

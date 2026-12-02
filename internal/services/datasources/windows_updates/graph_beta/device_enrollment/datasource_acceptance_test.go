@@ -1,6 +1,7 @@
 package graphBetaWindowsUpdatesDeviceEnrollment_test
 
 import (
+	"regexp"
 	"testing"
 
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/acceptance"
@@ -93,7 +94,8 @@ func TestAccDatasourceDeviceEnrollment_03_FilterByUpdateCategory(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					check.That(dataSourceType+".test").Key("list_all").HasValue("true"),
 					check.That(dataSourceType+".test").Key("update_category").HasValue("quality"),
-					check.That(dataSourceType+".test").Key("devices.#").Exists(),
+					check.That(dataSourceType+".test").Key("devices.#").MatchesRegex(regexp.MustCompile(`^[1-9][0-9]*$`)),
+					check.That(dataSourceType+".test").Key("devices.0.enrollments.#").MatchesRegex(regexp.MustCompile(`^[1-9][0-9]*$`)),
 				),
 			},
 		},

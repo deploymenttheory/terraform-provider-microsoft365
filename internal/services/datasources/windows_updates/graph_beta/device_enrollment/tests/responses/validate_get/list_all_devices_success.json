@@ -6,13 +6,21 @@
       "id": "983f03cd-03cd-983f-cd03-3f98cd033f98",
       "errors": [],
       "enrollment": {
+        "@odata.type": "#microsoft.graph.windowsUpdates.updateManagementEnrollment",
+        "driver": {
+          "@odata.type": "#microsoft.graph.windowsUpdates.updateCategoryEnrollmentInformation",
+          "enrollmentState": "notEnrolled",
+          "lastModifiedDateTime": null
+        },
         "feature": {
-          "@odata.type": "#microsoft.graph.windowsUpdates.updateManagementEnrollment",
-          "updateCategory": "feature"
+          "@odata.type": "#microsoft.graph.windowsUpdates.updateCategoryEnrollmentInformation",
+          "enrollmentState": "enrolled",
+          "lastModifiedDateTime": "2026-12-01T19:40:00Z"
         },
         "quality": {
-          "@odata.type": "#microsoft.graph.windowsUpdates.updateManagementEnrollment",
-          "updateCategory": "quality"
+          "@odata.type": "#microsoft.graph.windowsUpdates.updateCategoryEnrollmentInformation",
+          "enrollmentState": "enrolled",
+          "lastModifiedDateTime": "2026-12-01T19:40:00Z"
         }
       }
     },
@@ -21,13 +29,21 @@
       "id": "90b91efa-6d46-42cd-ad4d-381831773a85",
       "errors": [],
       "enrollment": {
+        "@odata.type": "#microsoft.graph.windowsUpdates.updateManagementEnrollment",
         "driver": {
-          "@odata.type": "#microsoft.graph.windowsUpdates.updateManagementEnrollment",
-          "updateCategory": "driver"
+          "@odata.type": "#microsoft.graph.windowsUpdates.updateCategoryEnrollmentInformation",
+          "enrollmentState": "enrolledWithPolicy",
+          "lastModifiedDateTime": "2026-12-01T19:40:00Z"
+        },
+        "feature": {
+          "@odata.type": "#microsoft.graph.windowsUpdates.updateCategoryEnrollmentInformation",
+          "enrollmentState": "notEnrolled",
+          "lastModifiedDateTime": null
         },
         "quality": {
-          "@odata.type": "#microsoft.graph.windowsUpdates.updateManagementEnrollment",
-          "updateCategory": "quality"
+          "@odata.type": "#microsoft.graph.windowsUpdates.updateCategoryEnrollmentInformation",
+          "enrollmentState": "enrolled",
+          "lastModifiedDateTime": "2026-12-01T19:40:00Z"
         }
       }
     },
@@ -36,9 +52,21 @@
       "id": "0ee3eb63-caf3-44ce-9769-b83188cc683d",
       "errors": [],
       "enrollment": {
+        "@odata.type": "#microsoft.graph.windowsUpdates.updateManagementEnrollment",
+        "driver": {
+          "@odata.type": "#microsoft.graph.windowsUpdates.updateCategoryEnrollmentInformation",
+          "enrollmentState": "notEnrolled",
+          "lastModifiedDateTime": null
+        },
+        "feature": {
+          "@odata.type": "#microsoft.graph.windowsUpdates.updateCategoryEnrollmentInformation",
+          "enrollmentState": "notEnrolled",
+          "lastModifiedDateTime": null
+        },
         "quality": {
-          "@odata.type": "#microsoft.graph.windowsUpdates.updateManagementEnrollment",
-          "updateCategory": "quality"
+          "@odata.type": "#microsoft.graph.windowsUpdates.updateCategoryEnrollmentInformation",
+          "enrollmentState": "enrolling",
+          "lastModifiedDateTime": "2026-12-01T19:40:00Z"
         }
       }
     }
