@@ -19,8 +19,9 @@ import (
 )
 
 // testTenantID is the partner tenant the acceptance fixtures configure. Each fixture creates its partner configuration
-// first and hard-deletes it on destroy.
-const testTenantID = "a22ff489-2ea9-48de-8d58-fa130b532d5d"
+// first and hard-deletes it on destroy. It differs from the cross_tenant_access_partner_settings partner because the
+// scheduled run can execute both packages at once, and a tenant can have only one partner configuration per partner.
+const testTenantID = "6babcaad-604b-40ac-a9d7-9fd97c0b779f"
 
 var (
 	// Resource type name from the resource package
