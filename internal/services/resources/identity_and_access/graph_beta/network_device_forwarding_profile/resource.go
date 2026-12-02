@@ -189,7 +189,7 @@ func (r *NetworkDeviceForwardingProfileResource) Schema(
 			nested["user_ids"] = u
 		}
 		if p, ok := nested["platforms"].(schema.SetAttribute); ok {
-			p.MarkdownDescription = "Device platforms, at least one. Values: `windows`, `macOS`, `android`, `iOS`. The Microsoft Entra admin center offers only `windows`."
+			p.MarkdownDescription = "Device platforms, at least one. Values: `windows`, `macOS`, `android`, `iOS`. Graph currently accepts only `windows` on Device Access profiles and rejects other platforms with 400."
 			nested["platforms"] = p
 		}
 		rules.Attributes = nested
