@@ -38,6 +38,13 @@ var readbackMatch = crud.AttributeMatchOptions{
 	Overrides:    []crud.AttributeMatchOverride{{Path: path.MatchRoot("conversation_schemes").AtAnyListIndex().AtName("json_path"), NullMatchesEmpty: new(true)}},
 }
 
+// Create handles the Create operation for Global Secure Access prompt policy rule resources.
+//
+// Operation: Creates a rule in a prompt policy
+// API Calls:
+//   - POST /networkaccess/promptPolicies/{policyId}/policyRules (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkPromptPolicyRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var object NetworkPromptPolicyRuleResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &object)...)
@@ -86,6 +93,13 @@ func (r *NetworkPromptPolicyRuleResource) Create(ctx context.Context, req resour
 	}
 }
 
+// Read handles the Read operation for Global Secure Access prompt policy rule resources.
+//
+// Operation: Retrieves a prompt policy rule by ID
+// API Calls:
+//   - GET /networkaccess/promptPolicies/{policyId}/policyRules/{id} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkPromptPolicyRuleResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object NetworkPromptPolicyRuleResourceModel
 	operation := constants.TfOperationRead
@@ -125,6 +139,13 @@ func (r *NetworkPromptPolicyRuleResource) Read(ctx context.Context, req resource
 	}
 }
 
+// Update handles the Update operation for Global Secure Access prompt policy rule resources.
+//
+// Operation: Updates a prompt policy rule
+// API Calls:
+//   - PATCH /networkaccess/promptPolicies/{policyId}/policyRules/{id} (only when a Graph property changed; raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkPromptPolicyRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan, state NetworkPromptPolicyRuleResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -169,6 +190,13 @@ func (r *NetworkPromptPolicyRuleResource) Update(ctx context.Context, req resour
 	}
 }
 
+// Delete handles the Delete operation for Global Secure Access prompt policy rule resources.
+//
+// Operation: Deletes a prompt policy rule
+// API Calls:
+//   - DELETE /networkaccess/promptPolicies/{policyId}/policyRules/{id} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkPromptPolicyRuleResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object NetworkPromptPolicyRuleResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)

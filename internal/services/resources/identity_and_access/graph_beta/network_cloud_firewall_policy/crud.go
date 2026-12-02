@@ -16,6 +16,15 @@ import (
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
 )
 
+// Create handles the Create operation for Global Secure Access cloud firewall policy resources.
+//
+// Operation: Creates a cloud firewall policy and reads it back
+// API Calls:
+//   - POST /networkAccess/cloudFirewallPolicies
+//   - GET /networkAccess/cloudFirewallPolicies/{id} (read-back)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-networkaccessroot-post-cloudfirewallpolicies?view=graph-rest-beta
+// Note: The POST retries only on 429, because a retried ambiguous failure can leave an untracked duplicate
 func (r *NetworkCloudFirewallPolicyResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var object NetworkCloudFirewallPolicyResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &object)...)
@@ -64,6 +73,13 @@ func (r *NetworkCloudFirewallPolicyResource) Create(ctx context.Context, req res
 	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
 }
 
+// Read handles the Read operation for Global Secure Access cloud firewall policy resources.
+//
+// Operation: Retrieves a cloud firewall policy by ID
+// API Calls:
+//   - GET /networkAccess/cloudFirewallPolicies/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-cloudfirewallpolicy-get?view=graph-rest-beta
 func (r *NetworkCloudFirewallPolicyResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object NetworkCloudFirewallPolicyResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)
@@ -90,6 +106,14 @@ func (r *NetworkCloudFirewallPolicyResource) Read(ctx context.Context, req resou
 	}
 }
 
+// Update handles the Update operation for Global Secure Access cloud firewall policy resources.
+//
+// Operation: Updates a cloud firewall policy and reads it back
+// API Calls:
+//   - PATCH /networkAccess/cloudFirewallPolicies/{id} (only when name, description or default_action changed)
+//   - GET /networkAccess/cloudFirewallPolicies/{id} (read-back)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-cloudfirewallpolicy-update?view=graph-rest-beta
 func (r *NetworkCloudFirewallPolicyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan, state NetworkCloudFirewallPolicyResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -125,6 +149,13 @@ func (r *NetworkCloudFirewallPolicyResource) Update(ctx context.Context, req res
 	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
 }
 
+// Delete handles the Delete operation for Global Secure Access cloud firewall policy resources.
+//
+// Operation: Deletes a cloud firewall policy
+// API Calls:
+//   - DELETE /networkAccess/cloudFirewallPolicies/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-cloudfirewallpolicy-delete?view=graph-rest-beta
 func (r *NetworkCloudFirewallPolicyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object NetworkCloudFirewallPolicyResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)

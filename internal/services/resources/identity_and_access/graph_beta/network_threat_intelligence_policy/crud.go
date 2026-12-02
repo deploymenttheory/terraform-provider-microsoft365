@@ -16,6 +16,14 @@ import (
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
 )
 
+// Create handles the Create operation for Global Secure Access threat intelligence policy resources.
+//
+// Operation: Creates a threat intelligence policy and reads it back
+// API Calls:
+//   - POST /networkAccess/threatIntelligencePolicies
+//   - GET /networkAccess/threatIntelligencePolicies/{id} (read-back)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-networkaccessroot-post-threatintelligencepolicies?view=graph-rest-beta
 func (r *NetworkThreatIntelligencePolicyResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
@@ -87,6 +95,13 @@ func (r *NetworkThreatIntelligencePolicyResource) Create(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
 }
 
+// Read handles the Read operation for Global Secure Access threat intelligence policy resources.
+//
+// Operation: Retrieves a threat intelligence policy by ID
+// API Calls:
+//   - GET /networkAccess/threatIntelligencePolicies/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-threatintelligencepolicy-get?view=graph-rest-beta
 func (r *NetworkThreatIntelligencePolicyResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
@@ -130,6 +145,14 @@ func (r *NetworkThreatIntelligencePolicyResource) Read(
 	}
 }
 
+// Update handles the Update operation for Global Secure Access threat intelligence policy resources.
+//
+// Operation: Updates a threat intelligence policy and reads it back
+// API Calls:
+//   - PATCH /networkAccess/threatIntelligencePolicies/{id} (only when name, description or default_action changed)
+//   - GET /networkAccess/threatIntelligencePolicies/{id} (read-back)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-threatintelligencepolicy-update?view=graph-rest-beta
 func (r *NetworkThreatIntelligencePolicyResource) Update(
 	ctx context.Context,
 	req resource.UpdateRequest,
@@ -191,6 +214,13 @@ func (r *NetworkThreatIntelligencePolicyResource) Update(
 	}
 }
 
+// Delete handles the Delete operation for Global Secure Access threat intelligence policy resources.
+//
+// Operation: Deletes a threat intelligence policy
+// API Calls:
+//   - DELETE /networkAccess/threatIntelligencePolicies/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-networkaccessroot-delete-threatintelligencepolicies?view=graph-rest-beta
 func (r *NetworkThreatIntelligencePolicyResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,

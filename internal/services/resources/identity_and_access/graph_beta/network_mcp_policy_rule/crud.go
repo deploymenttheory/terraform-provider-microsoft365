@@ -34,6 +34,14 @@ import (
 // readbackMismatchDetail explains a successful write whose readback differs from the configuration.
 const readbackMismatchDetail = "The API returned success but did not persist all requested attributes. Check the resource before retrying."
 
+// Create handles the Create operation for Global Secure Access MCP policy rule resources.
+//
+// Operation: Creates a rule in an MCP policy and reads it back
+// API Calls:
+//   - POST /networkaccess/mcpPolicies/{policyId}/policyRules (raw JSON through custom_requests, see the package doc)
+//   - GET /networkaccess/mcpPolicies/{policyId}/policyRules/{id} (read-back)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkMCPPolicyRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var object NetworkMCPPolicyRuleResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &object)...)
@@ -97,6 +105,13 @@ func (r *NetworkMCPPolicyRuleResource) Create(ctx context.Context, req resource.
 	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
 }
 
+// Read handles the Read operation for Global Secure Access MCP policy rule resources.
+//
+// Operation: Retrieves an MCP policy rule by ID
+// API Calls:
+//   - GET /networkaccess/mcpPolicies/{policyId}/policyRules/{id} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkMCPPolicyRuleResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object NetworkMCPPolicyRuleResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)
@@ -128,6 +143,14 @@ func (r *NetworkMCPPolicyRuleResource) Read(ctx context.Context, req resource.Re
 	}
 }
 
+// Update handles the Update operation for Global Secure Access MCP policy rule resources.
+//
+// Operation: Updates an MCP policy rule and reads it back
+// API Calls:
+//   - PATCH /networkaccess/mcpPolicies/{policyId}/policyRules/{id} (only when a Graph property changed; raw JSON through custom_requests, see the package doc)
+//   - GET /networkaccess/mcpPolicies/{policyId}/policyRules/{id} (read-back)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkMCPPolicyRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	resp.State = req.State
 	var plan, state NetworkMCPPolicyRuleResourceModel
@@ -187,6 +210,13 @@ func (r *NetworkMCPPolicyRuleResource) Update(ctx context.Context, req resource.
 	}
 }
 
+// Delete handles the Delete operation for Global Secure Access MCP policy rule resources.
+//
+// Operation: Deletes an MCP policy rule
+// API Calls:
+//   - DELETE /networkaccess/mcpPolicies/{policyId}/policyRules/{id} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkMCPPolicyRuleResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object NetworkMCPPolicyRuleResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)

@@ -35,6 +35,13 @@ import (
 
 var errEmptyCreateResponse = stderrors.New("create private network returned nil response")
 
+// Create handles the Create operation for Global Secure Access private network resources.
+//
+// Operation: Creates a private network
+// API Calls:
+//   - POST /networkaccess/privateNetworks (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkPrivateNetworkResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var object NetworkPrivateNetworkResourceModel
 
@@ -86,6 +93,13 @@ func (r *NetworkPrivateNetworkResource) Create(ctx context.Context, req resource
 	}
 }
 
+// Read handles the Read operation for Global Secure Access private network resources.
+//
+// Operation: Retrieves a private network by ID
+// API Calls:
+//   - GET /networkaccess/privateNetworks/{id} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkPrivateNetworkResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object NetworkPrivateNetworkResourceModel
 	var identity sharedmodels.ResourceIdentity
@@ -134,6 +148,13 @@ func (r *NetworkPrivateNetworkResource) Read(ctx context.Context, req resource.R
 	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
 }
 
+// Update handles the Update operation for Global Secure Access private network resources.
+//
+// Operation: Updates a private network
+// API Calls:
+//   - PATCH /networkaccess/privateNetworks/{id} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkPrivateNetworkResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan NetworkPrivateNetworkResourceModel
 	var state NetworkPrivateNetworkResourceModel
@@ -184,6 +205,13 @@ func (r *NetworkPrivateNetworkResource) Update(ctx context.Context, req resource
 	}
 }
 
+// Delete handles the Delete operation for Global Secure Access private network resources.
+//
+// Operation: Deletes a private network
+// API Calls:
+//   - DELETE /networkaccess/privateNetworks/{id} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkPrivateNetworkResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object NetworkPrivateNetworkResourceModel
 

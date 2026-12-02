@@ -23,7 +23,14 @@ var readbackMatch = crud.AttributeMatchOptions{
 	},
 }
 
-// Create adopts and PATCHes the existing singleton; there is no create API.
+// Create handles the Create operation for Global Secure Access custom block page resources.
+//
+// Operation: Adopts the custom block page singleton and applies the configured settings
+// API Calls:
+//   - PATCH /networkAccess/settings/customBlockPage
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-customblockpage-update?view=graph-rest-beta
+// Note: Adopts and PATCHes the existing singleton; there is no create API
 func (r *NetworkCustomBlockPageResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
@@ -78,6 +85,13 @@ func (r *NetworkCustomBlockPageResource) Create(
 	}
 }
 
+// Read handles the Read operation for Global Secure Access custom block page resources.
+//
+// Operation: Retrieves the custom block page singleton
+// API Calls:
+//   - GET /networkAccess/settings/customBlockPage
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-customblockpage-get?view=graph-rest-beta
 func (r *NetworkCustomBlockPageResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
@@ -123,6 +137,13 @@ func (r *NetworkCustomBlockPageResource) Read(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Update handles the Update operation for Global Secure Access custom block page resources.
+//
+// Operation: Updates the custom block page singleton
+// API Calls:
+//   - PATCH /networkAccess/settings/customBlockPage
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-customblockpage-update?view=graph-rest-beta
 func (r *NetworkCustomBlockPageResource) Update(
 	ctx context.Context,
 	req resource.UpdateRequest,
@@ -176,7 +197,12 @@ func (r *NetworkCustomBlockPageResource) Update(
 	}
 }
 
-// Delete relinquishes management without issuing DELETE, PATCH, or a reset.
+// Delete handles the Delete operation for Global Secure Access custom block page resources.
+//
+// Operation: Removes the custom block page from Terraform state
+// API Calls: none; the singleton cannot be deleted, so management is relinquished without a DELETE, PATCH or reset
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/resources/networkaccess-customblockpage?view=graph-rest-beta
 func (r *NetworkCustomBlockPageResource) Delete(
 	ctx context.Context,
 	_ resource.DeleteRequest,

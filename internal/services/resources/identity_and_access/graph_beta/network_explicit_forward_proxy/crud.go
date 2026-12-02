@@ -34,6 +34,14 @@ var errInvalidProxyResponse = errors.New("graph omitted required explicit proxy 
 // readbackPaths are the attributes the read-back after a write waits for.
 var readbackPaths = crud.RootPaths("id", "internet_access")
 
+// Create handles the Create operation for Global Secure Access explicit forward proxy resources.
+//
+// Operation: Adopts the explicit forward proxy configuration and applies the configured settings
+// API Calls:
+//   - PATCH /networkAccess/explicitForwardProxyConfig (only when the plan has settings to write; raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
+// Note: Adopts the existing singleton; there is no create API
 func (r *NetworkExplicitForwardProxyResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
@@ -84,6 +92,13 @@ func (r *NetworkExplicitForwardProxyResource) Create(
 	}
 }
 
+// Read handles the Read operation for Global Secure Access explicit forward proxy resources.
+//
+// Operation: Retrieves the explicit forward proxy configuration
+// API Calls:
+//   - GET /networkAccess/explicitForwardProxyConfig (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkExplicitForwardProxyResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
@@ -124,6 +139,13 @@ func (r *NetworkExplicitForwardProxyResource) Read(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
+// Update handles the Update operation for Global Secure Access explicit forward proxy resources.
+//
+// Operation: Updates the explicit forward proxy configuration
+// API Calls:
+//   - PATCH /networkAccess/explicitForwardProxyConfig (only when a setting changed; raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkExplicitForwardProxyResource) Update(
 	ctx context.Context,
 	req resource.UpdateRequest,
@@ -171,7 +193,12 @@ func (r *NetworkExplicitForwardProxyResource) Update(
 	}
 }
 
-// Delete releases Terraform management without sending a Graph request.
+// Delete handles the Delete operation for Global Secure Access explicit forward proxy resources.
+//
+// Operation: Removes the explicit forward proxy configuration from Terraform state
+// API Calls: none; the singleton cannot be deleted, so Terraform releases management without sending a Graph request
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkExplicitForwardProxyResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,
