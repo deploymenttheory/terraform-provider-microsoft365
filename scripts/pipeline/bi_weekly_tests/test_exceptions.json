@@ -64,20 +64,6 @@
       ]
     },
     {
-      "id": "traffic-forwarding-profile-v2",
-      "category": "tenant_feature",
-      "reason": "Device forwarding profiles need the TrafficForwardingProfileV2 feature setting, which is not enabled for the test tenant.",
-      "evidence": "Device forwarding profile create returns 400 'TrafficForwardingProfileV2 must be enabled through feature settings to use device forwarding profiles' (nightly run 46214259056).",
-      "issues": [4882],
-      "review_by": "2027-03-01",
-      "tests": [
-        {
-          "package": "./internal/services/resources/identity_and_access/graph_beta/network_device_forwarding_profile",
-          "names": ["TestAccResourceNetworkDeviceForwardingProfile_01_Lifecycle"]
-        }
-      ]
-    },
-    {
       "id": "multi-admin-approval-app-only",
       "category": "api_restriction",
       "reason": "Intune rejects app-only authentication for writes to Multi Admin Approval policies, and the scheduled run authenticates as an application.",
