@@ -185,10 +185,13 @@ func synchronizationJobAcceptancePrincipal(t *testing.T) string {
 	err = crud.PollUntil(ctx, 2*time.Second, func(ctx context.Context) (bool, error) {
 		templates, getErr := client.ServicePrincipals().ByServicePrincipalId(spID).Synchronization().Templates().Get(ctx, nil)
 		if getErr != nil {
-			if grapherrors.GraphError(ctx, getErr).StatusCode == 404 {
-				return false, fmt.Errorf("waiting for fixture connector: %w", getErr)
+			info := grapherrors.GraphError(ctx, getErr)
+			// Graph answers 404 until the principal replicates, then 401 UnknownError for a few seconds while the
+			// connector is provisioned. Both clear on their own.
+			if info.StatusCode == 404 || info.StatusCode == 401 {
+				return false, fmt.Errorf("waiting for fixture connector: %d %s: %w", info.StatusCode, info.ErrorCode, getErr)
 			}
-			return false, &crud.FatalPollError{Err: getErr}
+			return false, &crud.FatalPollError{Err: fmt.Errorf("read fixture synchronization templates: %d %s: %w", info.StatusCode, info.ErrorCode, getErr)}
 		}
 		if templates != nil {
 			for _, template := range templates.GetValue() {
