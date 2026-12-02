@@ -6,7 +6,7 @@
 # ==============================================================================
 
 resource "microsoft365_graph_beta_identity_and_access_cross_tenant_access_partner_settings" "partner" {
-  tenant_id   = "a22ff489-2ea9-48de-8d58-fa130b532d5d"
+  tenant_id   = "6babcaad-604b-40ac-a9d7-9fd97c0b779f"
   hard_delete = true
 
   b2b_collaboration_outbound = {
