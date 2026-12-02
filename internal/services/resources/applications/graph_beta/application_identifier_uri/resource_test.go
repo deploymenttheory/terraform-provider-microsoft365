@@ -86,3 +86,32 @@ func testAccImportStateIdFunc(resourceName string) resource.ImportStateIdFunc {
 		return fmt.Sprintf("%s/%s", appID, uri), nil
 	}
 }
+
+// TestUnitResourceApplicationIdentifierUri_02_MultipleWithEtagMismatch writes two identifier URIs of one application in
+// parallel while Graph rejects every other PATCH with 412 Request_EtagMismatch. Both URIs must be created, kept and then
+// removed: each write reads the application's list again and is retried, and writes to one application are serialised.
+func TestUnitResourceApplicationIdentifierUri_02_MultipleWithEtagMismatch(t *testing.T) {
+	mocks.SetupUnitTestEnvironment(t)
+	_, applicationIdentifierUriMock := setupMockEnvironment()
+	defer httpmock.DeactivateAndReset()
+	defer applicationIdentifierUriMock.CleanupMockState()
+	applicationIdentifierUriMock.RegisterEtagMismatchMocks()
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: loadUnitTestTerraform("resource_02_multiple.tf"),
+				Check: resource.ComposeTestCheckFunc(
+					check.That(resourceType+".uri1").Key("identifier_uri").HasValue("api://11111111-1111-1111-1111-111111111111"),
+					check.That(resourceType+".uri2").Key("identifier_uri").HasValue("https://contoso.com/identifier-uri-test"),
+				),
+			},
+			{
+				// Re-reading both resources confirms neither write replaced the other's URI
+				Config:   loadUnitTestTerraform("resource_02_multiple.tf"),
+				PlanOnly: true,
+			},
+		},
+	})
+}
