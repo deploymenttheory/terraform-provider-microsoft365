@@ -18,6 +18,14 @@ import (
 
 var graphErrorMapping = abstractions.ErrorMappings{"XXX": odataerrors.CreateODataErrorFromDiscriminatorValue}
 
+// Create handles the Create operation for service principal custom claims policy resources.
+//
+// Operation: Creates or replaces the custom claims policy of a service principal from raw policy JSON
+// API Calls:
+//   - PUT /servicePrincipals/{service-principal-id}/claimsPolicy
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/serviceprincipal-put-claimspolicy?view=graph-rest-beta
+// Note: The policy JSON is sent as raw bytes through the Kiota request adapter so beta-only fields such as groupFilter and all discriminators survive
 func (r *ServicePrincipalClaimsPolicyJSONResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data ServicePrincipalClaimsPolicyJSONResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
@@ -72,6 +80,13 @@ func (r *ServicePrincipalClaimsPolicyJSONResource) Create(ctx context.Context, r
 	}
 }
 
+// Read handles the Read operation for service principal custom claims policy resources.
+//
+// Operation: Retrieves the custom claims policy of a service principal as raw JSON
+// API Calls:
+//   - GET /servicePrincipals/{service-principal-id}/claimsPolicy (polled; removed from state after three consecutive 404 responses on a plain read)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/customclaimspolicy-get?view=graph-rest-beta
 func (r *ServicePrincipalClaimsPolicyJSONResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var data ServicePrincipalClaimsPolicyJSONResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
@@ -136,6 +151,14 @@ func (r *ServicePrincipalClaimsPolicyJSONResource) Read(ctx context.Context, req
 	}
 }
 
+// Update handles the Update operation for service principal custom claims policy resources.
+//
+// Operation: Replaces the custom claims policy of a service principal from raw policy JSON
+// API Calls:
+//   - PUT /servicePrincipals/{service-principal-id}/claimsPolicy
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/serviceprincipal-put-claimspolicy?view=graph-rest-beta
+// Note: The policy JSON is sent as raw bytes through the Kiota request adapter so beta-only fields such as groupFilter and all discriminators survive
 func (r *ServicePrincipalClaimsPolicyJSONResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data ServicePrincipalClaimsPolicyJSONResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
@@ -189,8 +212,14 @@ func (r *ServicePrincipalClaimsPolicyJSONResource) Update(ctx context.Context, r
 	}
 }
 
-// Beta DELETE returns 405. Releasing management must retain the SAML policy;
-// PUT {} changes token settings and is not equivalent to removing the policy.
+// Delete handles the Delete operation for service principal custom claims policy resources.
+//
+// Operation: Removes the resource from Terraform state and leaves the policy in place
+// API Calls:
+//   - none
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint
+// Note: Beta DELETE returns 405. Releasing management must retain the SAML policy; PUT {} changes token settings and is not equivalent to removing the policy
 func (r *ServicePrincipalClaimsPolicyJSONResource) Delete(ctx context.Context, _ resource.DeleteRequest, resp *resource.DeleteResponse) {
 	resp.State.RemoveResource(ctx)
 }
