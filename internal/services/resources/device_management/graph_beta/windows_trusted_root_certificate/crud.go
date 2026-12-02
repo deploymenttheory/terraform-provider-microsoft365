@@ -15,6 +15,15 @@ import (
 	kiotaerrors "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/errors/kiota"
 )
 
+// Create handles the Create operation for Windows trusted root certificate profile resources.
+//
+// Operation: Creates a Windows 8.1 trusted root certificate device configuration and assigns it
+// API Calls:
+//   - POST /deviceManagement/deviceConfigurations
+//   - POST /deviceManagement/deviceConfigurations/{id}/assign (when assignments are set)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-deviceconfig-windows81trustedrootcertificate-create?view=graph-rest-beta
+// Note: State is saved with the new ID before the assign call so an assignment failure cannot orphan the profile
 func (r *WindowsTrustedRootCertificateResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
@@ -99,6 +108,13 @@ func (r *WindowsTrustedRootCertificateResource) Create(
 	}
 }
 
+// Read handles the Read operation for Windows trusted root certificate profile resources.
+//
+// Operation: Retrieves a Windows 8.1 trusted root certificate device configuration with its assignments
+// API Calls:
+//   - GET /deviceManagement/deviceConfigurations/{id}?$expand=assignments
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-deviceconfig-windows81trustedrootcertificate-get?view=graph-rest-beta
 func (r *WindowsTrustedRootCertificateResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
@@ -148,6 +164,14 @@ func (r *WindowsTrustedRootCertificateResource) Read(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
+// Update handles the Update operation for Windows trusted root certificate profile resources.
+//
+// Operation: Updates a Windows 8.1 trusted root certificate device configuration and replaces its assignments
+// API Calls:
+//   - PATCH /deviceManagement/deviceConfigurations/{id}
+//   - POST /deviceManagement/deviceConfigurations/{id}/assign
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-deviceconfig-windows81trustedrootcertificate-update?view=graph-rest-beta
 func (r *WindowsTrustedRootCertificateResource) Update(
 	ctx context.Context,
 	req resource.UpdateRequest,
@@ -225,6 +249,13 @@ func (r *WindowsTrustedRootCertificateResource) Update(
 	}
 }
 
+// Delete handles the Delete operation for Windows trusted root certificate profile resources.
+//
+// Operation: Deletes a Windows 8.1 trusted root certificate device configuration
+// API Calls:
+//   - DELETE /deviceManagement/deviceConfigurations/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/intune-deviceconfig-windows81trustedrootcertificate-delete?view=graph-rest-beta
 func (r *WindowsTrustedRootCertificateResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,
