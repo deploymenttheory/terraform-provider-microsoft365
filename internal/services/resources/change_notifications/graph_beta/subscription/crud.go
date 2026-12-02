@@ -15,6 +15,13 @@ import (
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
 )
 
+// Create handles the Create operation for Microsoft Graph change notification subscription resources.
+//
+// Operation: Creates a new subscription and reads it back into state
+// API Calls:
+//   - POST /subscriptions
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/subscription-post-subscriptions?view=graph-rest-beta
 func (r *SubscriptionResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var object SubscriptionResourceModel
 
@@ -75,6 +82,13 @@ func (r *SubscriptionResource) Create(ctx context.Context, req resource.CreateRe
 	tflog.Debug(ctx, fmt.Sprintf("Finished Create Method: %s", ResourceName))
 }
 
+// Read handles the Read operation for Microsoft Graph change notification subscription resources.
+//
+// Operation: Retrieves the subscription by ID and maps it to state
+// API Calls:
+//   - GET /subscriptions/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/subscription-get?view=graph-rest-beta
 func (r *SubscriptionResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object SubscriptionResourceModel
 	var identity sharedmodels.ResourceIdentity
@@ -130,6 +144,14 @@ func (r *SubscriptionResource) Read(ctx context.Context, req resource.ReadReques
 	tflog.Debug(ctx, fmt.Sprintf("Finished Read Method: %s", ResourceName))
 }
 
+// Update handles the Update operation for Microsoft Graph change notification subscription resources.
+//
+// Operation: Updates the subscription and reads it back into state
+// API Calls:
+//   - PATCH /subscriptions/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/subscription-update?view=graph-rest-beta
+// Note: The PATCH body carries only expirationDateTime and notificationUrl, the only properties Graph lets you update. Moving expiration_date_time later renews the subscription.
 func (r *SubscriptionResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan SubscriptionResourceModel
 	var state SubscriptionResourceModel
@@ -194,6 +216,13 @@ func (r *SubscriptionResource) Update(ctx context.Context, req resource.UpdateRe
 	)
 }
 
+// Delete handles the Delete operation for Microsoft Graph change notification subscription resources.
+//
+// Operation: Deletes the subscription and removes it from state
+// API Calls:
+//   - DELETE /subscriptions/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/subscription-delete?view=graph-rest-beta
 func (r *SubscriptionResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,
