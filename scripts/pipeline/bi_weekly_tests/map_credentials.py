@@ -10,7 +10,7 @@ Usage:
 Services:
     agents, applications, backup_storage, change_notifications, device_and_app_management,
     device_management, groups, identity_and_access, m365_admin, multitenant_management,
-    users, utility, windows_365, windows_updates
+    tenants, users, utility, windows_365, windows_updates
 """
 
 import os
@@ -39,6 +39,9 @@ CREDENTIAL_MAP = {
         "M365_CLIENT_ID_MULTITENANT_MGMT",
         "M365_CLIENT_SECRET_MULTITENANT_MGMT",
     ),
+    # Tenant lookups need CrossTenantInformation.ReadBasic.All, which the identity and access
+    # principal already holds to validate partner tenant IDs.
+    "tenants": ("M365_CLIENT_ID_IDENTITY_ACCESS", "M365_CLIENT_SECRET_IDENTITY_ACCESS"),
     "users": ("M365_CLIENT_ID_USERS", "M365_CLIENT_SECRET_USERS"),
     "utility": ("M365_CLIENT_ID_UTILITY", "M365_CLIENT_SECRET_UTILITY"),
     "windows_365": ("M365_CLIENT_ID_WINDOWS_365", "M365_CLIENT_SECRET_WINDOWS_365"),
@@ -78,8 +81,8 @@ def export_to_github_env(key: str, value: str) -> None:
     """
     github_env = os.environ.get("GITHUB_ENV")
     if github_env:
-        with open(github_env, "a", encoding="utf-8") as f:
-            f.write(f"{key}={value}\n")
+        with open(github_env, "a", encoding="utf-8") as handle:
+            handle.write(f"{key}={value}\n")
 
 
 def map_credentials(service: str) -> None:
