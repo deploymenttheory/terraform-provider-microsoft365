@@ -11,7 +11,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
-// Create implements resource.Resource Create for TeamsMeetingPolicy
+// Create handles the Create operation for Microsoft Teams meeting policy resources.
+//
+// Operation: Applies the configured settings to a Teams meeting policy instance
+// API Calls:
+//   - `Set-CsTeamsMeetingPolicy -Identity <id>` (MicrosoftTeams PowerShell module, run via pwsh)
+//
+// Reference: https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-csteamsmeetingpolicy?view=teams-ps
+// Note: Create runs Set-CsTeamsMeetingPolicy, not New-CsTeamsMeetingPolicy, so the policy instance must already exist (for example Global).
 func (r *TeamsMeetingPolicyResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data TeamsMeetingPolicyResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
@@ -30,6 +37,13 @@ func (r *TeamsMeetingPolicyResource) Create(ctx context.Context, req resource.Cr
 	resp.State.Set(ctx, &data)
 }
 
+// Read handles the Read operation for Microsoft Teams meeting policy resources.
+//
+// Operation: Retrieves a Teams meeting policy instance and maps it to state
+// API Calls:
+//   - `Get-CsTeamsMeetingPolicy -Identity <id> | ConvertTo-Json` (MicrosoftTeams PowerShell module, run via pwsh)
+//
+// Reference: https://learn.microsoft.com/en-us/powershell/module/microsoftteams/get-csteamsmeetingpolicy?view=teams-ps
 func (r *TeamsMeetingPolicyResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var data TeamsMeetingPolicyResourceModel
 	var identity sharedmodels.ResourceIdentity
@@ -65,6 +79,13 @@ func (r *TeamsMeetingPolicyResource) Read(ctx context.Context, req resource.Read
 	}
 }
 
+// Update handles the Update operation for Microsoft Teams meeting policy resources.
+//
+// Operation: Updates the settings of an existing Teams meeting policy instance
+// API Calls:
+//   - `Set-CsTeamsMeetingPolicy -Identity <id>` (MicrosoftTeams PowerShell module, run via pwsh)
+//
+// Reference: https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-csteamsmeetingpolicy?view=teams-ps
 func (r *TeamsMeetingPolicyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data TeamsMeetingPolicyResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
@@ -83,6 +104,14 @@ func (r *TeamsMeetingPolicyResource) Update(ctx context.Context, req resource.Up
 	resp.State.Set(ctx, &data)
 }
 
+// Delete handles the Delete operation for Microsoft Teams meeting policy resources.
+//
+// Operation: Removes a Teams meeting policy instance
+// API Calls:
+//   - `Remove-CsTeamsMeetingPolicy -Identity <id> -Confirm:$false` (MicrosoftTeams PowerShell module, run via pwsh)
+//
+// Reference: https://learn.microsoft.com/en-us/powershell/module/microsoftteams/remove-csteamsmeetingpolicy?view=teams-ps
+// Note: The Global policy cannot be removed; removing it resets its properties to their default values.
 func (r *TeamsMeetingPolicyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data TeamsMeetingPolicyResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)

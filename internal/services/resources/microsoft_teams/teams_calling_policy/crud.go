@@ -11,7 +11,13 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
-// Create implements resource.Resource Create for TeamsCallingPolicy
+// Create handles the Create operation for Microsoft Teams calling policy resources.
+//
+// Operation: Creates a new Teams calling policy instance with the configured settings
+// API Calls:
+//   - `New-CsTeamsCallingPolicy -Identity <id>` (MicrosoftTeams PowerShell module, run via pwsh)
+//
+// Reference: https://learn.microsoft.com/en-us/powershell/module/microsoftteams/new-csteamscallingpolicy?view=teams-ps
 func (r *TeamsCallingPolicyResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var data TeamsCallingPolicyResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
@@ -30,6 +36,13 @@ func (r *TeamsCallingPolicyResource) Create(ctx context.Context, req resource.Cr
 	resp.State.Set(ctx, &data)
 }
 
+// Read handles the Read operation for Microsoft Teams calling policy resources.
+//
+// Operation: Retrieves a Teams calling policy instance and maps it to state
+// API Calls:
+//   - `Get-CsTeamsCallingPolicy -Identity <id> | ConvertTo-Json` (MicrosoftTeams PowerShell module, run via pwsh)
+//
+// Reference: https://learn.microsoft.com/en-us/powershell/module/microsoftteams/get-csteamscallingpolicy?view=teams-ps
 func (r *TeamsCallingPolicyResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var data TeamsCallingPolicyResourceModel
 	var identity sharedmodels.ResourceIdentity
@@ -65,6 +78,13 @@ func (r *TeamsCallingPolicyResource) Read(ctx context.Context, req resource.Read
 	}
 }
 
+// Update handles the Update operation for Microsoft Teams calling policy resources.
+//
+// Operation: Updates the settings of an existing Teams calling policy instance
+// API Calls:
+//   - `Set-CsTeamsCallingPolicy -Identity <id>` (MicrosoftTeams PowerShell module, run via pwsh)
+//
+// Reference: https://learn.microsoft.com/en-us/powershell/module/microsoftteams/set-csteamscallingpolicy?view=teams-ps
 func (r *TeamsCallingPolicyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var data TeamsCallingPolicyResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
@@ -83,6 +103,14 @@ func (r *TeamsCallingPolicyResource) Update(ctx context.Context, req resource.Up
 	resp.State.Set(ctx, &data)
 }
 
+// Delete handles the Delete operation for Microsoft Teams calling policy resources.
+//
+// Operation: Removes a Teams calling policy instance
+// API Calls:
+//   - `Remove-CsTeamsCallingPolicy -Identity <id> -Confirm:$false` (MicrosoftTeams PowerShell module, run via pwsh)
+//
+// Reference: https://learn.microsoft.com/en-us/powershell/module/microsoftteams/remove-csteamscallingpolicy?view=teams-ps
+// Note: Removing the Global instance resets it to its default values rather than deleting it.
 func (r *TeamsCallingPolicyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var data TeamsCallingPolicyResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
