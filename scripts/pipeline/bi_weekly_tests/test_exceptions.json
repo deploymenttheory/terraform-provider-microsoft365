@@ -51,9 +51,9 @@
     },
     {
       "id": "private-access-multiple-profiles",
-      "category": "tenant_feature",
-      "reason": "Custom Global Secure Access forwarding profiles need the Private Access Multiple Profiles feature, which Microsoft has not made available to the test tenant.",
-      "evidence": "POST /beta/networkAccess/forwardingProfiles returns 400 'The Private Access Multiple Profiles feature is not available for tenant' (nightly run 46214259056).",
+      "category": "global_secure_access",
+      "reason": "Custom Private Access traffic forwarding profiles are a Global Secure Access preview that the test tenant has not deployed. They need a tenant onboarded to Global Secure Access with the custom profile model available, and Private Access needs a connector group with an active Microsoft Entra private network connector to carry traffic. Microsoft documents no Graph API to enable the preview (https://learn.microsoft.com/entra/global-secure-access/how-to-create-traffic-forwarding-profile, https://learn.microsoft.com/entra/global-secure-access/how-to-configure-quick-access).",
+      "evidence": "POST /beta/networkAccess/forwardingProfiles returns 400 'The Private Access Multiple Profiles feature is not available for tenant' (nightly run 46214259056, reproduced live 2026-12-02). GET /beta/networkAccess/featureSettings reports TrafficForwardingProfileV2=false, and the tenant has no private network connector.",
       "issues": [4879],
       "review_by": "2027-03-01",
       "tests": [
@@ -65,8 +65,8 @@
     },
     {
       "id": "multi-admin-approval-app-only",
-      "category": "api_restriction",
-      "reason": "Intune rejects app-only authentication for writes to Multi Admin Approval policies, and the scheduled run authenticates as an application.",
+      "category": "delegated_auth_required",
+      "reason": "Intune accepts writes to Multi Admin Approval policies only from a signed-in user. The scheduled run authenticates as an application with client credentials, so user-based authentication is out of scope for CI.",
       "evidence": "POST /beta/deviceManagement/operationApprovalPolicies returns 400 'Application only authentication is not allowed for non-read operations on MAA access policies' (nightly run 46214259056).",
       "issues": [4385],
       "review_by": "2027-03-01",
