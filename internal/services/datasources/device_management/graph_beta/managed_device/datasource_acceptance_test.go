@@ -1,17 +1,22 @@
 package graphBetaManagedDevice_test
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/acceptance"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/acceptance/check"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/helpers"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/mocks"
+	testconfig "github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	graphdevicemanagement "github.com/microsoftgraph/msgraph-beta-sdk-go/devicemanagement"
+	"github.com/stretchr/testify/require"
 )
 
 func loadAcceptanceTestTerraform(filename string) string {
@@ -154,9 +159,28 @@ func TestAccDatasourceManagedDevice_06_ODataOrFilter(t *testing.T) {
 	})
 }
 
+// TestAccDatasourceManagedDevice_07_ByDeviceId reads a managed device that exists in the tenant when the test runs.
+// A hard-coded ID returned 404 once that device left Intune, so the ID is looked up first and the test is skipped when
+// the tenant has no managed devices.
 func TestAccDatasourceManagedDevice_07_ByDeviceId(t *testing.T) {
+	var deviceID string
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
+		PreCheck: func() {
+			mocks.TestAccPreCheck(t)
+			client, err := acceptance.TestGraphClient()
+			require.NoError(t, err)
+			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+			defer cancel()
+			top := int32(1)
+			devices, err := client.DeviceManagement().ManagedDevices().Get(ctx, &graphdevicemanagement.ManagedDevicesRequestBuilderGetRequestConfiguration{
+				QueryParameters: &graphdevicemanagement.ManagedDevicesRequestBuilderGetQueryParameters{Top: &top, Select: []string{"id"}},
+			})
+			require.NoError(t, err)
+			if len(devices.GetValue()) == 0 || devices.GetValue()[0].GetId() == nil {
+				t.Skip("Skipping: the tenant has no Intune managed devices to look up by ID")
+			}
+			deviceID = *devices.GetValue()[0].GetId()
+		},
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
 		ExternalProviders: map[string]resource.ExternalProvider{
 			"random": {
@@ -166,11 +190,14 @@ func TestAccDatasourceManagedDevice_07_ByDeviceId(t *testing.T) {
 		},
 		Steps: []resource.TestStep{
 			{
-				Config: loadAcceptanceTestTerraform("07_by_device_id.tf"),
+				Config:          loadAcceptanceTestTerraform("07_by_device_id.tf"),
+				ConfigVariables: testconfig.Variables{"device_id": testconfig.StringVariable(deviceID)},
 				Check: resource.ComposeTestCheckFunc(
 					check.That(dataSourceType+".test").Key("device_id").Exists(),
 					check.That(dataSourceType+".test").Key("items.#").HasValue("1"),
-					check.That(dataSourceType+".test").Key("items.0.id").Exists(),
+					func(state *terraform.State) error {
+						return check.That(dataSourceType+".test").Key("items.0.id").HasValue(deviceID)(state)
+					},
 					check.That(dataSourceType+".test").Key("items.0.device_name").Exists(),
 				),
 			},
