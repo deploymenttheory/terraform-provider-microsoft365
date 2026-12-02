@@ -30,8 +30,10 @@ SCHEMA_VERSION = 1
 CATEGORIES = {
     "licensing": "The test tenant lacks the licence the API requires.",
     "missing_infrastructure": "The test needs infrastructure the test tenant does not have.",
-    "tenant_feature": "The API requires a tenant feature that Microsoft has not enabled.",
-    "api_restriction": "The API rejects the operation for the credentials CI uses.",
+    "global_secure_access": "The test needs Global Secure Access infrastructure or a preview the"
+    " test tenant has not deployed.",
+    "delegated_auth_required": "The API accepts the operation only from a signed-in user, and CI"
+    " authenticates as an application.",
 }
 PACKAGE_PATTERN = re.compile(r"^\./internal/[A-Za-z0-9_./-]+$")
 TEST_PATTERN = re.compile(r"^(?:Test|Fuzz|Example)\w*$")

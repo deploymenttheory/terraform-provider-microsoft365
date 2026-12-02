@@ -35,8 +35,8 @@ fix. `test_exceptions.json` lists them, each under one of four categories:
 |---|---|
 | `licensing` | The tenant lacks the licence the API requires. |
 | `missing_infrastructure` | The test needs infrastructure the tenant does not have, such as an on-premises connector. |
-| `tenant_feature` | The API requires a tenant feature Microsoft has not enabled. |
-| `api_restriction` | The API rejects the operation for the credentials CI uses, such as app-only authentication. |
+| `global_secure_access` | The test needs Global Secure Access infrastructure or a preview the tenant has not deployed, such as custom Private Access profiles and their private network connector. |
+| `delegated_auth_required` | The API accepts the operation only from a signed-in user. CI authenticates as an application, so this is out of scope for CI. |
 
 Each entry has an `id`, its `category`, a `reason`, the `evidence` (the Graph error or probe
 result that proves the blocker), the `issues` it explains, a `review_by` date and the exact
