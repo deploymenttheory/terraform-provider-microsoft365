@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "exceptions": [
+    {
+      "id": "agent-conditional-access-licence",
+      "category": "licensing",
+      "reason": "Conditional Access policies that target agent identities require a Microsoft Agent 365 or Microsoft 365 E7 licence, which the test tenant does not have.",
+      "evidence": "POST /beta/identity/conditionalAccess/policies returns 400 with innerError '1267: Cannot create or update Conditional Access policies that target agents. This capability requires a Microsoft Agent 365 or Microsoft 365 E7 license.' (probe 2026-12-02).",
+      "issues": [4400, 4401],
+      "review_by": "2027-03-01",
+      "tests": [
+        {
+          "package": "./internal/services/resources/identity_and_access/graph_beta/conditional_access_policy",
+          "names": [
+            "TestAccResourceConditionalAccessPolicy_50_CAAU001",
+            "TestAccResourceConditionalAccessPolicy_51_CAAU002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "application-proxy-connector",
+      "category": "missing_infrastructure",
+      "reason": "Application Proxy and Private Access connector groups and IP segments need a registered on-premises Private Network connector. The tenant is licensed (Entra ID P1/P2, Entra Private Access) but has no connector, so Application Proxy is not enabled.",
+      "evidence": "GET /beta/onPremisesPublishingProfiles/applicationProxy returns isEnabled false with no connectors or connector groups; POST connectorGroups returns 500 UnknownError and segment writes return 'OnPremisesPublishing is not enabled for your tenant' (probe 2026-12-01).",
+      "issues": [4291, 4292, 4294, 4295, 4296, 4297, 4298, 4305],
+      "review_by": "2027-03-01",
+      "tests": [
+        {
+          "package": "./internal/services/resources/applications/graph_beta/on_premises_connector_group",
+          "names": [
+            "TestAccResourceConnectorGroup_01_Minimal",
+            "TestAccResourceConnectorGroup_02_WithRegion"
+          ]
+        },
+        {
+          "package": "./internal/services/resources/applications/graph_beta/on_premises_connector_group_assignment",
+          "names": ["TestAccResourceConnectorGroupAssignment_01_Minimal"]
+        },
+        {
+          "package": "./internal/services/resources/applications/graph_beta/on_premises_ip_application_segment",
+          "names": [
+            "TestAccResourceIpApplicationSegment_01_Minimal",
+            "TestAccResourceIpApplicationSegment_02_Maximal",
+            "TestAccResourceIpApplicationSegment_03_IpRange",
+            "TestAccResourceIpApplicationSegment_03a_IpRangeStartEnd",
+            "TestAccResourceIpApplicationSegment_04_FQDN"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "private-access-multiple-profiles",
+      "category": "tenant_feature",
+      "reason": "Custom Global Secure Access forwarding profiles need the Private Access Multiple Profiles feature, which Microsoft has not made available to the test tenant.",
+      "evidence": "POST /beta/networkAccess/forwardingProfiles returns 400 'The Private Access Multiple Profiles feature is not available for tenant' (nightly run 46214259056).",
+      "issues": [4879],
+      "review_by": "2027-03-01",
+      "tests": [
+        {
+          "package": "./internal/services/resources/identity_and_access/graph_beta/network_forwarding_profile",
+          "names": ["TestAccResourceNetworkForwardingProfile_01_Lifecycle"]
+        }
+      ]
+    },
+    {
+      "id": "traffic-forwarding-profile-v2",
+      "category": "tenant_feature",
+      "reason": "Device forwarding profiles need the TrafficForwardingProfileV2 feature setting, which is not enabled for the test tenant.",
+      "evidence": "Device forwarding profile create returns 400 'TrafficForwardingProfileV2 must be enabled through feature settings to use device forwarding profiles' (nightly run 46214259056).",
+      "issues": [4882],
+      "review_by": "2027-03-01",
+      "tests": [
+        {
+          "package": "./internal/services/resources/identity_and_access/graph_beta/network_device_forwarding_profile",
+          "names": ["TestAccResourceNetworkDeviceForwardingProfile_01_Lifecycle"]
+        }
+      ]
+    },
+    {
+      "id": "multi-admin-approval-app-only",
+      "category": "api_restriction",
+      "reason": "Intune rejects app-only authentication for writes to Multi Admin Approval policies, and the scheduled run authenticates as an application.",
+      "evidence": "POST /beta/deviceManagement/operationApprovalPolicies returns 400 'Application only authentication is not allowed for non-read operations on MAA access policies' (nightly run 46214259056).",
+      "issues": [4385],
+      "review_by": "2027-03-01",
+      "tests": [
+        {
+          "package": "./internal/services/resources/device_management/graph_beta/operation_approval_policy",
+          "names": ["TestAccResourceOperationApprovalPolicy_01_Lifecycle"]
+        }
+      ]
+    }
+  ]
+}

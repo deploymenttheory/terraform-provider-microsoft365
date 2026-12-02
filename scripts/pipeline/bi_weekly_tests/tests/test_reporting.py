@@ -14,6 +14,8 @@ from unittest.mock import patch
 from scripts.pipeline.test_support import TemporaryDirectoryTestCase
 
 SCRIPTS = Path(__file__).resolve().parents[1]
+# The scripts import their sibling modules, as they do when the workflow runs them.
+sys.path.insert(0, str(SCRIPTS))
 
 
 def load(name):
@@ -28,6 +30,7 @@ runner = load("run_tests")
 merger = load("merge_test_results")
 detector = load("detect_job_failures")
 issues = load("manage_test_issues")
+exceptions_module = load("test_exceptions")
 job_issues = load("manage_job_failure_issues")
 
 
@@ -490,7 +493,10 @@ class MergeTests(TemporaryTests):
 class IssueTests(TemporaryTests):
     """Exercise issue behavior."""
 
-    def process(self, failures, successes, open_issues, complete=True, verified_passes=None):
+    # pylint: disable-next=too-many-arguments
+    def process(
+        self, failures, successes, open_issues, complete=True, verified_passes=None, exceptions=None
+    ):
         """Process."""
         self.write("failures.json", failures)
         self.write("successes.json", successes)
@@ -517,7 +523,7 @@ class IssueTests(TemporaryTests):
             patch.object(issues.time, "sleep"),
         ):
             issues.process_test_failures(
-                "o", "r", "1", "failures.json", "successes.json", "status.json"
+                "o", "r", "1", "failures.json", "successes.json", "status.json", exceptions
             )
         return [call.args[0] for call in gh.call_args_list]
 
@@ -925,3 +931,59 @@ class DetectionTests(TemporaryTests):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExcusedIssueTests(TemporaryTests):
+    """Exercise incident handling for tests a registered exception excuses."""
+
+    EXCUSED = exceptions_module.parse_registry(
+        {
+            "schema_version": 1,
+            "exceptions": [
+                {
+                    "id": "tenant-lacks-licence",
+                    "category": "licensing",
+                    "reason": "The tenant lacks the licence.",
+                    "evidence": "Graph returned 400 requiring the licence.",
+                    "issues": [7],
+                    "review_by": "2027-03-01",
+                    "tests": [{"package": "./internal/one", "names": ["TestSame"]}],
+                }
+            ],
+        }
+    )
+
+    def process(self, failures, open_issues, exceptions):
+        """Run the processor with no passes and return the GitHub CLI calls."""
+        return IssueTests.process(self, failures, [], open_issues, True, None, exceptions)
+
+    def test_open_incident_of_excused_test_closes_as_not_planned(self):
+        """The incident is labelled and closed with the exception's documented reason."""
+        calls = self.process([], [issue(7), issue(8, name="TestOther")], self.EXCUSED)
+        closes = [call for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual([call[2] for call in closes], ["7"])
+        self.assertEqual(closes[0][closes[0].index("--reason") + 1], "not planned")
+        comment = closes[0][closes[0].index("--comment") + 1]
+        for text in (
+            "`tenant-lacks-licence` (licensing)",
+            "The tenant lacks the licence.",
+            "**Review by:** 2027-03-01",
+        ):
+            self.assertIn(text, comment)
+        self.assertIn(
+            ["issue", "edit", "7", "--repo", "o/r", "--add-label", "test-exception"], calls
+        )
+
+    def test_failure_of_excused_test_is_not_reported(self):
+        """An excused test that still failed opens no incident; other failures are reported."""
+        context = {"context": "Error: example"}
+        calls = self.process(
+            [result(**context), result(name="TestOther", **context)], [], self.EXCUSED
+        )
+        created = [call for call in calls if call[:2] == ["issue", "create"]]
+        self.assertEqual(len(created), 1)
+        self.assertIn("TestOther", " ".join(created[0]))
+
+    def test_without_exceptions_incidents_are_untouched(self):
+        """A lapsed or removed exception leaves incidents to the normal lifecycle."""
+        self.assertEqual(self.process([], [issue(7)], []), [])

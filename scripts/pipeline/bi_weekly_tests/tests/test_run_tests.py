@@ -14,6 +14,8 @@ from unittest.mock import patch
 from scripts.pipeline.test_support import TemporaryDirectoryTestCase
 
 SCRIPT = Path(__file__).resolve().parents[1] / "run_tests.py"
+# The scripts import their sibling modules, as they do when the workflow runs them.
+sys.path.insert(0, str(SCRIPT.parent))
 SPEC = importlib.util.spec_from_file_location("bi_weekly_runner", SCRIPT)
 runner = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(runner)

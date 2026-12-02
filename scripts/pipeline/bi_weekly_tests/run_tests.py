@@ -55,6 +55,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List
 
+import test_exceptions
+
 
 def run_command(cmd: List[str], output_file: str, append: bool = False) -> int:
     """Run a command and capture output to file and stdout.
@@ -396,6 +398,7 @@ class TestRunOptions:  # pylint: disable=too-many-instance-attributes
     force_gc: bool = True
     shard_resources: str = ""
     test_filters: Dict[str, str] | None = None
+    exceptions: list | None = None
 
 
 @dataclass
@@ -446,6 +449,9 @@ class PackageTestRun:
             command.append("-race")
         if package in (self.options.test_filters or {}):
             command.extend(["-run", self.options.test_filters[package]])
+        skip = test_exceptions.skip_expression(self.options.exceptions or [], package)
+        if skip:
+            command.extend(["-skip", skip])
         command.extend(
             [
                 "-timeout=90m",
@@ -478,6 +484,11 @@ class PackageTestRun:
         print_separator("-", 70)
         print(f"📦 Package {index}/{total}: {self._label(package)}")
         print(f"   Tests: {count}")
+        for (owner, name), exception in sorted(
+            test_exceptions.excused(self.options.exceptions or []).items()
+        ):
+            if owner == package:
+                print(f"⏭️  [EXCEPTION] {name}: {exception.category} ({exception.identifier})")
         print(f"⏱️  [TIMING] Started at: {datetime.now().strftime('%H:%M:%S')}")
         print_separator("-", 70)
         command = self._command(package)
@@ -770,6 +781,7 @@ Examples:
             use_race=args.use_race,
             skip_enumeration=args.skip_enumeration,
             force_gc=args.force_gc,
+            exceptions=test_exceptions.active_exceptions(),
         )
     elif args.type in ["resources", "datasources", "actions", "list-resources", "ephemerals"]:
         if not args.service:
@@ -788,6 +800,7 @@ Examples:
             force_gc=args.force_gc,
             shard_resources=args.shard_resources,
             test_filters=args.test_filters,
+            exceptions=test_exceptions.active_exceptions(),
         )
     else:
         print(f"Error: unknown test type: {args.type}", file=sys.stderr)

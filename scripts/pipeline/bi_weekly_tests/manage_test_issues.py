@@ -30,6 +30,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
+import test_exceptions
+
+EXCEPTION_LABEL = "test-exception"
+EXCEPTION_REGISTRY = "scripts/pipeline/bi_weekly_tests/test_exceptions.json"
+
 
 def run_gh_command(args: list[str], max_retries: int = 3) -> str:
     """Run a GitHub CLI command and return output with retry logic.
@@ -439,6 +444,43 @@ def create_new_issue(
     return issue_url
 
 
+def close_excused_issue(owner: str, repo: str, issue_number: str, exception, run) -> None:
+    """Close an incident as not planned because a registered exception excuses its test."""
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    run_gh_command(
+        ["issue", "edit", issue_number, "--repo", f"{owner}/{repo}", "--add-label", EXCEPTION_LABEL]
+    )
+    run_gh_command(
+        [
+            "issue",
+            "close",
+            issue_number,
+            "--repo",
+            f"{owner}/{repo}",
+            "--comment",
+            f"""## ⏭️ Excused from the scheduled run
+
+**Timestamp:** {timestamp}
+**Workflow:** [{run.run_id}]({run.url})
+**Exception:** `{exception.identifier}` ({exception.category})
+**Review by:** {exception.review_by.isoformat()}
+
+**Reason:** {exception.reason}
+
+**Evidence:** {exception.evidence}
+
+The scheduled acceptance run skips this test while the exception in \
+`{EXCEPTION_REGISTRY}` is in force. After the review date the test runs again, and a \
+failure opens a new incident.
+
+---
+*Automated update from nightly tests*""",
+            "--reason",
+            "not planned",
+        ]
+    )
+
+
 @dataclass(frozen=True)
 class WorkflowRun:
     """Share one workflow attempt's repository and reporting metadata."""
@@ -588,6 +630,25 @@ def _close_recoveries(
             time.sleep(1)
 
 
+def _close_excused(run: WorkflowRun, excused: dict, open_issues: list) -> None:
+    """Close open incidents whose test a registered exception excuses from the scheduled run."""
+    matches = [issue for issue in open_issues if issue_identity(issue) in excused]
+    if not matches:
+        return
+    ensure_label_exists(
+        run.owner,
+        run.repo,
+        EXCEPTION_LABEL,
+        "c5def5",
+        "Excused from the scheduled acceptance run by a documented exception",
+    )
+    for issue in matches:
+        exception = excused[issue_identity(issue)]
+        print(f"Closing #{issue['number']} as excused by {exception.identifier}")
+        close_excused_issue(run.owner, run.repo, str(issue["number"]), exception, run)
+        time.sleep(1)
+
+
 def process_test_failures(
     owner: str,
     repo: str,
@@ -595,21 +656,31 @@ def process_test_failures(
     failures_json_path: str,
     successes_json_path: Optional[str] = None,
     status_json_path: Optional[str] = None,
+    exceptions: Optional[list] = None,
 ) -> None:
-    """Report observed failures and resolve independently verified, sufficiently recent passes."""
+    """Report observed failures and resolve independently verified, sufficiently recent passes.
+
+    Tests excused by an active exception are never reported, and their open incidents are
+    closed as not planned with the exception's documented reason.
+    """
     failures, successes = _read_outcomes(failures_json_path, successes_json_path)
     status = _read_status(status_json_path)
+    excused = test_exceptions.excused(exceptions or [])
+    reported = [failure for failure in failures if test_identity(failure) not in excused]
+    if len(reported) != len(failures):
+        print(f"Ignoring {len(failures) - len(reported)} failures of excused tests")
     print(
-        f"Test results: {len(failures)} failures, {len(successes)} explicit passes;"
+        f"Test results: {len(reported)} failures, {len(successes)} explicit passes;"
         f" report_complete={status.get('complete') is True}"
     )
-    if not failures and not successes:
+    if not reported and not successes and not excused:
         print("No test outcomes to process; existing incidents retained")
         return
     run = WorkflowRun(owner, repo, str(run_id))
     open_issues = get_all_open_test_issues(owner, repo)
-    _report_failures(run, failures, open_issues)
-    _close_recoveries(run, failures, successes, status, open_issues)
+    _report_failures(run, reported, open_issues)
+    _close_recoveries(run, reported, successes, status, open_issues)
+    _close_excused(run, excused, open_issues)
 
 
 def main():
@@ -629,7 +700,15 @@ def main():
     successes_json = sys.argv[5] if len(sys.argv) > 5 else None
 
     status_json = sys.argv[6] if len(sys.argv) > 6 else None
-    process_test_failures(owner, repo, run_id, failures_json, successes_json, status_json)
+    process_test_failures(
+        owner,
+        repo,
+        run_id,
+        failures_json,
+        successes_json,
+        status_json,
+        test_exceptions.active_exceptions(),
+    )
 
 
 if __name__ == "__main__":
