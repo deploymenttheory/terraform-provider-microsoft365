@@ -15,11 +15,16 @@ import (
 	"github.com/jarcoal/httpmock"
 )
 
-// A successful replica read can be followed by the pre-write policy. Both write
-// operations must wait for a stable sequence before Terraform refreshes the plan.
+// A successful replica read can be followed by the pre-write policy, even after three fresh reads (2026-11-29 nightly,
+// TestAccResourceCrossTenantAccessDefaultSettings_03). Both write operations must wait for five matching reads in a
+// row after the last stale one before Terraform refreshes the plan.
 func TestUnitResourceCrossTenantAccessDefaultSettings_19_StableWriteReadback(t *testing.T) {
-	for _, operation := range []string{"create", "update"} {
-		t.Run(operation, func(t *testing.T) {
+	for _, tc := range []struct {
+		operation string
+		staleRead int
+	}{{"create", 2}, {"update", 2}, {"create", 4}, {"update", 4}} {
+		operation, staleRead := tc.operation, tc.staleRead
+		t.Run(fmt.Sprintf("%s_stale_read_%d", operation, staleRead), func(t *testing.T) {
 			mocks.SetupUnitTestEnvironment(t)
 			_, mock := setupMockEnvironment()
 			defer httpmock.DeactivateAndReset()
@@ -65,7 +70,7 @@ func TestUnitResourceCrossTenantAccessDefaultSettings_19_StableWriteReadback(t *
 				defer mu.Unlock()
 				if writes == targetWrite {
 					reads++
-					if reads == 2 {
+					if reads == staleRead {
 						return httpmock.NewJsonResponse(200, previous)
 					}
 				}
@@ -77,8 +82,8 @@ func TestUnitResourceCrossTenantAccessDefaultSettings_19_StableWriteReadback(t *
 			checkStable := func(_ *terraform.State) error {
 				mu.Lock()
 				defer mu.Unlock()
-				if reads < 5 {
-					return fmt.Errorf("%s accepted an isolated matching replica after %d reads; want fresh, stale, then three fresh reads", operation, reads)
+				if reads < staleRead+5 {
+					return fmt.Errorf("%s settled after %d reads; want five matching reads after stale read %d", operation, reads, staleRead)
 				}
 				return nil
 			}
