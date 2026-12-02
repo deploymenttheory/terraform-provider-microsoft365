@@ -17,6 +17,11 @@ import (
 	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models"
 )
 
+// readbackConsecutiveReads is how many matching reads in a row a write's read-back needs. Three were not enough: in the
+// 2026-11-29 nightly run an update read back the new description on three consecutive GETs and the refresh that followed
+// returned the pre-update value (acceptance TestAccResourceApplication_EmptyCollectionsGeneratedImport, step 3).
+const readbackConsecutiveReads = 5
+
 // readbackAttributes are the attributes readbackMatch compares.
 var readbackAttributes = []string{
 	"display_name", "description", "sign_in_audience", "notes", "is_device_only_auth_supported", "is_fallback_public_client",
@@ -94,7 +99,7 @@ func (r *ApplicationResource) Create(ctx context.Context, req resource.CreateReq
 	opts := crud.DefaultReadWithRetryOptions()
 	opts.Operation = constants.TfOperationCreate
 	opts.ResourceTypeName = ResourceName
-	opts.ConsistencyPredicate = crud.RequireStableReads(crud.AttributesMatchPredicate(resp.State, readbackMatch))
+	opts.ConsistencyPredicate = crud.RequireConsecutiveReads(readbackConsecutiveReads, crud.AttributesMatchPredicate(resp.State, readbackMatch))
 
 	err = crud.ReadWithRetry(ctx, r.Read, readReq, stateContainer, opts)
 	if err != nil {
@@ -368,7 +373,7 @@ func (r *ApplicationResource) Update(ctx context.Context, req resource.UpdateReq
 	opts := crud.DefaultReadWithRetryOptions()
 	opts.Operation = constants.TfOperationUpdate
 	opts.ResourceTypeName = ResourceName
-	opts.ConsistencyPredicate = crud.RequireStableReads(crud.AttributesMatchPredicate(resp.State, readbackMatch))
+	opts.ConsistencyPredicate = crud.RequireConsecutiveReads(readbackConsecutiveReads, crud.AttributesMatchPredicate(resp.State, readbackMatch))
 
 	err = crud.ReadWithRetry(ctx, r.Read, readReq, stateContainer, opts)
 	if err != nil {
