@@ -14,6 +14,15 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
+// Create handles the Create operation for application proxy connector group assignment resources.
+//
+// Operation: Assigns an application proxy connector group to an application
+// API Calls:
+//   - PUT /applications/{application-id}/connectorGroup/$ref
+//   - GET /applications/{application-id}/connectorGroup (read-back via Read until the requested connector group is reported)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/connectorgroup-post-applications?view=graph-rest-beta
+// Note: Graph rejects the assignment unless onPremisesPublishing is already enabled on the application
 func (r *OnPremisesConnectorGroupAssignmentResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var object OnPremisesConnectorGroupAssignmentResourceModel
 
@@ -87,6 +96,14 @@ func (r *OnPremisesConnectorGroupAssignmentResource) Create(ctx context.Context,
 	tflog.Debug(ctx, fmt.Sprintf("Finished Create Method: %s", ResourceName))
 }
 
+// Read handles the Read operation for application proxy connector group assignment resources.
+//
+// Operation: Retrieves the connector group currently assigned to the application
+// API Calls:
+//   - GET /applications/{application-id}/connectorGroup
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint
+// Note: A connector group ID other than connector_group_id is treated as the assignment being absent, because Graph returns the tenant default group after removal
 func (r *OnPremisesConnectorGroupAssignmentResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object OnPremisesConnectorGroupAssignmentResourceModel
 	var identity sharedmodels.ResourceIdentity
@@ -162,6 +179,13 @@ func (r *OnPremisesConnectorGroupAssignmentResource) Read(ctx context.Context, r
 	tflog.Debug(ctx, fmt.Sprintf("Finished Read Method: %s", ResourceName))
 }
 
+// Update handles the Update operation for application proxy connector group assignment resources.
+//
+// Operation: Persists the planned state without calling Graph
+// API Calls:
+//   - none (application_id and connector_group_id require replacement, so only non-API attributes such as timeouts can change)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/connectorgroup-post-applications?view=graph-rest-beta
 func (r *OnPremisesConnectorGroupAssignmentResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan OnPremisesConnectorGroupAssignmentResourceModel
 
@@ -173,6 +197,15 @@ func (r *OnPremisesConnectorGroupAssignmentResource) Update(ctx context.Context,
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
 }
 
+// Delete handles the Delete operation for application proxy connector group assignment resources.
+//
+// Operation: Removes the connector group assignment from the application
+// API Calls:
+//   - GET /applications/{application-id}/connectorGroup
+//   - DELETE /applications/{application-id}/connectorGroup/$ref (only when the current connector group still matches connector_group_id)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint
+// Note: When the application has moved to another connector group, state is removed without deleting that other assignment
 func (r *OnPremisesConnectorGroupAssignmentResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object OnPremisesConnectorGroupAssignmentResourceModel
 
