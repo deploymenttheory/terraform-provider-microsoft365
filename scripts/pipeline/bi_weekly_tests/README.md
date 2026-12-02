@@ -26,6 +26,47 @@ additional work when the inventory changes. Job counts and compilation work
 may increase; test-count budgets do not guarantee runtime because individual
 test durations differ. The existing package and job timeouts remain in place.
 
+## Test exceptions
+
+Some acceptance tests cannot pass in the test tenant for reasons no provider change can
+fix. `test_exceptions.json` lists them, each under one of four categories:
+
+| Category | Meaning |
+|---|---|
+| `licensing` | The tenant lacks the licence the API requires. |
+| `missing_infrastructure` | The test needs infrastructure the tenant does not have, such as an on-premises connector. |
+| `tenant_feature` | The API requires a tenant feature Microsoft has not enabled. |
+| `api_restriction` | The API rejects the operation for the credentials CI uses, such as app-only authentication. |
+
+Each entry has an `id`, its `category`, a `reason`, the `evidence` (the Graph error or probe
+result that proves the blocker), the `issues` it explains, a `review_by` date and the exact
+`package` and top-level test `names` it excuses. A test can be excused by only one entry.
+Flaky tests and provider bugs do not belong here: fix them.
+
+While an entry is in force (up to and including `review_by`, in UTC):
+
+- `run_tests.py` passes its tests to `go test -skip` with an anchored expression for
+  their package, alongside the shard's `-run` filter, and logs each skipped test with its
+  category.
+- `manage_test_issues.py` never reports their failures, and closes their open incidents
+  as not planned. It adds the `test-exception` label and comments with the reason,
+  evidence and review date.
+
+After `review_by` the entry lapses. Its tests run again, and a failure opens a new
+incident, so an exception cannot hide a regression indefinitely. Renew an entry only
+with fresh evidence, or delete it once the prerequisite exists.
+
+PR checks validate the committed registry: the schema, categories and dates, and that
+every excused package and top-level test still exists in the Go sources. A renamed or
+deleted test therefore cannot leave a stale exception behind. To run the same check
+locally:
+
+```sh
+./scripts/pipeline/bi_weekly_tests/test_exceptions.py --check
+```
+
+A malformed registry stops the test jobs and the issue processor instead of guessing.
+
 ## Diagnostics
 
 Every test job streams resource samples to the test step's stdout about every

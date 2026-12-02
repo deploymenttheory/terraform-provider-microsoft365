@@ -30,6 +30,40 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
 
+import test_exceptions
+
+EXCEPTION_LABEL = "test-exception"
+EXCEPTION_REGISTRY = "scripts/pipeline/bi_weekly_tests/test_exceptions.json"
+
+
+@dataclass(frozen=True)
+class WorkflowRun:
+    """Share one workflow attempt's repository and reporting metadata."""
+
+    owner: str
+    repo: str
+    run_id: str
+    date: str = field(default_factory=lambda: datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+
+    @property
+    def slug(self) -> str:
+        """The owner/repo form the GitHub CLI expects."""
+        return f"{self.owner}/{self.repo}"
+
+    @property
+    def url(self) -> str:
+        """Link incident updates to their originating workflow run."""
+        return f"https://github.com/{self.owner}/{self.repo}/actions/runs/{self.run_id}"
+
+
+@dataclass(frozen=True)
+class ResultFiles:
+    """The merged result files one workflow attempt produced."""
+
+    failures: str
+    successes: Optional[str] = None
+    status: Optional[str] = None
+
 
 def run_gh_command(args: list[str], max_retries: int = 3) -> str:
     """Run a GitHub CLI command and return output with retry logic.
@@ -48,8 +82,8 @@ def run_gh_command(args: list[str], max_retries: int = 3) -> str:
         try:
             result = subprocess.run(["gh"] + args, capture_output=True, text=True, check=True)
             return result.stdout.strip()
-        except subprocess.CalledProcessError as e:
-            error_msg = e.stderr.lower()
+        except subprocess.CalledProcessError as error:
+            error_msg = error.stderr.lower()
 
             # Check if it's a rate limit or transient API error
             is_retryable = any(
@@ -73,12 +107,12 @@ def run_gh_command(args: list[str], max_retries: int = 3) -> str:
                     f" {wait_time}s...",
                     file=sys.stderr,
                 )
-                print(f"   Error: {e.stderr[:200]}", file=sys.stderr)  # Show first 200 chars
+                print(f"   Error: {error.stderr[:200]}", file=sys.stderr)  # Show first 200 chars
                 time.sleep(wait_time)
                 continue
 
             # Not retryable or out of retries
-            print(f"Error running gh command: {e.stderr}", file=sys.stderr)
+            print(f"Error running gh command: {error.stderr}", file=sys.stderr)
             raise
 
     raise RuntimeError("Unexpected: exhausted retries without returning")
@@ -114,8 +148,10 @@ def ensure_label_exists(
             ]
         )
         print(f"  ✅ Ensured label exists: {label_name}")
-    except subprocess.CalledProcessError as e:
-        print(f"  ⚠️  Warning: Could not create/update label '{label_name}': {e}", file=sys.stderr)
+    except subprocess.CalledProcessError as error:
+        print(
+            f"  ⚠️  Warning: Could not create/update label '{label_name}': {error}", file=sys.stderr
+        )
 
 
 def test_identity(result: dict) -> tuple[str, str] | None:
@@ -248,26 +284,15 @@ def _issue_predates_run(owner: str, repo: str, issue: dict, started_at: datetime
 
 
 def update_existing_issue(
-    owner: str,
-    repo: str,
-    issue_number: str,
-    service_path: str,
-    context: str,
-    date: str,
-    run_id: str,
-    workflow_url: str,
+    run: WorkflowRun, issue_number: str, service_path: str, context: str
 ) -> None:
     """Add a comment to existing issue with latest failure details.
 
     Args:
-        owner: GitHub repository owner.
-        repo: GitHub repository name.
+        run: The workflow attempt reporting the failure.
         issue_number: Issue number to update.
         service_path: Service path (e.g., 'resources/identity_and_access').
         context: Error context from test output.
-        date: Date string for the failure.
-        run_id: GitHub Actions workflow run ID.
-        workflow_url: URL to the workflow run.
     """
     # Get current timestamp
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -283,8 +308,8 @@ def update_existing_issue(
     comment_body = f"""## Still Failing
 
 **Timestamp:** {timestamp}  
-**Date:** {date}  
-**Workflow:** [{run_id}]({workflow_url})  
+**Date:** {run.date}  
+**Workflow:** [{run.run_id}]({run.url})  
 **Service:** `{service_path}`
 
 ### Latest Error Output
@@ -297,34 +322,18 @@ def update_existing_issue(
 *Automated update from nightly tests*"""
 
     # Add comment with latest failure details
-    run_gh_command(
-        ["issue", "comment", issue_number, "--repo", f"{owner}/{repo}", "--body", comment_body]
-    )
+    run_gh_command(["issue", "comment", issue_number, "--repo", run.slug, "--body", comment_body])
 
     # Mark as recurring failure
-    run_gh_command(
-        ["issue", "edit", issue_number, "--repo", f"{owner}/{repo}", "--add-label", "recurring"]
-    )
+    run_gh_command(["issue", "edit", issue_number, "--repo", run.slug, "--add-label", "recurring"])
 
 
-def close_resolved_issue(
-    owner: str,
-    repo: str,
-    issue_number: str,
-    date: str,
-    run_id: str,
-    workflow_url: str,
-    test_passed: bool = False,
-) -> None:
+def close_resolved_issue(run: WorkflowRun, issue_number: str, test_passed: bool = False) -> None:
     """Close an issue only after an explicit matching pass.
 
     Args:
-        owner: GitHub repository owner.
-        repo: GitHub repository name.
+        run: The workflow attempt whose verified pass resolves the issue.
         issue_number: Issue number to close.
-        date: Date string for the resolution.
-        run_id: GitHub Actions workflow run ID.
-        workflow_url: URL to the workflow run.
         test_passed: Must be True after checking scoped evidence and incident freshness.
     """
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
@@ -342,13 +351,13 @@ def close_resolved_issue(
             "close",
             issue_number,
             "--repo",
-            f"{owner}/{repo}",
+            run.slug,
             "--comment",
             f"""## ✅ Resolved
 
 **Timestamp:** {timestamp}  
-**Date:** {date}  
-**Workflow:** [{run_id}]({workflow_url})
+**Date:** {run.date}  
+**Workflow:** [{run.run_id}]({run.url})
 
 {message}
 
@@ -361,31 +370,20 @@ def close_resolved_issue(
 
 
 def create_new_issue(
-    owner: str,
-    repo: str,
-    test_name: str,
-    service_path: str,
-    context: str,
-    date: str,
-    run_id: str,
-    workflow_url: str,
-    package: str,
+    run: WorkflowRun, identity: tuple[str, str], service_path: str, context: str
 ) -> str:
     """Create a new issue for test failure.
 
     Args:
-        owner: GitHub repository owner.
-        repo: GitHub repository name.
-        test_name: Name of the failed test.
+        run: The workflow attempt reporting the failure.
+        identity: The failed test's package and name.
         service_path: Service path (e.g., 'resources/identity_and_access').
         context: Error context from test output.
-        date: Date string for the failure.
-        run_id: GitHub Actions workflow run ID.
-        workflow_url: URL to the workflow run.
 
     Returns:
         URL of the created issue.
     """
+    package, test_name = identity
     issue_title = f"Bug: {test_name} Failing"
 
     # Truncate context if too long (GitHub has limits on issue body size)
@@ -404,8 +402,8 @@ def create_new_issue(
 **Test:** `{test_name}`  
 **Package:** `{package}`<br>
 **Service:** `{service_path}`  
-**Date:** {date}  
-**Workflow:** [{run_id}]({workflow_url})
+**Date:** {run.date}  
+**Workflow:** [{run.run_id}]({run.url})
 
 ### Error Output
 
@@ -415,8 +413,8 @@ def create_new_issue(
 
 ### Resources
 
-- [Workflow Logs]({workflow_url})
-- [Test Source](https://github.com/{owner}/{repo}/tree/main/{package.removeprefix("./")})
+- [Workflow Logs]({run.url})
+- [Test Source](https://github.com/{run.slug}/tree/main/{package.removeprefix("./")})
 
 ---
 *Automated report from nightly tests*"""
@@ -426,7 +424,7 @@ def create_new_issue(
             "issue",
             "create",
             "--repo",
-            f"{owner}/{repo}",
+            run.slug,
             "--title",
             issue_title,
             "--body",
@@ -439,19 +437,41 @@ def create_new_issue(
     return issue_url
 
 
-@dataclass(frozen=True)
-class WorkflowRun:
-    """Share one workflow attempt's repository and reporting metadata."""
+def close_excused_issue(run: WorkflowRun, issue_number: str, exception) -> None:
+    """Close an incident as not planned because a registered exception excuses its test."""
+    timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    run_gh_command(
+        ["issue", "edit", issue_number, "--repo", run.slug, "--add-label", EXCEPTION_LABEL]
+    )
+    run_gh_command(
+        [
+            "issue",
+            "close",
+            issue_number,
+            "--repo",
+            run.slug,
+            "--comment",
+            f"""## ⏭️ Excused from the scheduled run
 
-    owner: str
-    repo: str
-    run_id: str
-    date: str = field(default_factory=lambda: datetime.now(timezone.utc).strftime("%Y-%m-%d"))
+**Timestamp:** {timestamp}
+**Workflow:** [{run.run_id}]({run.url})
+**Exception:** `{exception.identifier}` ({exception.category})
+**Review by:** {exception.review_by.isoformat()}
 
-    @property
-    def url(self) -> str:
-        """Link incident updates to their originating workflow run."""
-        return f"https://github.com/{self.owner}/{self.repo}/actions/runs/{self.run_id}"
+**Reason:** {exception.reason}
+
+**Evidence:** {exception.evidence}
+
+The scheduled acceptance run skips this test while the exception in \
+`{EXCEPTION_REGISTRY}` is in force. After the review date the test runs again, and a \
+failure opens a new incident.
+
+---
+*Automated update from nightly tests*""",
+            "--reason",
+            "not planned",
+        ]
+    )
 
 
 def _read_outcomes(
@@ -523,33 +543,13 @@ def _report_failures(run: WorkflowRun, failures: list, open_issues: list) -> Non
         if identity in reported:
             continue
         reported.add(identity)
-        package, test_name = identity
         kind, service = failure["configuration_block_type"], failure["service"]
         service_path = f"{kind}/{service}" if service and service != "null" else kind
         existing = next((issue for issue in open_issues if issue_identity(issue) == identity), None)
         if existing:
-            update_existing_issue(
-                run.owner,
-                run.repo,
-                str(existing["number"]),
-                service_path,
-                failure["context"],
-                run.date,
-                run.run_id,
-                run.url,
-            )
+            update_existing_issue(run, str(existing["number"]), service_path, failure["context"])
         else:
-            create_new_issue(
-                run.owner,
-                run.repo,
-                test_name,
-                service_path,
-                failure["context"],
-                run.date,
-                run.run_id,
-                run.url,
-                package,
-            )
+            create_new_issue(run, identity, service_path, failure["context"])
         time.sleep(1)
 
 
@@ -582,34 +582,54 @@ def _close_recoveries(
             and started_at
             and _issue_predates_run(run.owner, run.repo, issue, started_at)
         ):
-            close_resolved_issue(
-                run.owner, run.repo, str(issue["number"]), run.date, run.run_id, run.url, True
-            )
+            close_resolved_issue(run, str(issue["number"]), True)
             time.sleep(1)
 
 
+def _close_excused(run: WorkflowRun, excused: dict, open_issues: list) -> None:
+    """Close open incidents whose test a registered exception excuses from the scheduled run."""
+    matches = [issue for issue in open_issues if issue_identity(issue) in excused]
+    if not matches:
+        return
+    ensure_label_exists(
+        run.owner,
+        run.repo,
+        EXCEPTION_LABEL,
+        "c5def5",
+        "Excused from the scheduled acceptance run by a documented exception",
+    )
+    for issue in matches:
+        exception = excused[issue_identity(issue)]
+        print(f"Closing #{issue['number']} as excused by {exception.identifier}")
+        close_excused_issue(run, str(issue["number"]), exception)
+        time.sleep(1)
+
+
 def process_test_failures(
-    owner: str,
-    repo: str,
-    run_id: str,
-    failures_json_path: str,
-    successes_json_path: Optional[str] = None,
-    status_json_path: Optional[str] = None,
+    run: WorkflowRun, files: ResultFiles, exceptions: Optional[list] = None
 ) -> None:
-    """Report observed failures and resolve independently verified, sufficiently recent passes."""
-    failures, successes = _read_outcomes(failures_json_path, successes_json_path)
-    status = _read_status(status_json_path)
+    """Report observed failures and resolve independently verified, sufficiently recent passes.
+
+    Tests excused by an active exception are never reported, and their open incidents are
+    closed as not planned with the exception's documented reason.
+    """
+    failures, successes = _read_outcomes(files.failures, files.successes)
+    status = _read_status(files.status)
+    excused = test_exceptions.excused(exceptions or [])
+    reported = [failure for failure in failures if test_identity(failure) not in excused]
+    if len(reported) != len(failures):
+        print(f"Ignoring {len(failures) - len(reported)} failures of excused tests")
     print(
-        f"Test results: {len(failures)} failures, {len(successes)} explicit passes;"
+        f"Test results: {len(reported)} failures, {len(successes)} explicit passes;"
         f" report_complete={status.get('complete') is True}"
     )
-    if not failures and not successes:
+    if not reported and not successes and not excused:
         print("No test outcomes to process; existing incidents retained")
         return
-    run = WorkflowRun(owner, repo, str(run_id))
-    open_issues = get_all_open_test_issues(owner, repo)
-    _report_failures(run, failures, open_issues)
-    _close_recoveries(run, failures, successes, status, open_issues)
+    open_issues = get_all_open_test_issues(run.owner, run.repo)
+    _report_failures(run, reported, open_issues)
+    _close_recoveries(run, reported, successes, status, open_issues)
+    _close_excused(run, excused, open_issues)
 
 
 def main():
@@ -622,14 +642,15 @@ def main():
         )
         sys.exit(1)
 
-    owner = sys.argv[1]
-    repo = sys.argv[2]
-    run_id = sys.argv[3]
-    failures_json = sys.argv[4] if len(sys.argv) > 4 else "test-failures.json"
-    successes_json = sys.argv[5] if len(sys.argv) > 5 else None
-
-    status_json = sys.argv[6] if len(sys.argv) > 6 else None
-    process_test_failures(owner, repo, run_id, failures_json, successes_json, status_json)
+    process_test_failures(
+        WorkflowRun(sys.argv[1], sys.argv[2], sys.argv[3]),
+        ResultFiles(
+            sys.argv[4] if len(sys.argv) > 4 else "test-failures.json",
+            sys.argv[5] if len(sys.argv) > 5 else None,
+            sys.argv[6] if len(sys.argv) > 6 else None,
+        ),
+        test_exceptions.active_exceptions(),
+    )
 
 
 if __name__ == "__main__":

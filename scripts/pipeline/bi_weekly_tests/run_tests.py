@@ -55,6 +55,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, List
 
+import test_exceptions
+
 
 def run_command(cmd: List[str], output_file: str, append: bool = False) -> int:
     """Run a command and capture output to file and stdout.
@@ -69,7 +71,7 @@ def run_command(cmd: List[str], output_file: str, append: bool = False) -> int:
     """
     mode = "a" if append else "w"
     started = time.monotonic()
-    with open(output_file, mode, encoding="utf-8", buffering=8192) as f:  # Use small buffer
+    with open(output_file, mode, encoding="utf-8", buffering=8192) as handle:  # Use small buffer
         with subprocess.Popen(
             cmd,
             stdout=subprocess.PIPE,
@@ -79,13 +81,13 @@ def run_command(cmd: List[str], output_file: str, append: bool = False) -> int:
         ) as process:
             message = f"[COMMAND] Started package={cmd[-1]} pid={process.pid}\n"
             print(message, end="", flush=True)
-            f.write(message)
-            f.flush()
+            handle.write(message)
+            handle.flush()
 
             for line in process.stdout:
                 print(line, end="", flush=True)
-                f.write(line)
-                f.flush()  # Ensure data is written immediately
+                handle.write(line)
+                handle.flush()  # Ensure data is written immediately
 
             process.stdout.close()
             process.wait()
@@ -98,7 +100,7 @@ def run_command(cmd: List[str], output_file: str, append: bool = False) -> int:
                 message = f"[COMMAND] Exit={status}"
             message += f" package={cmd[-1]} elapsed={time.monotonic() - started:.2f}s\n"
             print(message, end="", flush=True)
-            f.write(message)
+            handle.write(message)
             return status
 
 
@@ -172,8 +174,8 @@ def count_tests_in_package(package_path: str) -> int:
     except subprocess.TimeoutExpired:
         print(f"  ⚠️  [COUNT] Timeout counting tests in {package_path}")
         return 0
-    except (OSError, ValueError) as e:
-        print(f"  ⚠️  [COUNT] Error counting tests in {package_path}: {e}")
+    except (OSError, ValueError) as error:
+        print(f"  ⚠️  [COUNT] Error counting tests in {package_path}: {error}")
         return 0
 
 
@@ -396,6 +398,7 @@ class TestRunOptions:  # pylint: disable=too-many-instance-attributes
     force_gc: bool = True
     shard_resources: str = ""
     test_filters: Dict[str, str] | None = None
+    exceptions: list | None = None
 
 
 @dataclass
@@ -446,6 +449,9 @@ class PackageTestRun:
             command.append("-race")
         if package in (self.options.test_filters or {}):
             command.extend(["-run", self.options.test_filters[package]])
+        skip = test_exceptions.skip_expression(self.options.exceptions or [], package)
+        if skip:
+            command.extend(["-skip", skip])
         command.extend(
             [
                 "-timeout=90m",
@@ -478,6 +484,11 @@ class PackageTestRun:
         print_separator("-", 70)
         print(f"📦 Package {index}/{total}: {self._label(package)}")
         print(f"   Tests: {count}")
+        for (owner, name), exception in sorted(
+            test_exceptions.excused(self.options.exceptions or []).items()
+        ):
+            if owner == package:
+                print(f"⏭️  [EXCEPTION] {name}: {exception.category} ({exception.identifier})")
         print(f"⏱️  [TIMING] Started at: {datetime.now().strftime('%H:%M:%S')}")
         print_separator("-", 70)
         command = self._command(package)
@@ -603,8 +614,8 @@ def run_service_tests(
     ).run(packages)
 
 
-def main():
-    """Run the requested provider acceptance test packages."""
+def _parse_args() -> argparse.Namespace:
+    """Parse the runner's command line."""
     parser = argparse.ArgumentParser(
         description=(
             "Run Terraform Provider tests with configurable parallelism and memory management"
@@ -721,7 +732,12 @@ Examples:
         help="JSON object mapping relative package paths to Go test expressions",
     )
 
-    args = parser.parse_args()
+    return parser.parse_args()
+
+
+def main():
+    """Run the requested provider acceptance test packages."""
+    args = _parse_args()
 
     # Set default for use_race if not specified
     if args.use_race is None:
@@ -756,8 +772,8 @@ Examples:
 
     if os.environ.get("SKIP_TESTS", "false") == "true":
         print("⏭️  Skipping tests - no credentials configured")
-        with open(args.coverage_file, "w", encoding="utf-8") as f:
-            f.write("mode: atomic\n")
+        with open(args.coverage_file, "w", encoding="utf-8") as handle:
+            handle.write("mode: atomic\n")
         sys.exit(0)
 
     if args.type == "provider-core":
@@ -770,6 +786,7 @@ Examples:
             use_race=args.use_race,
             skip_enumeration=args.skip_enumeration,
             force_gc=args.force_gc,
+            exceptions=test_exceptions.active_exceptions(),
         )
     elif args.type in ["resources", "datasources", "actions", "list-resources", "ephemerals"]:
         if not args.service:
@@ -788,6 +805,7 @@ Examples:
             force_gc=args.force_gc,
             shard_resources=args.shard_resources,
             test_filters=args.test_filters,
+            exceptions=test_exceptions.active_exceptions(),
         )
     else:
         print(f"Error: unknown test type: {args.type}", file=sys.stderr)

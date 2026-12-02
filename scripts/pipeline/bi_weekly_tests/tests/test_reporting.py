@@ -14,6 +14,8 @@ from unittest.mock import patch
 from scripts.pipeline.test_support import TemporaryDirectoryTestCase
 
 SCRIPTS = Path(__file__).resolve().parents[1]
+# The scripts import their sibling modules, as they do when the workflow runs them.
+sys.path.insert(0, str(SCRIPTS))
 
 
 def load(name):
@@ -28,6 +30,7 @@ runner = load("run_tests")
 merger = load("merge_test_results")
 detector = load("detect_job_failures")
 issues = load("manage_test_issues")
+exceptions_module = load("test_exceptions")
 job_issues = load("manage_job_failure_issues")
 
 
@@ -490,7 +493,10 @@ class MergeTests(TemporaryTests):
 class IssueTests(TemporaryTests):
     """Exercise issue behavior."""
 
-    def process(self, failures, successes, open_issues, complete=True, verified_passes=None):
+    # pylint: disable-next=too-many-arguments
+    def process(
+        self, failures, successes, open_issues, complete=True, verified_passes=None, exceptions=None
+    ):
         """Process."""
         self.write("failures.json", failures)
         self.write("successes.json", successes)
@@ -513,13 +519,15 @@ class IssueTests(TemporaryTests):
         )
         with (
             patch.object(issues, "get_all_open_test_issues", return_value=open_issues),
-            patch.object(issues, "run_gh_command", side_effect=github_response) as gh,
+            patch.object(issues, "run_gh_command", side_effect=github_response) as github_cli,
             patch.object(issues.time, "sleep"),
         ):
             issues.process_test_failures(
-                "o", "r", "1", "failures.json", "successes.json", "status.json"
+                issues.WorkflowRun("o", "r", "1"),
+                issues.ResultFiles("failures.json", "successes.json", "status.json"),
+                exceptions,
             )
-        return [call.args[0] for call in gh.call_args_list]
+        return [call.args[0] for call in github_cli.call_args_list]
 
     def test_only_matching_package_and_test_explicit_pass_closes(self):
         """Verify only matching package and test explicit pass closes."""
@@ -688,9 +696,9 @@ class IssueTests(TemporaryTests):
 
     def test_closure_helper_rejects_no_explicit_pass(self):
         """Verify closure helper rejects no explicit pass."""
-        with patch.object(issues, "run_gh_command") as gh:
-            issues.close_resolved_issue("o", "r", "1", "date", "run", "url", False)
-        gh.assert_not_called()
+        with patch.object(issues, "run_gh_command") as github_cli:
+            issues.close_resolved_issue(issues.WorkflowRun("o", "r", "1"), "1", False)
+        github_cli.assert_not_called()
 
 
 class ReportingIntegrationTests(TemporaryTests):
@@ -728,13 +736,14 @@ class ReportingIntegrationTests(TemporaryTests):
                 "get_all_open_test_issues",
                 return_value=[issue(1, "./one"), issue(2, "./two"), issue(3, "./unrun")],
             ),
-            patch.object(issues, "run_gh_command", side_effect=github_response) as gh,
+            patch.object(issues, "run_gh_command", side_effect=github_response) as github_cli,
             patch.object(issues.time, "sleep"),
         ):
             issues.process_test_failures(
-                "o", "r", "1", "failures.json", "successes.json", "status.json"
+                issues.WorkflowRun("o", "r", "1"),
+                issues.ResultFiles("failures.json", "successes.json", "status.json"),
             )
-        calls = [call.args[0] for call in gh.call_args_list]
+        calls = [call.args[0] for call in github_cli.call_args_list]
         self.assertEqual([call[2] for call in calls if call[:2] == ["issue", "close"]], ["1"])
         self.assertEqual([call[2] for call in calls if call[:2] == ["issue", "comment"]], ["2"])
 
@@ -763,13 +772,14 @@ class ReportingIntegrationTests(TemporaryTests):
                     issue(3, "./unrun"),
                 ],
             ),
-            patch.object(issues, "run_gh_command", side_effect=github_response) as gh,
+            patch.object(issues, "run_gh_command", side_effect=github_response) as github_cli,
             patch.object(issues.time, "sleep"),
         ):
             issues.process_test_failures(
-                "o", "r", "1", "failures.json", "successes.json", "status.json"
+                issues.WorkflowRun("o", "r", "1"),
+                issues.ResultFiles("failures.json", "successes.json", "status.json"),
             )
-        calls = [call.args[0] for call in gh.call_args_list]
+        calls = [call.args[0] for call in github_cli.call_args_list]
         self.assertEqual([call[2] for call in calls if call[:2] == ["issue", "close"]], ["1"])
         self.assertEqual([call[2] for call in calls if call[:2] == ["issue", "comment"]], ["2"])
         self.assertFalse(any(call[:2] == ["issue", "create"] for call in calls))
@@ -790,13 +800,14 @@ class ReportingIntegrationTests(TemporaryTests):
                 patch.object(
                     issues, "get_all_open_test_issues", return_value=[issue(7, "./one", "TestAccX")]
                 ),
-                patch.object(issues, "run_gh_command", side_effect=github_response) as gh,
+                patch.object(issues, "run_gh_command", side_effect=github_response) as github_cli,
                 patch.object(issues.time, "sleep"),
             ):
                 issues.process_test_failures(
-                    "o", "r", "1", "test-failures.json", "test-successes.json"
+                    issues.WorkflowRun("o", "r", "1"),
+                    issues.ResultFiles("test-failures.json", "test-successes.json"),
                 )
-            calls = [call.args[0] for call in gh.call_args_list]
+            calls = [call.args[0] for call in github_cli.call_args_list]
             self.assertFalse([c for c in calls if c[:2] == ["issue", "create"]], calls)
             self.assertEqual([c[2] for c in calls if c[:2] == ["issue", "comment"]], ["7"])
 
@@ -870,11 +881,11 @@ class DetectionTests(TemporaryTests):
                 detector,
                 "run_gh_command",
                 return_value=json.dumps([{"jobs": [job()]}, {"jobs": [job()]}]),
-            ) as gh,
+            ) as github_cli,
         ):
             self.assertEqual(len(detector.get_workflow_jobs("o", "r", "1")), 2)
-        self.assertIn("/attempts/2/jobs?per_page=100", gh.call_args.args[0][1])
-        self.assertIn("--slurp", gh.call_args.args[0])
+        self.assertIn("/attempts/2/jobs?per_page=100", github_cli.call_args.args[0][1])
+        self.assertIn("--slurp", github_cli.call_args.args[0])
 
     def test_inventory_error_does_not_emit_false_empty_success(self):
         """Verify inventory error does not emit false empty success."""
@@ -910,12 +921,12 @@ class DetectionTests(TemporaryTests):
     def test_issue_body_and_recurrence_include_evidence(self):
         """Verify issue body and recurrence include evidence."""
         failure = detector.analyze_job_failure(job())
-        with patch.object(job_issues, "run_gh_command", return_value="url") as gh:
+        with patch.object(job_issues, "run_gh_command", return_value="url") as github_cli:
             job_issues.create_job_failure_issue("o", "r", failure, "date", "1", "url")
             job_issues.update_job_failure_issue("o", "r", "7", failure, "date", "1", "url")
         bodies = [
             call.args[0][call.args[0].index("--body") + 1]
-            for call in gh.call_args_list
+            for call in github_cli.call_args_list
             if "--body" in call.args[0]
         ]
         self.assertEqual(len(bodies), 2)
@@ -925,3 +936,59 @@ class DetectionTests(TemporaryTests):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExcusedIssueTests(TemporaryTests):
+    """Exercise incident handling for tests a registered exception excuses."""
+
+    EXCUSED = exceptions_module.parse_registry(
+        {
+            "schema_version": 1,
+            "exceptions": [
+                {
+                    "id": "tenant-lacks-licence",
+                    "category": "licensing",
+                    "reason": "The tenant lacks the licence.",
+                    "evidence": "Graph returned 400 requiring the licence.",
+                    "issues": [7],
+                    "review_by": "2027-03-01",
+                    "tests": [{"package": "./internal/one", "names": ["TestSame"]}],
+                }
+            ],
+        }
+    )
+
+    def process(self, failures, open_issues, exceptions):
+        """Run the processor with no passes and return the GitHub CLI calls."""
+        return IssueTests.process(self, failures, [], open_issues, True, None, exceptions)
+
+    def test_open_incident_of_excused_test_closes_as_not_planned(self):
+        """The incident is labelled and closed with the exception's documented reason."""
+        calls = self.process([], [issue(7), issue(8, name="TestOther")], self.EXCUSED)
+        closes = [call for call in calls if call[:2] == ["issue", "close"]]
+        self.assertEqual([call[2] for call in closes], ["7"])
+        self.assertEqual(closes[0][closes[0].index("--reason") + 1], "not planned")
+        comment = closes[0][closes[0].index("--comment") + 1]
+        for text in (
+            "`tenant-lacks-licence` (licensing)",
+            "The tenant lacks the licence.",
+            "**Review by:** 2027-03-01",
+        ):
+            self.assertIn(text, comment)
+        self.assertIn(
+            ["issue", "edit", "7", "--repo", "o/r", "--add-label", "test-exception"], calls
+        )
+
+    def test_failure_of_excused_test_is_not_reported(self):
+        """An excused test that still failed opens no incident; other failures are reported."""
+        context = {"context": "Error: example"}
+        calls = self.process(
+            [result(**context), result(name="TestOther", **context)], [], self.EXCUSED
+        )
+        created = [call for call in calls if call[:2] == ["issue", "create"]]
+        self.assertEqual(len(created), 1)
+        self.assertIn("TestOther", " ".join(created[0]))
+
+    def test_without_exceptions_incidents_are_untouched(self):
+        """A lapsed or removed exception leaves incidents to the normal lifecycle."""
+        self.assertEqual(self.process([], [issue(7)], []), [])
