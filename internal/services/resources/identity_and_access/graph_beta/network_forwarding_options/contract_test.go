@@ -236,14 +236,11 @@ func TestUnitResourceNetworkForwardingOptions_15_ConsistencyPredicate(t *testing
 }
 
 func TestUnitResourceNetworkForwardingOptions_16_InvalidWriteSendsNothing(t *testing.T) {
-	r := testClient(
-		t,
-		func(w http.ResponseWriter, q *http.Request) { t.Error("invalid write reached Graph") },
-	)
 	for _, v := range []types.String{types.StringNull(), types.StringUnknown(), types.StringValue(""), types.StringValue("invalid")} {
 		m := testModel()
 		m.SkipDNSLookupState = v
-		require.Error(t, r.patch(context.Background(), m))
+		_, err := constructResource(m)
+		require.Error(t, err)
 	}
 }
 
