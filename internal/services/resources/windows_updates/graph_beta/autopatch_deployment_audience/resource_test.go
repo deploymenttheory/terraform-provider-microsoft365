@@ -224,3 +224,35 @@ func TestUnitResourceWindowsUpdateDeploymentAudience_05_Error(t *testing.T) {
 		},
 	})
 }
+
+// Test 006: Delete stops waiting once only archived deployments hold the audience.
+//
+// Graph keeps the archived deployment a content approval creates, and keeps rejecting the audience delete, so waiting
+// for the reference to clear can never succeed. Destroy must finish with a warning instead of timing out.
+//
+// API calls exercised:
+//   - DELETE /admin/windows/updates/deploymentAudiences/{id} → 400 being used by deployments
+//   - GET    /admin/windows/updates/deployments?$filter=audience/id eq '{id}' → offering, then archived
+func TestUnitResourceWindowsUpdateDeploymentAudience_06_DeleteHeldByArchivedDeployments(t *testing.T) {
+	mocks.SetupUnitTestEnvironment(t)
+	_, audienceMock := setupMockEnvironment()
+	defer httpmock.DeactivateAndReset()
+	defer audienceMock.CleanupMockState()
+	audienceMock.RegisterArchivedDeploymentReferenceMocks()
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: loadUnitTestTerraform("01_basic_audience.tf"),
+				Check: resource.ComposeTestCheckFunc(
+					check.That(graphBetaWindowsAutopatchDeploymentAudience.ResourceName+".test").Key("id").Exists(),
+				),
+			},
+			{
+				Config:  loadUnitTestTerraform("01_basic_audience.tf"),
+				Destroy: true,
+			},
+		},
+	})
+}
