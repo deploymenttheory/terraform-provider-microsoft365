@@ -85,7 +85,8 @@ func TestAccResourceNetworkMCPPolicyRule_01_Lifecycle(t *testing.T) {
 				Config: config("resource_no_conditions.tf"),
 				Check: resource.ComposeTestCheckFunc(
 					sameID,
-					check.That(resourceType+".test").Key("enabled").HasValue("true"),
+					check.That(resourceType+".test").Key("enabled").HasValue("false"),
+					check.That(resourceType+".test").Key("status").HasValue("disabled"),
 					check.That(resourceType+".test").Key("matching_conditions").DoesNotExist(),
 				),
 			},
