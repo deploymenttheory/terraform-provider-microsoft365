@@ -32,6 +32,13 @@ import (
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
 )
 
+// Create handles the Create operation for Global Secure Access content policy rule resources.
+//
+// Operation: Creates a rule in a content (file) policy
+// API Calls:
+//   - POST /networkaccess/filePolicies/{policyId}/policyRules (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkContentPolicyRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var object NetworkContentPolicyRuleResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &object)...)
@@ -70,6 +77,13 @@ func (r *NetworkContentPolicyRuleResource) Create(ctx context.Context, req resou
 	}
 }
 
+// Read handles the Read operation for Global Secure Access content policy rule resources.
+//
+// Operation: Retrieves a content (file) policy rule by ID
+// API Calls:
+//   - GET /networkaccess/filePolicies/{policyId}/policyRules/{id} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkContentPolicyRuleResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object NetworkContentPolicyRuleResourceModel
 	var identity sharedmodels.ResourceIdentity
@@ -104,6 +118,14 @@ func (r *NetworkContentPolicyRuleResource) Read(ctx context.Context, req resourc
 	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
 }
 
+// Update handles the Update operation for Global Secure Access content policy rule resources.
+//
+// Operation: Updates a content (file) policy rule
+// API Calls:
+//   - PATCH /networkaccess/filePolicies/{policyId}/policyRules/{id} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
+// Note: The PATCH is retried on precondition failures through crud.WriteWithPreconditionRetry
 func (r *NetworkContentPolicyRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan, state NetworkContentPolicyRuleResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -143,6 +165,14 @@ func (r *NetworkContentPolicyRuleResource) Update(ctx context.Context, req resou
 	}
 }
 
+// Delete handles the Delete operation for Global Secure Access content policy rule resources.
+//
+// Operation: Deletes a content (file) policy rule
+// API Calls:
+//   - DELETE /networkaccess/filePolicies/{policyId}/policyRules/{id} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
+// Note: The DELETE is retried on precondition failures through crud.WriteWithPreconditionRetry
 func (r *NetworkContentPolicyRuleResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object NetworkContentPolicyRuleResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)

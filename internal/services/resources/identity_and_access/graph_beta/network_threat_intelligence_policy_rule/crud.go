@@ -17,6 +17,14 @@ import (
 	errors "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/errors/kiota"
 )
 
+// Create handles the Create operation for Global Secure Access threat intelligence policy rule resources.
+//
+// Operation: Creates a threat intelligence rule and reads it back
+// API Calls:
+//   - POST /networkAccess/threatIntelligencePolicies/{policyId}/policyRules
+//   - GET /networkAccess/threatIntelligencePolicies/{policyId}/policyRules/{id} (read-back)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-threatintelligencepolicy-post-policyrules?view=graph-rest-beta
 func (r *NetworkThreatIntelligencePolicyRuleResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
@@ -98,6 +106,13 @@ func (r *NetworkThreatIntelligencePolicyRuleResource) Create(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
 }
 
+// Read handles the Read operation for Global Secure Access threat intelligence policy rule resources.
+//
+// Operation: Retrieves a threat intelligence rule by ID
+// API Calls:
+//   - GET /networkAccess/threatIntelligencePolicies/{policyId}/policyRules/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-threatintelligencerule-get?view=graph-rest-beta
 func (r *NetworkThreatIntelligencePolicyRuleResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
@@ -152,6 +167,14 @@ func (r *NetworkThreatIntelligencePolicyRuleResource) Read(
 	}
 }
 
+// Update handles the Update operation for Global Secure Access threat intelligence policy rule resources.
+//
+// Operation: Updates a threat intelligence rule and reads it back
+// API Calls:
+//   - PATCH /networkAccess/threatIntelligencePolicies/{policyId}/policyRules/{id} (only when a rule property changed)
+//   - GET /networkAccess/threatIntelligencePolicies/{policyId}/policyRules/{id} (read-back)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-threatintelligencerule-update?view=graph-rest-beta
 func (r *NetworkThreatIntelligencePolicyRuleResource) Update(
 	ctx context.Context,
 	req resource.UpdateRequest,
@@ -228,6 +251,13 @@ func (r *NetworkThreatIntelligencePolicyRuleResource) Update(
 	}
 }
 
+// Delete handles the Delete operation for Global Secure Access threat intelligence policy rule resources.
+//
+// Operation: Deletes a threat intelligence rule
+// API Calls:
+//   - DELETE /networkAccess/threatIntelligencePolicies/{policyId}/policyRules/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-threatintelligencerule-delete?view=graph-rest-beta
 func (r *NetworkThreatIntelligencePolicyRuleResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,

@@ -35,6 +35,13 @@ import (
 	"github.com/microsoftgraph/msgraph-beta-sdk-go/networkaccess"
 )
 
+// Create handles the Create operation for Global Secure Access filtering profile policy link resources.
+//
+// Operation: Links a policy to a filtering profile
+// API Calls:
+//   - POST /networkAccess/filteringProfiles/{filteringProfileId}/policies (raw JSON through custom_requests, see the package doc)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-filteringpolicylink-post?view=graph-rest-beta
 func (r *NetworkFilteringProfilePolicyLinkResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var object NetworkFilteringProfilePolicyLinkResourceModel
 
@@ -90,6 +97,14 @@ func (r *NetworkFilteringProfilePolicyLinkResource) Create(ctx context.Context, 
 	}
 }
 
+// Read handles the Read operation for Global Secure Access filtering profile policy link resources.
+//
+// Operation: Retrieves a policy link from its filtering profile
+// API Calls:
+//   - GET /networkAccess/filteringProfiles/{filteringProfileId}?$expand=policies($expand=policy)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-filteringprofile-get?view=graph-rest-beta
+// Note: The link is matched by its ID, or by the linked policy ID when the link ID is not yet known
 func (r *NetworkFilteringProfilePolicyLinkResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object NetworkFilteringProfilePolicyLinkResourceModel
 	var identity sharedmodels.ResourceIdentity
@@ -180,6 +195,13 @@ func (r *NetworkFilteringProfilePolicyLinkResource) Read(ctx context.Context, re
 	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
 }
 
+// Update handles the Update operation for Global Secure Access filtering profile policy link resources.
+//
+// Operation: Updates a filtering profile policy link
+// API Calls:
+//   - PATCH /networkAccess/filteringProfiles/{filteringProfileId}/policies/{policyLinkId} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-filteringpolicylink-update?view=graph-rest-beta
 func (r *NetworkFilteringProfilePolicyLinkResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan NetworkFilteringProfilePolicyLinkResourceModel
 	var state NetworkFilteringProfilePolicyLinkResourceModel
@@ -231,6 +253,13 @@ func (r *NetworkFilteringProfilePolicyLinkResource) Update(ctx context.Context, 
 	}
 }
 
+// Delete handles the Delete operation for Global Secure Access filtering profile policy link resources.
+//
+// Operation: Unlinks a policy from a filtering profile
+// API Calls:
+//   - DELETE /networkAccess/filteringProfiles/{filteringProfileId}/policies/{policyLinkId}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-filteringprofile-delete-policies?view=graph-rest-beta
 func (r *NetworkFilteringProfilePolicyLinkResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object NetworkFilteringProfilePolicyLinkResourceModel
 

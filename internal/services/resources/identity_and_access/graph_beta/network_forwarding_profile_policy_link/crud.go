@@ -14,6 +14,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
+// Create handles the Create operation for Global Secure Access forwarding profile policy link resources.
+//
+// Operation: Adopts a Microsoft-managed forwarding policy link and sets its state
+// API Calls:
+//   - PATCH /networkAccess/forwardingProfiles/{forwardingProfileId}/policies/{policyLinkId}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-forwardingpolicylink-update?view=graph-rest-beta
+// Note: The link is Microsoft-managed; there is no create API
 func (r *NetworkForwardingProfilePolicyLinkResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var object NetworkForwardingProfilePolicyLinkResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &object)...)
@@ -57,6 +65,13 @@ func (r *NetworkForwardingProfilePolicyLinkResource) Create(ctx context.Context,
 	}
 }
 
+// Read handles the Read operation for Global Secure Access forwarding profile policy link resources.
+//
+// Operation: Retrieves a forwarding policy link by ID
+// API Calls:
+//   - GET /networkAccess/forwardingProfiles/{forwardingProfileId}/policies/{policyLinkId}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-forwardingpolicylink-get?view=graph-rest-beta
 func (r *NetworkForwardingProfilePolicyLinkResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object NetworkForwardingProfilePolicyLinkResourceModel
 	var identity sharedmodels.ResourceIdentity
@@ -102,6 +117,13 @@ func (r *NetworkForwardingProfilePolicyLinkResource) Read(ctx context.Context, r
 	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
 }
 
+// Update handles the Update operation for Global Secure Access forwarding profile policy link resources.
+//
+// Operation: Updates a forwarding policy link
+// API Calls:
+//   - PATCH /networkAccess/forwardingProfiles/{forwardingProfileId}/policies/{policyLinkId}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-forwardingpolicylink-update?view=graph-rest-beta
 func (r *NetworkForwardingProfilePolicyLinkResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan NetworkForwardingProfilePolicyLinkResourceModel
 	var state NetworkForwardingProfilePolicyLinkResourceModel
@@ -145,6 +167,12 @@ func (r *NetworkForwardingProfilePolicyLinkResource) Update(ctx context.Context,
 	}
 }
 
+// Delete handles the Delete operation for Global Secure Access forwarding profile policy link resources.
+//
+// Operation: Removes the forwarding policy link from Terraform state
+// API Calls: none; the link is Microsoft-managed, so it is removed from state without being deleted
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/resources/networkaccess-forwardingpolicylink?view=graph-rest-beta
 func (r *NetworkForwardingProfilePolicyLinkResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object NetworkForwardingProfilePolicyLinkResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)

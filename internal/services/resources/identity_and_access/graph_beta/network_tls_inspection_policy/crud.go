@@ -25,6 +25,14 @@ import (
 	errors "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/errors/kiota"
 )
 
+// Create handles the Create operation for Global Secure Access TLS inspection policy resources.
+//
+// Operation: Creates a TLS inspection policy and reads it back
+// API Calls:
+//   - POST /networkAccess/tlsInspectionPolicies
+//   - GET /networkAccess/tlsInspectionPolicies/{id} (read-back)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-networkaccessroot-post-tlsinspectionpolicies?view=graph-rest-beta
 func (r *NetworkTLSInspectionPolicyResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
@@ -100,6 +108,13 @@ func (r *NetworkTLSInspectionPolicyResource) Create(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
 }
 
+// Read handles the Read operation for Global Secure Access TLS inspection policy resources.
+//
+// Operation: Retrieves a TLS inspection policy by ID
+// API Calls:
+//   - GET /networkAccess/tlsInspectionPolicies/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-tlsinspectionpolicy-get?view=graph-rest-beta
 func (r *NetworkTLSInspectionPolicyResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
@@ -147,6 +162,14 @@ func (r *NetworkTLSInspectionPolicyResource) Read(
 	}
 }
 
+// Update handles the Update operation for Global Secure Access TLS inspection policy resources.
+//
+// Operation: Updates a TLS inspection policy and reads it back
+// API Calls:
+//   - PATCH /networkAccess/tlsInspectionPolicies/{id} (only when name, description or default_action changed)
+//   - GET /networkAccess/tlsInspectionPolicies/{id} (read-back)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-tlsinspectionpolicy-update?view=graph-rest-beta
 func (r *NetworkTLSInspectionPolicyResource) Update(
 	ctx context.Context,
 	req resource.UpdateRequest,
@@ -209,6 +232,13 @@ func (r *NetworkTLSInspectionPolicyResource) Update(
 	}
 }
 
+// Delete handles the Delete operation for Global Secure Access TLS inspection policy resources.
+//
+// Operation: Deletes a TLS inspection policy
+// API Calls:
+//   - DELETE /networkAccess/tlsInspectionPolicies/{id}
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-tlsinspectionpolicy-delete?view=graph-rest-beta
 func (r *NetworkTLSInspectionPolicyResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,

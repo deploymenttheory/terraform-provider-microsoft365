@@ -43,7 +43,15 @@ var readbackMatch = crud.AttributeMatchOptions{Paths: crud.RootPaths("id", "sign
 
 var errInvalidSettingsResponse = stderrors.New("invalid conditional access settings response")
 
-// Create adopts the existing singleton and PATCHes only explicitly configured settings.
+// Create handles the Create operation for Global Secure Access conditional access settings resources.
+//
+// Operation: Adopts the conditional access settings singleton
+// API Calls:
+//   - GET /networkAccess/settings/conditionalAccess (when signaling_status is not configured; raw JSON through custom_requests, see the package doc)
+//   - PATCH /networkAccess/settings/conditionalAccess (when signaling_status is configured)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-conditionalaccesssettings-update?view=graph-rest-beta
+// Note: Adopts the existing singleton and PATCHes only explicitly configured settings; there is no create API
 func (r *NetworkConditionalAccessSettingsResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan, config NetworkConditionalAccessSettingsResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -111,6 +119,13 @@ func (r *NetworkConditionalAccessSettingsResource) Create(ctx context.Context, r
 	}
 }
 
+// Read handles the Read operation for Global Secure Access conditional access settings resources.
+//
+// Operation: Retrieves the conditional access settings singleton
+// API Calls:
+//   - GET /networkAccess/settings/conditionalAccess (raw JSON through custom_requests, see the package doc)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-conditionalaccesssettings-get?view=graph-rest-beta
 func (r *NetworkConditionalAccessSettingsResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var state NetworkConditionalAccessSettingsResourceModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
@@ -150,6 +165,13 @@ func (r *NetworkConditionalAccessSettingsResource) Read(ctx context.Context, req
 	}
 }
 
+// Update handles the Update operation for Global Secure Access conditional access settings resources.
+//
+// Operation: Updates the conditional access settings singleton
+// API Calls:
+//   - PATCH /networkAccess/settings/conditionalAccess (only when a configured signaling_status changed)
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/networkaccess-conditionalaccesssettings-update?view=graph-rest-beta
 func (r *NetworkConditionalAccessSettingsResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan, config, state NetworkConditionalAccessSettingsResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -194,7 +216,12 @@ func (r *NetworkConditionalAccessSettingsResource) Update(ctx context.Context, r
 	}
 }
 
-// Delete releases Terraform ownership without changing the tenant configuration.
+// Delete handles the Delete operation for Global Secure Access conditional access settings resources.
+//
+// Operation: Removes the conditional access settings from Terraform state
+// API Calls: none; the singleton cannot be deleted, so Terraform releases ownership without changing the tenant configuration
+//
+// Reference: https://learn.microsoft.com/en-us/graph/api/resources/networkaccess-conditionalaccesssettings?view=graph-rest-beta
 func (r *NetworkConditionalAccessSettingsResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	tflog.Debug(ctx, "Removing conditional access settings from Terraform state; remote settings are preserved")
 	resp.State.RemoveResource(ctx)

@@ -36,6 +36,13 @@ var errInvalidPACResponse = errors.New("graph omitted required custom PAC fields
 // readbackPaths are the attributes the read-back after a write waits for.
 var readbackPaths = crud.RootPaths("id", "name", "content", "is_enabled")
 
+// Create handles the Create operation for Global Secure Access proxy auto-configuration (PAC) file resources.
+//
+// Operation: Creates a custom PAC file
+// API Calls:
+//   - POST /networkAccess/explicitForwardProxyConfig/proxyAutoConfigurationFiles (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkProxyAutoConfigurationResource) Create(
 	ctx context.Context,
 	req resource.CreateRequest,
@@ -85,6 +92,13 @@ func (r *NetworkProxyAutoConfigurationResource) Create(
 	}
 }
 
+// Read handles the Read operation for Global Secure Access proxy auto-configuration (PAC) file resources.
+//
+// Operation: Retrieves a custom PAC file by ID
+// API Calls:
+//   - GET /networkAccess/explicitForwardProxyConfig/proxyAutoConfigurationFiles/{id} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkProxyAutoConfigurationResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
@@ -126,6 +140,13 @@ func (r *NetworkProxyAutoConfigurationResource) Read(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
+// Update handles the Update operation for Global Secure Access proxy auto-configuration (PAC) file resources.
+//
+// Operation: Updates a custom PAC file
+// API Calls:
+//   - PATCH /networkAccess/explicitForwardProxyConfig/proxyAutoConfigurationFiles/{id} (only when a property changed; raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkProxyAutoConfigurationResource) Update(
 	ctx context.Context,
 	req resource.UpdateRequest,
@@ -174,6 +195,13 @@ func (r *NetworkProxyAutoConfigurationResource) Update(
 	}
 }
 
+// Delete handles the Delete operation for Global Secure Access proxy auto-configuration (PAC) file resources.
+//
+// Operation: Deletes a custom PAC file
+// API Calls:
+//   - DELETE /networkAccess/explicitForwardProxyConfig/proxyAutoConfigurationFiles/{id} (raw JSON through custom_requests, see the package doc)
+//
+// Reference: none; Microsoft Learn documents no Graph API for this endpoint (see the package doc)
 func (r *NetworkProxyAutoConfigurationResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,
