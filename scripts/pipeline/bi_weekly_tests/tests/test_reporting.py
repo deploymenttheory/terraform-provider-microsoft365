@@ -519,13 +519,15 @@ class IssueTests(TemporaryTests):
         )
         with (
             patch.object(issues, "get_all_open_test_issues", return_value=open_issues),
-            patch.object(issues, "run_gh_command", side_effect=github_response) as gh,
+            patch.object(issues, "run_gh_command", side_effect=github_response) as github_cli,
             patch.object(issues.time, "sleep"),
         ):
             issues.process_test_failures(
-                "o", "r", "1", "failures.json", "successes.json", "status.json", exceptions
+                issues.WorkflowRun("o", "r", "1"),
+                issues.ResultFiles("failures.json", "successes.json", "status.json"),
+                exceptions,
             )
-        return [call.args[0] for call in gh.call_args_list]
+        return [call.args[0] for call in github_cli.call_args_list]
 
     def test_only_matching_package_and_test_explicit_pass_closes(self):
         """Verify only matching package and test explicit pass closes."""
@@ -694,9 +696,9 @@ class IssueTests(TemporaryTests):
 
     def test_closure_helper_rejects_no_explicit_pass(self):
         """Verify closure helper rejects no explicit pass."""
-        with patch.object(issues, "run_gh_command") as gh:
-            issues.close_resolved_issue("o", "r", "1", "date", "run", "url", False)
-        gh.assert_not_called()
+        with patch.object(issues, "run_gh_command") as github_cli:
+            issues.close_resolved_issue(issues.WorkflowRun("o", "r", "1"), "1", False)
+        github_cli.assert_not_called()
 
 
 class ReportingIntegrationTests(TemporaryTests):
@@ -734,13 +736,14 @@ class ReportingIntegrationTests(TemporaryTests):
                 "get_all_open_test_issues",
                 return_value=[issue(1, "./one"), issue(2, "./two"), issue(3, "./unrun")],
             ),
-            patch.object(issues, "run_gh_command", side_effect=github_response) as gh,
+            patch.object(issues, "run_gh_command", side_effect=github_response) as github_cli,
             patch.object(issues.time, "sleep"),
         ):
             issues.process_test_failures(
-                "o", "r", "1", "failures.json", "successes.json", "status.json"
+                issues.WorkflowRun("o", "r", "1"),
+                issues.ResultFiles("failures.json", "successes.json", "status.json"),
             )
-        calls = [call.args[0] for call in gh.call_args_list]
+        calls = [call.args[0] for call in github_cli.call_args_list]
         self.assertEqual([call[2] for call in calls if call[:2] == ["issue", "close"]], ["1"])
         self.assertEqual([call[2] for call in calls if call[:2] == ["issue", "comment"]], ["2"])
 
@@ -769,13 +772,14 @@ class ReportingIntegrationTests(TemporaryTests):
                     issue(3, "./unrun"),
                 ],
             ),
-            patch.object(issues, "run_gh_command", side_effect=github_response) as gh,
+            patch.object(issues, "run_gh_command", side_effect=github_response) as github_cli,
             patch.object(issues.time, "sleep"),
         ):
             issues.process_test_failures(
-                "o", "r", "1", "failures.json", "successes.json", "status.json"
+                issues.WorkflowRun("o", "r", "1"),
+                issues.ResultFiles("failures.json", "successes.json", "status.json"),
             )
-        calls = [call.args[0] for call in gh.call_args_list]
+        calls = [call.args[0] for call in github_cli.call_args_list]
         self.assertEqual([call[2] for call in calls if call[:2] == ["issue", "close"]], ["1"])
         self.assertEqual([call[2] for call in calls if call[:2] == ["issue", "comment"]], ["2"])
         self.assertFalse(any(call[:2] == ["issue", "create"] for call in calls))
@@ -796,13 +800,14 @@ class ReportingIntegrationTests(TemporaryTests):
                 patch.object(
                     issues, "get_all_open_test_issues", return_value=[issue(7, "./one", "TestAccX")]
                 ),
-                patch.object(issues, "run_gh_command", side_effect=github_response) as gh,
+                patch.object(issues, "run_gh_command", side_effect=github_response) as github_cli,
                 patch.object(issues.time, "sleep"),
             ):
                 issues.process_test_failures(
-                    "o", "r", "1", "test-failures.json", "test-successes.json"
+                    issues.WorkflowRun("o", "r", "1"),
+                    issues.ResultFiles("test-failures.json", "test-successes.json"),
                 )
-            calls = [call.args[0] for call in gh.call_args_list]
+            calls = [call.args[0] for call in github_cli.call_args_list]
             self.assertFalse([c for c in calls if c[:2] == ["issue", "create"]], calls)
             self.assertEqual([c[2] for c in calls if c[:2] == ["issue", "comment"]], ["7"])
 
@@ -876,11 +881,11 @@ class DetectionTests(TemporaryTests):
                 detector,
                 "run_gh_command",
                 return_value=json.dumps([{"jobs": [job()]}, {"jobs": [job()]}]),
-            ) as gh,
+            ) as github_cli,
         ):
             self.assertEqual(len(detector.get_workflow_jobs("o", "r", "1")), 2)
-        self.assertIn("/attempts/2/jobs?per_page=100", gh.call_args.args[0][1])
-        self.assertIn("--slurp", gh.call_args.args[0])
+        self.assertIn("/attempts/2/jobs?per_page=100", github_cli.call_args.args[0][1])
+        self.assertIn("--slurp", github_cli.call_args.args[0])
 
     def test_inventory_error_does_not_emit_false_empty_success(self):
         """Verify inventory error does not emit false empty success."""
@@ -916,12 +921,12 @@ class DetectionTests(TemporaryTests):
     def test_issue_body_and_recurrence_include_evidence(self):
         """Verify issue body and recurrence include evidence."""
         failure = detector.analyze_job_failure(job())
-        with patch.object(job_issues, "run_gh_command", return_value="url") as gh:
+        with patch.object(job_issues, "run_gh_command", return_value="url") as github_cli:
             job_issues.create_job_failure_issue("o", "r", failure, "date", "1", "url")
             job_issues.update_job_failure_issue("o", "r", "7", failure, "date", "1", "url")
         bodies = [
             call.args[0][call.args[0].index("--body") + 1]
-            for call in gh.call_args_list
+            for call in github_cli.call_args_list
             if "--body" in call.args[0]
         ]
         self.assertEqual(len(bodies), 2)
