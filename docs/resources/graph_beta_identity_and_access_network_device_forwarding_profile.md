@@ -80,7 +80,7 @@ resource "microsoft365_graph_beta_identity_and_access_network_device_forwarding_
 Required:
 
 - `membership` (String) `all` assigns all devices, `enumerated` assigns the listed IDs, `none` assigns nothing.
-- `platforms` (Set of String) Device platforms, at least one. Values: `windows`, `macOS`, `android`, `iOS`. The Microsoft Entra admin center offers only `windows`.
+- `platforms` (Set of String) Device platforms, at least one. Values: `windows`, `macOS`, `android`, `iOS`. Graph currently accepts only `windows` on Device Access profiles and rejects other platforms with 400.
 
 Optional:
 

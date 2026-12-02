@@ -12,6 +12,6 @@ resource "microsoft365_graph_beta_identity_and_access_network_device_forwarding_
 
   assignment_rules = {
     membership = "all"
-    platforms  = ["windows", "macOS"]
+    platforms  = ["windows"]
   }
 }
