@@ -81,8 +81,8 @@ def export_to_github_env(key: str, value: str) -> None:
     """
     github_env = os.environ.get("GITHUB_ENV")
     if github_env:
-        with open(github_env, "a", encoding="utf-8") as handle:
-            handle.write(f"{key}={value}\n")
+        with open(github_env, "a", encoding="utf-8") as f:
+            f.write(f"{key}={value}\n")
 
 
 def map_credentials(service: str) -> None:
