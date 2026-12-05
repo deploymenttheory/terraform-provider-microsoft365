@@ -20,7 +20,7 @@ require (
 	github.com/lithammer/fuzzysearch v1.1.8
 	github.com/microsoft/kiota-abstractions-go v1.12.2
 	github.com/microsoft/kiota-http-go v1.7.0
-	github.com/microsoft/kiota-serialization-json-go v1.1.5
+	github.com/microsoft/kiota-serialization-json-go v1.1.6
 	github.com/microsoftgraph/msgraph-beta-sdk-go v0.169.0
 	github.com/microsoftgraph/msgraph-sdk-go v1.107.0
 	github.com/microsoftgraph/msgraph-sdk-go-core v1.4.1
