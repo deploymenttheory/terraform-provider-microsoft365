@@ -2307,6 +2307,8 @@ func TestUnitResourceConditionalAccessPolicy_43_CAU014(t *testing.T) {
 					// Conditions - Client Applications
 					check.That(resourceType+".cau014_block_managed_identity_risk").Key("conditions.client_applications.include_service_principals.#").HasValue("1"),
 					check.That(resourceType+".cau014_block_managed_identity_risk").Key("conditions.client_applications.include_service_principals.*").ContainsTypeSetElement("14ddb4bd-2aee-4603-86d2-467e438cda0a"),
+					check.That(resourceType+".cau014_block_managed_identity_risk").Key("conditions.client_applications.include_agent_id_service_principals.#").HasValue("0"),
+					check.That(resourceType+".cau014_block_managed_identity_risk").Key("conditions.client_applications.exclude_agent_id_service_principals.#").HasValue("0"),
 
 					// Grant Controls
 					check.That(resourceType+".cau014_block_managed_identity_risk").Key("grant_controls.operator").HasValue("OR"),

@@ -87,6 +87,23 @@ func nullDeviceListResponse(request map[string]any) *http.Response {
 	return nil
 }
 
+// Live POST and PATCH probes for issue #5066 return schema error 1007 when
+// either agent-principal list is null. Omitted and empty lists are distinct.
+func nullAgentPrincipalListResponse(request map[string]any) *http.Response {
+	conditions, _ := request["conditions"].(map[string]any)
+	clients, _ := conditions["clientApplications"].(map[string]any)
+	for _, field := range []string{"includeAgentIdServicePrincipals", "excludeAgentIdServicePrincipals"} {
+		if value, present := clients[field]; present && value == nil {
+			response, _ := httpmock.NewJsonResponse(400, map[string]any{"error": map[string]any{
+				"code": "BadRequest", "message": malformedMessage,
+				"innerError": map[string]any{"message": "1007: Incoming ConditionalAccessPolicy object is null or does not match the schema of ConditionalAccessPolicy type."},
+			}})
+			return response
+		}
+	}
+	return nil
+}
+
 // deduplicateArraysInResponse recursively deduplicates arrays in a map to match Terraform's Set behavior
 func deduplicateArraysInResponse(obj map[string]any) {
 	for key, value := range obj {
@@ -157,6 +174,9 @@ func (m *ConditionalAccessPolicyMock) RegisterMocks() {
 		if resp := nullDeviceListResponse(requestBody); resp != nil {
 			return resp, nil
 		}
+		if resp := nullAgentPrincipalListResponse(requestBody); resp != nil {
+			return resp, nil
+		}
 
 		// Determine which JSON file to load based on displayName
 		displayName, ok := requestBody["displayName"].(string)
@@ -224,6 +244,9 @@ func (m *ConditionalAccessPolicyMock) RegisterMocks() {
 			return httpmock.NewStringResponse(400, `{"error":{"code":"BadRequest","message":"Invalid request body"}}`), nil
 		}
 		if resp := nullDeviceListResponse(requestBody); resp != nil {
+			return resp, nil
+		}
+		if resp := nullAgentPrincipalListResponse(requestBody); resp != nil {
 			return resp, nil
 		}
 

@@ -36,9 +36,7 @@
           "all"
         ],
         "clientApplications": {
-          "excludeAgentIdServicePrincipals": null,
           "excludeServicePrincipals": [],
-          "includeAgentIdServicePrincipals": null,
           "includeServicePrincipals": [
             "{uuid-1}"
           ]
