@@ -1,5 +1,5 @@
 ---
-page_title: "microsoft365_graph_beta_identity_and_access_admin_consent_request_policy Resource - microsoft365"
+page_title: "microsoft365_graph_beta_identity_and_access_admin_consent_request_policy Resource - terraform-provider-microsoft365"
 subcategory: "Identity and Access"
 description: |-
   Manages the tenant-wide admin consent request policy using Microsoft Graph beta /policies/adminConsentRequestPolicy. Create and update configure the existing singleton with PUT. Destroy releases Terraform management and retains the tenant policy. Manage only one instance per tenant across all Terraform states.

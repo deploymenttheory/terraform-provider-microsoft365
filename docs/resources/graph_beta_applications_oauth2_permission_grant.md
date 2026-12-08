@@ -1,5 +1,5 @@
 ---
-page_title: "microsoft365_graph_beta_applications_oauth2_permission_grant Resource - microsoft365"
+page_title: "microsoft365_graph_beta_applications_oauth2_permission_grant Resource - terraform-provider-microsoft365"
 subcategory: "Applications"
 description: |-
   Manages one delegated permission grant using /oauth2PermissionGrants on Microsoft Graph beta. A grant owns the complete set of scopes for a client service principal, resource service principal and consent identity. Import existing consent before managing it; do not manage individual scopes of the same grant in separate resources. Changing either service principal or the consent identity replaces the grant. Graph beta requires legacy creation timestamps but ignores their values; these do not provide grant-expiration controls.

@@ -57,8 +57,6 @@ resource "microsoft365_graph_beta_applications_token_lifetime_policy" "org_defau
 
 ### Read-Only
 
-- `description` (String) Read-only inherited policy description. Microsoft Graph does not support writing this property for token lifetime policies; omit it from configuration.
-
 - `deleted_date_time` (String) The date and time the policy was deleted. Null if the policy has not been deleted.
 - `description` (String) Read-only inherited policy description. Microsoft Graph does not support writing this property for token lifetime policies; omit it from configuration.
 - `id` (String) The unique identifier of the token lifetime policy.

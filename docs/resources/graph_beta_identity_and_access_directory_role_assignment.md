@@ -1,5 +1,5 @@
 ---
-page_title: "microsoft365_graph_beta_identity_and_access_directory_role_assignment Resource - microsoft365"
+page_title: "microsoft365_graph_beta_identity_and_access_directory_role_assignment Resource - terraform-provider-microsoft365"
 subcategory: "Identity and Access"
 description: |-
   Manages a permanent active Microsoft Entra directory role assignment at tenant scope using Microsoft Graph beta /roleManagement/directory/roleAssignments. This grants active access; it does not create PIM eligibility or a scheduled assignment. Changing the role or principal replaces the assignment.

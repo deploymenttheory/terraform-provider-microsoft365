@@ -1,5 +1,5 @@
 ---
-page_title: "microsoft365_graph_beta_identity_and_access_cross_tenant_access_partner_sync_settings Resource - microsoft365"
+page_title: "microsoft365_graph_beta_identity_and_access_cross_tenant_access_partner_sync_settings Resource - terraform-provider-microsoft365"
 subcategory: "Identity and Access"
 description: |-
   Manages the cross-tenant identity synchronization policy for a partner tenant in Microsoft Entra ID using the /policies/crossTenantAccessPolicy/partners/{id}/identitySynchronization endpoint. One resource manages inbound user and group synchronization together, because Graph stores both in a single policy object. This is the configuration Microsoft Entra multitenant organization (MTO) and cross-tenant synchronization use to allow a partner tenant to sync users and groups into your tenant.

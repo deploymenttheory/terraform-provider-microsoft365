@@ -1,5 +1,5 @@
 ---
-page_title: "microsoft365_graph_beta_identity_and_access_network_forwarding_options Resource - microsoft365"
+page_title: "microsoft365_graph_beta_identity_and_access_network_forwarding_options Resource - terraform-provider-microsoft365"
 subcategory: "Identity and Access"
 description: |-
   Manages Microsoft Entra Global Secure Access DNS forwarding using Microsoft Graph beta /networkAccess/settings/forwardingOptions. Initial apply updates the existing tenant-wide settings; destroy removes Terraform state only and leaves the remote settings unchanged. Manage one instance per tenant. Updates preserve unmanaged properties.

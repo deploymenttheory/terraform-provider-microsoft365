@@ -34,6 +34,7 @@ The following client `application` permissions are needed in order to use this r
 **Required:**
 - `AppRoleAssignment.ReadWrite.All`
 - `Application.Read.All`
+- `Application.ReadWrite.All`
 - `Directory.Read.All`
 
 **Optional:**

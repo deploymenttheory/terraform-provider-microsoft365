@@ -31,7 +31,7 @@ The following client `application` permissions are needed in order to use this r
 
 | Version | Status | Notes |
 |---------|--------|-------|
-| v0.42.0-alpha | Experimental | Initial release |
+| v0.58.0-alpha | Experimental | Initial release |
 
 ## Example Usage
 

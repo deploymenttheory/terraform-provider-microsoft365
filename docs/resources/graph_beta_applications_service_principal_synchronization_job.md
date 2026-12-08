@@ -1,5 +1,5 @@
 ---
-page_title: "microsoft365_graph_beta_applications_service_principal_synchronization_job Resource - microsoft365"
+page_title: "microsoft365_graph_beta_applications_service_principal_synchronization_job Resource - terraform-provider-microsoft365"
 subcategory: "Applications"
 description: |-
   Manages a service principal provisioning job through Microsoft Graph beta /servicePrincipals/{id}/synchronization/jobs. Jobs are created disabled by default. Set enabled = true only after configuring the target credentials and schema. Changing the parent or synchronization template replaces the job. Destroy deletes the job and its synchronization state, while retaining the parent application and accounts already provisioned to the target.

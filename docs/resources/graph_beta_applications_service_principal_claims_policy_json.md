@@ -1,5 +1,5 @@
 ---
-page_title: "microsoft365_graph_beta_applications_service_principal_claims_policy_json Resource - microsoft365"
+page_title: "microsoft365_graph_beta_applications_service_principal_claims_policy_json Resource - terraform-provider-microsoft365"
 subcategory: "Applications"
 description: |-
   Manages the complete custom claims policy of a SAML service principal through Microsoft Graph beta /servicePrincipals/{id}/claimsPolicy. JSON preserves polymorphic claims, attributes, conditions, ordered transformations, and fields not represented by the generated SDK. Create and update use full PUT. Destroy releases Terraform state and retains the policy because the endpoint does not support DELETE. Manage one policy resource per service principal across all states.

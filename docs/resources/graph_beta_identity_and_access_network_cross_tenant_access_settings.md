@@ -1,5 +1,5 @@
 ---
-page_title: "microsoft365_graph_beta_identity_and_access_network_cross_tenant_access_settings Resource - microsoft365"
+page_title: "microsoft365_graph_beta_identity_and_access_network_cross_tenant_access_settings Resource - terraform-provider-microsoft365"
 subcategory: "Identity and Access"
 description: |-
   Manages Microsoft Entra Global Secure Access universal tenant restrictions using the Microsoft Graph beta /networkAccess/settings/crossTenantAccess endpoint. This is separate from /policies/crossTenantAccessPolicy.

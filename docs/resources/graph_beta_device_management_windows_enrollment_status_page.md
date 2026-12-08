@@ -36,6 +36,7 @@ The following client `application` permissions are needed in order to use this r
 
 ```terraform
 resource "microsoft365_graph_beta_device_management_windows_enrollment_status_page" "with_assignments" {
+  priority                                                            = 10
   display_name                                                        = "example-windows-enrollment-status-page-with-assignments"
   description                                                         = "Test description for enrollment status page with assignments"
   show_installation_progress                                          = true
@@ -75,8 +76,10 @@ resource "microsoft365_graph_beta_device_management_windows_enrollment_status_pa
       group_id = microsoft365_graph_beta_groups_group.acc_test_group_1.id
     },
     {
-      type     = "groupAssignmentTarget"
-      group_id = microsoft365_graph_beta_groups_group.acc_test_group_2.id
+      type        = "groupAssignmentTarget"
+      group_id    = microsoft365_graph_beta_groups_group.acc_test_group_2.id
+      filter_id   = "00000000-0000-0000-0000-000000000001"
+      filter_type = "include"
     }
   ]
   timeouts = {
@@ -106,9 +109,10 @@ resource "microsoft365_graph_beta_device_management_windows_enrollment_status_pa
 
 ### Optional
 
-- `assignments` (Attributes Set) Assignments for the device configuration. Each assignment specifies the target group and schedule for script execution. (see [below for nested schema](#nestedatt--assignments))
+- `assignments` (Attributes Set) Assignments for the device configuration. Each assignment specifies the target group and supports group filters. (see [below for nested schema](#nestedatt--assignments))
 - `custom_error_message` (String) Set custom message when time limit or error occurs during initial device setup.
 - `description` (String) Optional description of the resource. Maximum length is 1500 characters.
+- `priority` (Number) Priority is used to break ties when a user or device is targeted by multiple profiles. Lower priority values take precedence.
 - `role_scope_tag_ids` (Set of String) Set of scope tag IDs for this Settings Catalog template profile.
 - `selected_mobile_app_ids` (Set of String) Selected applications to track the installation status. This collection can contain a maximum of 100 elements. Can only be used effectively when block_device_use_until_all_apps_and_profiles_are_installed is true.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
@@ -122,11 +126,13 @@ resource "microsoft365_graph_beta_device_management_windows_enrollment_status_pa
 
 Required:
 
-- `type` (String) Type of assignment target. Must be one of: 'allDevicesAssignmentTarget', 'allLicensedUsersAssignmentTarget', 'groupAssignmentTarget'.
+- `type` (String) Type of assignment target. Must be one of: 'allDevicesAssignmentTarget', 'allLicensedUsersAssignmentTarget', or 'groupAssignmentTarget'.
 
 Optional:
 
-- `group_id` (String) The Entra ID group ID to include or exclude in the assignment. Required when type is 'groupAssignmentTarget'.
+- `filter_id` (String) ID of the filter to apply to the assignment. Required when filter_type is 'include' or 'exclude'. Should be omitted when filter_type is 'none'.
+- `filter_type` (String) Type of filter to apply. Must be one of: 'include', 'exclude', or 'none'.
+- `group_id` (String) The Entra ID group ID to include in the assignment. Required when type is 'groupAssignmentTarget'.
 
 
 <a id="nestedatt--timeouts"></a>
