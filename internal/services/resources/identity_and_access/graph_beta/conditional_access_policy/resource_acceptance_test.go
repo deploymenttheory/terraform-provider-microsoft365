@@ -1,6 +1,7 @@
 package graphBetaConditionalAccessPolicy_test
 
 import (
+	"os"
 	"regexp"
 	"testing"
 	"time"
@@ -2554,7 +2555,9 @@ func TestAccResourceConditionalAccessPolicy_42_CAU013(t *testing.T) {
 
 // CAU014: CAU014-All
 func TestAccResourceConditionalAccessPolicy_43_CAU014(t *testing.T) {
-	t.Skip("CAU014 requires Workload Identities Premium license (servicePrincipalRiskLevels) which is not available in the test tenant")
+	if os.Getenv("TF_ACC_CA_WORKLOAD_IDENTITIES_PREMIUM") != "1" {
+		t.Skip("requires Workload Identities Premium; set TF_ACC_CA_WORKLOAD_IDENTITIES_PREMIUM=1 in a licensed tenant")
+	}
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -2599,6 +2602,8 @@ func TestAccResourceConditionalAccessPolicy_43_CAU014(t *testing.T) {
 					check.That(resourceType+".cau014_block_managed_identity_risk").Key("conditions.applications.include_applications.*").ContainsTypeSetElement("All"),
 					check.That(resourceType+".cau014_block_managed_identity_risk").Key("conditions.client_applications.include_service_principals.#").HasValue("1"),
 					check.That(resourceType+".cau014_block_managed_identity_risk").Key("conditions.client_applications.include_service_principals.0").Exists(),
+					check.That(resourceType+".cau014_block_managed_identity_risk").Key("conditions.client_applications.include_agent_id_service_principals.#").HasValue("0"),
+					check.That(resourceType+".cau014_block_managed_identity_risk").Key("conditions.client_applications.exclude_agent_id_service_principals.#").HasValue("0"),
 					check.That(resourceType+".cau014_block_managed_identity_risk").Key("grant_controls.operator").HasValue("OR"),
 					check.That(resourceType+".cau014_block_managed_identity_risk").Key("grant_controls.built_in_controls.#").HasValue("1"),
 					check.That(resourceType+".cau014_block_managed_identity_risk").Key("grant_controls.built_in_controls.*").ContainsTypeSetElement("block"),
