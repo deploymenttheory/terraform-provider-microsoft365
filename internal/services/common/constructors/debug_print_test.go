@@ -141,6 +141,77 @@ func TestDebugLogGraphObject_ProjectExamples(t *testing.T) {
 			want: `{"displayName":"Image \"production\"\nC:\\images\\日本語 <preview>","sourceImageResourceId":"/subscriptions/example/images/test","version":"1.0.0"}`,
 		},
 		{
+			// application_certificate_credential preserves existing credentials
+			// alongside the new certificate, including base64 key material.
+			name: "application_certificate_sibling_models_and_binary_key",
+			build: func(t *testing.T) (serialization.Parsable, []store.BackingStore) {
+				application := betamodels.NewApplication()
+				existing := betamodels.NewKeyCredential()
+				existing.SetDisplayName(new("existing"))
+				added := betamodels.NewKeyCredential()
+				added.SetDisplayName(new("added"))
+				added.SetKey([]byte{0, 1, 2, 255})
+				application.SetKeyCredentials([]betamodels.KeyCredentialable{existing, added})
+				existing.GetBackingStore().SetReturnOnlyChangedValues(true)
+				added.GetBackingStore().SetInitializationCompleted(false)
+				return application, backingStores(application, existing, added)
+			},
+			want: `{"@odata.type":"#microsoft.graph.application","keyCredentials":[{"displayName":"existing"},{"displayName":"added","key":"AAEC/w=="}]}`,
+		},
+		{
+			name: "application_certificate_remove_last_credential",
+			build: func(t *testing.T) (serialization.Parsable, []store.BackingStore) {
+				application := betamodels.NewApplication()
+				application.SetKeyCredentials([]betamodels.KeyCredentialable{})
+				return application, backingStores(application)
+			},
+			want: `{"@odata.type":"#microsoft.graph.application","keyCredentials":[]}`,
+		},
+		{
+			// The resource deliberately avoids this invalid Graph payload. The
+			// logger must expose a tracked null accurately rather than hide it.
+			name: "application_certificate_tracked_null_is_visible",
+			build: func(t *testing.T) (serialization.Parsable, []store.BackingStore) {
+				application := betamodels.NewApplication()
+				application.SetKeyCredentials(nil)
+				return application, backingStores(application)
+			},
+			want: `{"@odata.type":"#microsoft.graph.application","keyCredentials":null}`,
+		},
+		{
+			name: "application_certificate_shared_child_reference",
+			build: func(t *testing.T) (serialization.Parsable, []store.BackingStore) {
+				application := betamodels.NewApplication()
+				credential := betamodels.NewKeyCredential()
+				credential.SetDisplayName(new("shared"))
+				credential.GetBackingStore().SetReturnOnlyChangedValues(true)
+				application.SetKeyCredentials([]betamodels.KeyCredentialable{credential, credential})
+				return application, backingStores(application, credential)
+			},
+			want: `{"@odata.type":"#microsoft.graph.application","keyCredentials":[{"displayName":"shared"},{"displayName":"shared"}]}`,
+		},
+		{
+			// token_lifetime_policy sends JSON documents as strings, not nested
+			// objects. Explicit false is also a meaningful Graph value.
+			name: "token_lifetime_definition_string_and_false",
+			build: func(t *testing.T) (serialization.Parsable, []store.BackingStore) {
+				policy := betamodels.NewTokenLifetimePolicy()
+				policy.SetDefinition([]string{`{"TokenLifetimePolicy":{"Version":1,"AccessTokenLifetime":"01:00:00"}}`})
+				policy.SetIsOrganizationDefault(new(false))
+				return policy, backingStores(policy)
+			},
+			want: `{"@odata.type":"#microsoft.graph.tokenLifetimePolicy","definition":["{\"TokenLifetimePolicy\":{\"Version\":1,\"AccessTokenLifetime\":\"01:00:00\"}}"],"isOrganizationDefault":false}`,
+		},
+		{
+			// cross_tenant_access_partner_settings/inheritance.go uses a plain
+			// Parsable for this live-verified inheritance shape, without a store.
+			name: "non_backed_inherited_consent_serializer",
+			build: func(t *testing.T) (serialization.Parsable, []store.BackingStore) {
+				return inheritedConsentExample{}, nil
+			},
+			want: `{"inboundAllowed":null,"outboundAllowed":null}`,
+		},
+		{
 			// applications/graph_beta/application_password_credential wraps a
 			// nested model in a generated action request body.
 			name: "application_add_password_action_body",
@@ -163,6 +234,74 @@ func TestDebugLogGraphObject_ProjectExamples(t *testing.T) {
 			assertDebugMatchesRequest(t, model, backing, tc.want)
 		})
 	}
+}
+
+func TestDebugLogGraphObject_ModelMutationsRemainVisible(t *testing.T) {
+	application := betamodels.NewApplication()
+	for _, tc := range []struct {
+		name string
+		uris []string
+		want string
+	}{
+		{"add", []string{"api://one", "api://two"}, `{"@odata.type":"#microsoft.graph.application","identifierUris":["api://one","api://two"]}`},
+		{"remove_one", []string{"api://two"}, `{"@odata.type":"#microsoft.graph.application","identifierUris":["api://two"]}`},
+		{"remove_last", []string{}, `{"@odata.type":"#microsoft.graph.application","identifierUris":[]}`},
+		{"tracked_clear", nil, `{"@odata.type":"#microsoft.graph.application","identifierUris":null}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			application.SetIdentifierUris(tc.uris)
+			assertDebugMatchesRequest(t, application, backingStores(application), tc.want)
+		})
+	}
+}
+
+func TestDebugLogGraphObject_CollectionFailurePreservesAllSiblings(t *testing.T) {
+	for invalidIndex := range 3 {
+		t.Run(fmt.Sprintf("invalid_child_%d", invalidIndex), func(t *testing.T) {
+			application := betamodels.NewApplication()
+			credentials := make([]betamodels.KeyCredentialable, 3)
+			for i := range credentials {
+				credential := betamodels.NewKeyCredential()
+				credential.SetDisplayName(new(fmt.Sprintf("certificate %d", i)))
+				credential.GetBackingStore().SetInitializationCompleted(i%2 == 0)
+				credential.GetBackingStore().SetReturnOnlyChangedValues(i%2 != 0)
+				credentials[i] = credential
+			}
+			// Assign the unsupported value while tracking is enabled, then restore
+			// the child's original flag. Siblings before and after it must survive.
+			invalid := credentials[invalidIndex]
+			initialized := invalid.GetBackingStore().GetInitializationCompleted()
+			invalid.GetBackingStore().SetInitializationCompleted(true)
+			invalid.SetAdditionalData(map[string]any{"unsupported": make(chan int)})
+			invalid.GetBackingStore().SetInitializationCompleted(initialized)
+			application.SetKeyCredentials(credentials)
+			backing := backingStores(application, credentials[0], credentials[1], credentials[2])
+			before := snapshotBackingStores(backing)
+			var output bytes.Buffer
+			ctx := tflogtest.RootLogger(context.Background(), &output)
+			var unsupported *json.UnsupportedTypeError
+			require.ErrorAs(t, constructors.DebugLogGraphObject(ctx, "invalid certificate collection", application), &unsupported)
+			require.Empty(t, output.String())
+			require.Equal(t, before, snapshotBackingStores(backing))
+		})
+	}
+}
+
+// Matches the plain serializer used for inherited automatic user consent in
+// cross_tenant_access_partner_settings. It intentionally has no backing store.
+type inheritedConsentExample struct{}
+
+func (inheritedConsentExample) GetFieldDeserializers() map[string]func(serialization.ParseNode) error {
+	return nil
+}
+
+func (inheritedConsentExample) Serialize(writer serialization.SerializationWriter) error {
+	for _, field := range []string{"inboundAllowed", "outboundAllowed"} {
+		if err := writer.WriteNullValue(field); err != nil {
+			return fmt.Errorf("serialize inherited consent %s: %w", field, err)
+		}
+	}
+	return nil
 }
 
 func TestDebugLogGraphObject_NilObjectDoesNotLogPartialJSON(t *testing.T) {

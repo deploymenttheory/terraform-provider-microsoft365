@@ -3,6 +3,7 @@ package constructors
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/microsoft/kiota-abstractions-go/serialization"
@@ -66,7 +67,7 @@ func DebugLogGraphObject(ctx context.Context, message string, object serializati
 			if backed, ok := value.(store.BackedModel); ok && backed.GetBackingStore() != nil {
 				for _, key := range backed.GetBackingStore().EnumerateKeysForValuesChangedToNil() {
 					if err := writer.WriteNullValue(key); err != nil {
-						return err
+						return fmt.Errorf("serialize tracked null %q for Graph debug log: %w", key, err)
 					}
 				}
 			}
