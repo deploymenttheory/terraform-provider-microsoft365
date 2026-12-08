@@ -1,0 +1,2 @@
+# {resource_id}
+terraform import microsoft365_graph_beta_device_and_app_management_android_managed_app_protection.example android-managed-app-protection-policy-id

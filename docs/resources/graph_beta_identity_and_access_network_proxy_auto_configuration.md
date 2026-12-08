@@ -1,5 +1,5 @@
 ---
-page_title: "microsoft365_graph_beta_identity_and_access_network_proxy_auto_configuration Resource - microsoft365"
+page_title: "microsoft365_graph_beta_identity_and_access_network_proxy_auto_configuration Resource - terraform-provider-microsoft365"
 subcategory: "Identity and Access"
 description: |-
   Manages the name, JavaScript content and availability of a hosted custom PAC file using /networkAccess/explicitForwardProxyConfig/proxyAutoConfigurationFiles. Initial apply creates a file; destroy deletes it.

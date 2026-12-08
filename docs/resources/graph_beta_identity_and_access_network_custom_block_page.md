@@ -1,5 +1,5 @@
 ---
-page_title: "microsoft365_graph_beta_identity_and_access_network_custom_block_page Resource - microsoft365"
+page_title: "microsoft365_graph_beta_identity_and_access_network_custom_block_page Resource - terraform-provider-microsoft365"
 subcategory: "Identity and Access"
 description: |-
   Manages the Microsoft Entra Global Secure Access custom block page using /networkAccess/settings/customBlockPage. This is a tenant-wide singleton: initial apply and updates use PATCH to configure existing settings. Destroy removes the resource from Terraform state only, leaving the remote settings unchanged. Manage only one instance per tenant.

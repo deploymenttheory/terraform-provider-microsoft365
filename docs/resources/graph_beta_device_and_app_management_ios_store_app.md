@@ -99,7 +99,7 @@ resource "microsoft365_graph_beta_device_and_app_management_ios_store_app" "exam
 - `categories` (Set of String) The list of categories for this app. You can use either the predefined Intune category names like 'Business', 'Productivity', etc., or provide specific category UUIDs.
 - `developer` (String) The developer of the app.
 - `information_url` (String) The more information Url.
-- `is_featured` (Boolean) The value indicating whether the app is marked as featured by the admin.
+- `is_featured` (Boolean) The value indicating whether the app is marked as featured by the admin. When omitted, the value the service reports is used.
 - `notes` (String) Notes for the app.
 - `owner` (String) The owner of the app.
 - `privacy_information_url` (String) The privacy statement Url.

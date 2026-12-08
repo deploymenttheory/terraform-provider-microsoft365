@@ -548,7 +548,7 @@ Optional:
 Optional:
 
 - `is_removable` (Boolean) When TRUE, indicates that the app can be uninstalled by the user. When FALSE, indicates that the app cannot be uninstalled by the user. Only supported when `intent` is `required`; the Intune service rejects this setting for every other intent. When omitted the setting is not sent and the service default (TRUE) applies.
-- `prevent_managed_app_backup` (Boolean) When TRUE, indicates that the app should not be backed up to iCloud. When FALSE, indicates that the app may be backed up to iCloud. Cannot be set when `intent` is `uninstall`. When omitted the setting is not sent and the service default (FALSE) applies.
+- `prevent_managed_app_backup` (Boolean) When TRUE, indicates that the app should not be backed up to iCloud. When FALSE, indicates that the app may be backed up to iCloud. Cannot be set when `intent` is `uninstall` or `availableWithoutEnrollment`. When omitted the setting is not sent and the service default (FALSE) applies.
 - `uninstall_on_device_removal` (Boolean) When TRUE, indicates that the app should be uninstalled when the device is removed from Intune. When FALSE, indicates that the app will not be uninstalled when the device is removed from Intune. Cannot be set when `intent` is `uninstall`. When omitted the setting is not sent and the service default (TRUE) applies.
 - `vpn_configuration_id` (String) This is the unique identifier (Id) of the VPN Configuration to apply to the app.
 
@@ -598,7 +598,7 @@ Optional:
 
 Optional:
 
-- `auto_update_settings` (Attributes) The auto-update settings to apply for this app assignment. (see [below for nested schema](#nestedatt--settings--win32_catalog--auto_update_settings))
+- `auto_update_settings` (Attributes) The auto-update settings to apply for this app assignment. Only supported when `intent` is `available`; the Intune service rejects it for every other intent. (see [below for nested schema](#nestedatt--settings--win32_catalog--auto_update_settings))
 - `delivery_optimization_priority` (String) The delivery optimization priority for this app assignment. This setting is not supported in National Cloud environments. Possible values are:
 
 - **notConfigured**: Not configured or background normal delivery optimization priority
@@ -649,7 +649,7 @@ Optional:
 
 Optional:
 
-- `auto_update_settings` (Attributes) The auto-update settings to apply for this app assignment. (see [below for nested schema](#nestedatt--settings--win32_lob--auto_update_settings))
+- `auto_update_settings` (Attributes) The auto-update settings to apply for this app assignment. Only supported when `intent` is `available`; the Intune service rejects it for every other intent. (see [below for nested schema](#nestedatt--settings--win32_lob--auto_update_settings))
 - `delivery_optimization_priority` (String) The delivery optimization priority for this app assignment. This setting is notsupported in National Cloud environments. Possible values are: notConfigured, foreground.- **notConfigured**: Not configured or background normal delivery optimization priority.
 - **foreground**: Foreground delivery optimization priority.
 - `install_time_settings` (Attributes) The install time settings to apply for this app assignment. (see [below for nested schema](#nestedatt--settings--win32_lob--install_time_settings))

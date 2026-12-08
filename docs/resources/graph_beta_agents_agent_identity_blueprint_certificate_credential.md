@@ -20,7 +20,6 @@ Manages a certificate credential for an Agent Identity Blueprint application usi
 The following client `application` permissions are needed in order to use this resource:
 
 **Required:**
-- `AgentIdentityBlueprint.Read.All`
 - `Application.Read.All`
 - `Application.ReadWrite.All`
 - `Directory.Read.All`

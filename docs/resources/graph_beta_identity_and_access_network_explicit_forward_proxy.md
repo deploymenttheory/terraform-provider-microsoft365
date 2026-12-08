@@ -1,5 +1,5 @@
 ---
-page_title: "microsoft365_graph_beta_identity_and_access_network_explicit_forward_proxy Resource - microsoft365"
+page_title: "microsoft365_graph_beta_identity_and_access_network_explicit_forward_proxy Resource - terraform-provider-microsoft365"
 subcategory: "Identity and Access"
 description: |-
   Manages Microsoft Entra Global Secure Access Explicit Forward Proxy using /networkAccess/explicitForwardProxyConfig. Initial apply updates the existing tenant-wide settings; destroy removes Terraform state only and leaves the remote settings unchanged. Manage one instance per tenant. Updates preserve Private Access, mTLS and other unmanaged properties.
