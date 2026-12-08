@@ -462,11 +462,11 @@ func constructClientApplications(ctx context.Context, data *ConditionalAccessCli
 		return nil, fmt.Errorf("failed to convert exclude service principals: %w", err)
 	}
 
-	if err := convert.FrameworkToGraphStringSet(ctx, data.IncludeAgentIdServicePrincipals, clientApplications.SetIncludeAgentIdServicePrincipals); err != nil {
+	if err := convert.FrameworkToGraphStringSetOmitUnset(ctx, data.IncludeAgentIdServicePrincipals, clientApplications.SetIncludeAgentIdServicePrincipals); err != nil {
 		return nil, fmt.Errorf("failed to convert include agent id service principals: %w", err)
 	}
 
-	if err := convert.FrameworkToGraphStringSet(ctx, data.ExcludeAgentIdServicePrincipals, clientApplications.SetExcludeAgentIdServicePrincipals); err != nil {
+	if err := convert.FrameworkToGraphStringSetOmitUnset(ctx, data.ExcludeAgentIdServicePrincipals, clientApplications.SetExcludeAgentIdServicePrincipals); err != nil {
 		return nil, fmt.Errorf("failed to convert exclude agent id service principals: %w", err)
 	}
 
