@@ -30,6 +30,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  module-tidy:
+    name: 'Verify Go module files are tidy'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - name: Harden Runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Check Out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Run release module tidy check
+        run: |
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
+
   plan-lint:
     name: '📋 Plan lint partitions'
     runs-on: ubuntu-24.04-arm
