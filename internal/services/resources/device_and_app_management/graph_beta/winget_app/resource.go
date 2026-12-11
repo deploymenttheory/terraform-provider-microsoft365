@@ -108,13 +108,23 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 			"display_name": schema.StringAttribute{
 				Computed: true,
 				Optional: true,
+				// Optional+Computed: when omitted from config, keep the value from state instead of
+				// showing "(known after apply)" on every update of an unrelated attribute.
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 				MarkdownDescription: "The title of the WinGet app imported from the Microsoft Store for Business." +
 					"This field value must match the expected title of the app in the Microsoft Store for Business associated with the `package_identifier`." +
 					"This field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.",
 			},
 			"description": schema.StringAttribute{
-				Optional:            true,
-				Computed:            true,
+				Optional: true,
+				Computed: true,
+				// Optional+Computed: when omitted from config, keep the value from state instead of
+				// showing "(known after apply)" on every update of an unrelated attribute.
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 				MarkdownDescription: "The description of the resource. Maximum length is 1500 characters. This field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.",
 				Validators: []validator.String{
 					stringvalidator.LengthAtMost(10000),
@@ -123,6 +133,11 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 			"publisher": schema.StringAttribute{
 				Computed: true,
 				Optional: true,
+				// Optional+Computed: when omitted from config, keep the value from state instead of
+				// showing "(known after apply)" on every update of an unrelated attribute.
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 				MarkdownDescription: "The publisher of the WinGet/ Microsoft Store for Business app." +
 					"This field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.",
 			},
