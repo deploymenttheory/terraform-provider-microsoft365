@@ -2,6 +2,7 @@ package graphBetaWinGetApp
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"strings"
 
@@ -64,8 +65,9 @@ func MapRemoteResourceStateToTerraform(ctx context.Context, data *WinGetAppResou
 				"value": types.StringType,
 			},
 			map[string]attr.Value{
-				"type":  convert.GraphToFrameworkString(largeIcon.GetTypeEscaped()),
-				"value": convert.GraphToFrameworkBytes(largeIcon.GetValue()),
+				"type": convert.GraphToFrameworkString(largeIcon.GetTypeEscaped()),
+				// Stored base64-encoded, the same form the config takes and constructResource decodes.
+				"value": largeIconValueToFramework(largeIcon.GetValue()),
 			},
 		)
 	} else {
@@ -83,4 +85,12 @@ func MapRemoteResourceStateToTerraform(ctx context.Context, data *WinGetAppResou
 
 	tflog.Debug(ctx, fmt.Sprintf("Finished stating resource %s with id %s", ResourceName, data.ID.ValueString()))
 
+}
+
+// largeIconValueToFramework encodes the raw icon bytes Graph returns as base64.
+func largeIconValueToFramework(value []byte) types.String {
+	if value == nil {
+		return types.StringNull()
+	}
+	return types.StringValue(base64.StdEncoding.EncodeToString(value))
 }

@@ -9,9 +9,7 @@ import (
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/constructors"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/convert"
 	utils "github.com/deploymenttheory/terraform-provider-microsoft365/internal/utilities/common"
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models"
 )
@@ -87,15 +85,14 @@ func constructResource(ctx context.Context, data *WinGetAppResourceModel, isUpda
 		convert.FrameworkToGraphString(data.Publisher, requestBody.SetPublisher)
 		convert.FrameworkToGraphString(data.DisplayName, requestBody.SetDisplayName)
 
-		if !data.LargeIcon.IsNull() {
+		if !data.LargeIcon.IsNull() && !data.LargeIcon.IsUnknown() {
 			largeIcon := graphmodels.NewMimeContent()
-			var iconData map[string]attr.Value
-			data.LargeIcon.As(context.Background(), &iconData, basetypes.ObjectAsOptions{})
+			iconData := data.LargeIcon.Attributes()
 
 			iconType := "image/png"
 			largeIcon.SetTypeEscaped(&iconType)
 
-			if valueVal, ok := iconData["value"].(types.String); ok {
+			if valueVal, ok := iconData["value"].(types.String); ok && !valueVal.IsNull() && !valueVal.IsUnknown() {
 				iconBytes, err := base64.StdEncoding.DecodeString(valueVal.ValueString())
 				if err != nil {
 					return nil, fmt.Errorf("failed to decode icon base64: %v", err)

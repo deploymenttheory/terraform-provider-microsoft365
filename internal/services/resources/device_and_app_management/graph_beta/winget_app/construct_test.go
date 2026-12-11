@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	serialization "github.com/microsoft/kiota-serialization-json-go"
+	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models"
 	"github.com/stretchr/testify/require"
 )
 
@@ -62,4 +63,25 @@ func TestUnitWinGetAppConstructUpdateOmitsRepositoryType(t *testing.T) {
 	require.NotContains(t, payload, "repositoryType")
 	require.NotContains(t, payload, "packageIdentifier")
 	require.Equal(t, "updated notes", payload["notes"])
+}
+
+// The icon read back from Graph must be sent back unchanged when the app is updated with
+// automatically_generate_metadata = false. Read used to store the raw bytes as a string, which the
+// update then failed to base64-decode.
+func TestUnitWinGetAppLargeIconRoundTrip(t *testing.T) {
+	iconBytes := []byte{0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n', 0x00, 0xff, 0xfe}
+	iconType := "image/png"
+	icon := graphmodels.NewMimeContent()
+	icon.SetTypeEscaped(&iconType)
+	icon.SetValue(iconBytes)
+	remote := graphmodels.NewWinGetApp()
+	remote.SetLargeIcon(icon)
+
+	model := winGetAppTestModel()
+	MapRemoteResourceStateToTerraform(context.Background(), &model, remote)
+
+	body, err := constructResource(context.Background(), &model, true)
+	require.NoError(t, err)
+	require.NotNil(t, body.GetLargeIcon())
+	require.Equal(t, iconBytes, body.GetLargeIcon().GetValue())
 }
