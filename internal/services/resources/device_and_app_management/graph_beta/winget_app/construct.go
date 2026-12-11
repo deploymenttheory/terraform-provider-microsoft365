@@ -103,11 +103,26 @@ func constructResource(ctx context.Context, data *WinGetAppResourceModel, isUpda
 	}
 
 	convert.FrameworkToGraphBool(data.IsFeatured, requestBody.SetIsFeatured)
-	convert.FrameworkToGraphString(data.PrivacyInformationUrl, requestBody.SetPrivacyInformationUrl)
-	convert.FrameworkToGraphString(data.InformationUrl, requestBody.SetInformationUrl)
-	convert.FrameworkToGraphString(data.Owner, requestBody.SetOwner)
-	convert.FrameworkToGraphString(data.Developer, requestBody.SetDeveloper)
-	convert.FrameworkToGraphString(data.Notes, requestBody.SetNotes)
+	// These attributes are Optional only. When one is removed from config the plan holds null, and
+	// leaving it out of the PATCH would keep the old remote value, so on update it is sent as an
+	// explicit null to clear it.
+	optionalStrings := []struct {
+		value  types.String
+		setter func(*string)
+	}{
+		{data.PrivacyInformationUrl, requestBody.SetPrivacyInformationUrl},
+		{data.InformationUrl, requestBody.SetInformationUrl},
+		{data.Owner, requestBody.SetOwner},
+		{data.Developer, requestBody.SetDeveloper},
+		{data.Notes, requestBody.SetNotes},
+	}
+	for _, field := range optionalStrings {
+		if isUpdate && field.value.IsNull() {
+			field.setter(nil)
+			continue
+		}
+		convert.FrameworkToGraphString(field.value, field.setter)
+	}
 	convert.FrameworkToGraphString(data.ManifestHash, requestBody.SetManifestHash)
 
 	if err := convert.FrameworkToGraphStringSet(ctx, data.RoleScopeTagIds, requestBody.SetRoleScopeTagIds); err != nil {
