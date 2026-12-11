@@ -118,10 +118,13 @@ func constructResource(ctx context.Context, data *WinGetAppResourceModel, isUpda
 		return nil, fmt.Errorf("failed to set role scope tags: %s", err)
 	}
 
-	additionalData := map[string]any{
-		"repositoryType": "microsoftStore",
+	// repositoryType can only be set when the app is created. Graph rejects it in a PATCH with
+	// "The property 'RepositoryType' cannot be patched.", so it is left out of update requests.
+	if !isUpdate {
+		requestBody.SetAdditionalData(map[string]any{
+			"repositoryType": "microsoftStore",
+		})
 	}
-	requestBody.SetAdditionalData(additionalData)
 
 	if err := constructors.DebugLogGraphObject(ctx, fmt.Sprintf("Final JSON to be sent to Graph API for resource %s", ResourceName), requestBody); err != nil {
 		tflog.Error(ctx, "Failed to debug log object", map[string]any{
