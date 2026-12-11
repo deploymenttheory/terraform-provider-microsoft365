@@ -74,33 +74,32 @@ func constructResource(ctx context.Context, data *WinGetAppResourceModel, isUpda
 		}
 	}
 
-	// When automatically_generate_metadata is false, the user supplies description, publisher,
-	// display_name, and large_icon directly in config. Unlike the store-fetch branch above, this
-	// must run on BOTH create and update - it was previously nested inside the `if !isUpdate` block,
-	// which meant edits to these fields after the initial create were silently dropped from the PATCH
-	// request. The remote value never changed to match config, so Terraform showed a perpetual diff
-	// on every subsequent plan no matter what the config said.
-	if !data.AutomaticallyGenerateMetadata.ValueBool() {
-		convert.FrameworkToGraphString(data.Description, requestBody.SetDescription)
-		convert.FrameworkToGraphString(data.Publisher, requestBody.SetPublisher)
-		convert.FrameworkToGraphString(data.DisplayName, requestBody.SetDisplayName)
+	// display_name, description, publisher and large_icon are sent whenever the plan has a known value,
+	// on both create and update and whatever automatically_generate_metadata is set to:
+	//   - On create with automatically_generate_metadata = true, a value set in config overrides the one
+	//     fetched from the store above. Otherwise the app would be created with the store value and the
+	//     read-back would not match the config.
+	//   - On update the store is never queried, so these fields have to come from the plan. Values the
+	//     config leaves out are kept from state by UseStateForUnknown, so re-sending them is a no-op.
+	convert.FrameworkToGraphString(data.Description, requestBody.SetDescription)
+	convert.FrameworkToGraphString(data.Publisher, requestBody.SetPublisher)
+	convert.FrameworkToGraphString(data.DisplayName, requestBody.SetDisplayName)
 
-		if !data.LargeIcon.IsNull() && !data.LargeIcon.IsUnknown() {
-			largeIcon := graphmodels.NewMimeContent()
-			iconData := data.LargeIcon.Attributes()
+	if !data.LargeIcon.IsNull() && !data.LargeIcon.IsUnknown() {
+		largeIcon := graphmodels.NewMimeContent()
+		iconData := data.LargeIcon.Attributes()
 
-			iconType := "image/png"
-			largeIcon.SetTypeEscaped(&iconType)
+		iconType := "image/png"
+		largeIcon.SetTypeEscaped(&iconType)
 
-			if valueVal, ok := iconData["value"].(types.String); ok && !valueVal.IsNull() && !valueVal.IsUnknown() {
-				iconBytes, err := base64.StdEncoding.DecodeString(valueVal.ValueString())
-				if err != nil {
-					return nil, fmt.Errorf("failed to decode icon base64: %v", err)
-				}
-				largeIcon.SetValue(iconBytes)
+		if valueVal, ok := iconData["value"].(types.String); ok && !valueVal.IsNull() && !valueVal.IsUnknown() {
+			iconBytes, err := base64.StdEncoding.DecodeString(valueVal.ValueString())
+			if err != nil {
+				return nil, fmt.Errorf("failed to decode icon base64: %v", err)
 			}
-			requestBody.SetLargeIcon(largeIcon)
+			largeIcon.SetValue(iconBytes)
 		}
+		requestBody.SetLargeIcon(largeIcon)
 	}
 
 	convert.FrameworkToGraphBool(data.IsFeatured, requestBody.SetIsFeatured)
