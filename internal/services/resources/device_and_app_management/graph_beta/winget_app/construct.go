@@ -37,7 +37,9 @@ func constructResource(ctx context.Context, data *WinGetAppResourceModel, isUpda
 				return nil, fmt.Errorf("failed to fetch store details for packageIdentifier '%s': %v", packageIdentifier, err)
 			}
 
-			if title == "" || description == "" || publisher == "" {
+			// A publisher set in config overrides the store value below, so a failed manifest lookup is fine then.
+			configPublisher := !data.Publisher.IsNull() && !data.Publisher.IsUnknown() && data.Publisher.ValueString() != ""
+			if title == "" || description == "" || (publisher == "" && !configPublisher) {
 				return nil, fmt.Errorf("incomplete store details for packageIdentifier '%s'. Missing required fields: Title='%s', Description='%s', Publisher='%s'", packageIdentifier, title, description, publisher)
 			}
 
@@ -89,21 +91,26 @@ func constructResource(ctx context.Context, data *WinGetAppResourceModel, isUpda
 	convert.FrameworkToGraphString(data.Publisher, requestBody.SetPublisher)
 	convert.FrameworkToGraphString(data.DisplayName, requestBody.SetDisplayName)
 
+	// Only send large_icon when its value is known. Otherwise an icon without bytes would replace the one
+	// downloaded from the store on create.
 	if !data.LargeIcon.IsNull() && !data.LargeIcon.IsUnknown() {
-		largeIcon := graphmodels.NewMimeContent()
 		iconData := data.LargeIcon.Attributes()
-
-		iconType := "image/png"
-		largeIcon.SetTypeEscaped(&iconType)
-
 		if valueVal, ok := iconData["value"].(types.String); ok && !valueVal.IsNull() && !valueVal.IsUnknown() {
 			iconBytes, err := base64.StdEncoding.DecodeString(valueVal.ValueString())
 			if err != nil {
 				return nil, fmt.Errorf("%w: %w", errInvalidLargeIcon, err)
 			}
+
+			iconType := "image/png"
+			if typeVal, ok := iconData["type"].(types.String); ok && !typeVal.IsNull() && !typeVal.IsUnknown() && typeVal.ValueString() != "" {
+				iconType = typeVal.ValueString()
+			}
+
+			largeIcon := graphmodels.NewMimeContent()
+			largeIcon.SetTypeEscaped(&iconType)
 			largeIcon.SetValue(iconBytes)
+			requestBody.SetLargeIcon(largeIcon)
 		}
-		requestBody.SetLargeIcon(largeIcon)
 	}
 
 	convert.FrameworkToGraphBool(data.IsFeatured, requestBody.SetIsFeatured)

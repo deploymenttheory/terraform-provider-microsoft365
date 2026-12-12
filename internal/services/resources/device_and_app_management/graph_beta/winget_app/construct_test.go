@@ -130,3 +130,30 @@ func TestUnitWinGetAppConstructClearsRemovedOptionalStrings(t *testing.T) {
 		require.NotContains(t, create, key)
 	}
 }
+
+// large_icon with an unknown value (e.g. only type set in config) must not be sent, or it would replace
+// the icon downloaded from the store on create with an empty one.
+func TestUnitWinGetAppConstructSkipsLargeIconWithoutValue(t *testing.T) {
+	model := winGetAppTestModel()
+	model.LargeIcon = types.ObjectValueMust(
+		map[string]attr.Type{"type": types.StringType, "value": types.StringType},
+		map[string]attr.Value{"type": types.StringValue("image/png"), "value": types.StringUnknown()},
+	)
+
+	body, err := constructResource(context.Background(), &model, true)
+	require.NoError(t, err)
+	require.Nil(t, body.GetLargeIcon())
+}
+
+// The icon MIME type comes from large_icon.type, so a non-PNG icon is not relabelled on update.
+func TestUnitWinGetAppConstructKeepsLargeIconType(t *testing.T) {
+	model := winGetAppTestModel()
+	model.LargeIcon = types.ObjectValueMust(
+		map[string]attr.Type{"type": types.StringType, "value": types.StringType},
+		map[string]attr.Value{"type": types.StringValue("image/jpeg"), "value": types.StringValue("/9j/4AAQ")},
+	)
+
+	body, err := constructResource(context.Background(), &model, true)
+	require.NoError(t, err)
+	require.Equal(t, "image/jpeg", *body.GetLargeIcon().GetTypeEscaped())
+}

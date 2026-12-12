@@ -74,9 +74,10 @@ func FetchStoreAppDetails(ctx context.Context, packageIdentifier string) (string
 	}
 	description = cleanDescription(description)
 
+	// The caller decides whether an empty publisher is acceptable (config may set it).
 	publisher, err := fetchStorePublisher(ctx, packageIdentifier)
 	if err != nil {
-		return "", "", "", "", err
+		tflog.Warn(ctx, "Failed to read the publisher from the store manifest", map[string]any{"error": err.Error()})
 	}
 
 	return title, imageURL, description, publisher, nil
