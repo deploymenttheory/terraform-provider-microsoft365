@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -108,13 +109,23 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 			"display_name": schema.StringAttribute{
 				Computed: true,
 				Optional: true,
+				// Optional+Computed: when omitted from config, keep the value from state instead of
+				// showing "(known after apply)" on every update of an unrelated attribute.
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 				MarkdownDescription: "The title of the WinGet app imported from the Microsoft Store for Business." +
 					"This field value must match the expected title of the app in the Microsoft Store for Business associated with the `package_identifier`." +
 					"This field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.",
 			},
 			"description": schema.StringAttribute{
-				Optional:            true,
-				Computed:            true,
+				Optional: true,
+				Computed: true,
+				// Optional+Computed: when omitted from config, keep the value from state instead of
+				// showing "(known after apply)" on every update of an unrelated attribute.
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 				MarkdownDescription: "The description of the resource. Maximum length is 1500 characters. This field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.",
 				Validators: []validator.String{
 					stringvalidator.LengthAtMost(10000),
@@ -123,6 +134,11 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 			"publisher": schema.StringAttribute{
 				Computed: true,
 				Optional: true,
+				// Optional+Computed: when omitted from config, keep the value from state instead of
+				// showing "(known after apply)" on every update of an unrelated attribute.
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
 				MarkdownDescription: "The publisher of the WinGet/ Microsoft Store for Business app." +
 					"This field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.",
 			},
@@ -163,8 +179,11 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 				Optional:            true,
 				Computed:            true,
 				MarkdownDescription: "The value indicating whether the app is marked as featured by the admin. Default is false.",
+				// BoolDefaultValue only fills a null plan value; an omitted Optional+Computed value plans as
+				// unknown, so UseStateForUnknown keeps it from showing "(known after apply)" on every update.
 				PlanModifiers: []planmodifier.Bool{
 					planmodifiers.BoolDefaultValue(false),
+					boolplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"privacy_information_url": schema.StringAttribute{
@@ -232,17 +251,17 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 				},
 				Attributes: map[string]schema.Attribute{
 					"type": schema.StringAttribute{
-						Computed:            true,
-						Optional:            true,
+						Computed: true,
+						Optional: true,
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.UseStateForUnknown(),
 						},
 						MarkdownDescription: "The MIME type of the app's large icon, automatically populated based on the `package_identifier` when `automatically_generate_metadata` is true. Example: `image/png`",
 					},
 					"value": schema.StringAttribute{
-						Computed:            true,
-						Optional:            true,
-						Sensitive:           true, // not sensitive in a true sense, but we don't want to show the icon base64 encode in the plan.
+						Computed:  true,
+						Optional:  true,
+						Sensitive: true, // not sensitive in a true sense, but we don't want to show the icon base64 encode in the plan.
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.UseStateForUnknown(),
 						},
@@ -260,9 +279,8 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 			},
 			"last_modified_date_time": schema.StringAttribute{
 				Computed: true,
-				PlanModifiers: []planmodifier.String{
-					planmodifiers.UseStateForUnknownString(),
-				},
+				// No UseStateForUnknown: Graph changes this on every update, so keeping the prior
+				// value in the plan fails the apply with "Provider produced inconsistent result".
 				MarkdownDescription: "The date and time the app was last modified. This property is read-only.",
 			},
 			"upload_state": schema.Int32Attribute{

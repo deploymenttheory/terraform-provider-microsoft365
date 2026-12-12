@@ -3,6 +3,7 @@ package graphBetaWinGetApp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"io"
@@ -73,20 +74,67 @@ func FetchStoreAppDetails(ctx context.Context, packageIdentifier string) (string
 	}
 	description = cleanDescription(description)
 
-	// Extract app publisher
-	publisher := parseJSONLD(ctx, doc, "author")
-	if publisher == "" {
-		publisherSelectors := []htmlSelector{
-			{"meta[name='application-name']", "content"},
-			{"meta[property='og:site_name']", "content"},
-		}
-		publisher, err = trySelectors(ctx, doc, publisherSelectors, "publisher")
-		if err != nil {
-			return "", "", "", "", err
-		}
+	// The caller decides whether an empty publisher is acceptable (config may set it).
+	publisher, err := fetchStorePublisher(ctx, packageIdentifier)
+	if err != nil {
+		tflog.Warn(ctx, "Failed to read the publisher from the store manifest", map[string]any{"error": err.Error()})
 	}
 
 	return title, imageURL, description, publisher, nil
+}
+
+// storeManifestBaseURL is the Store package manifest API, which the Intune admin center also uses. A var so tests
+// can point it at a local server.
+var storeManifestBaseURL = "https://storeedgefd.dsx.mp.microsoft.com/v9.0/packageManifests"
+
+var (
+	errStoreManifestRequest     = errors.New("store manifest request failed")
+	errStoreManifestStatus      = errors.New("store manifest returned a non-OK status")
+	errStoreManifestNoPublisher = errors.New("store manifest has no publisher")
+)
+
+// storeManifest holds the part of the manifest response that is used. The API's keys are PascalCase;
+// encoding/json matches them to these camelCase tags case-insensitively.
+type storeManifest struct {
+	Data struct {
+		Versions []struct {
+			DefaultLocale struct {
+				Publisher string `json:"publisher"`
+			} `json:"defaultLocale"`
+		} `json:"versions"`
+	} `json:"data"`
+}
+
+// fetchStorePublisher returns the publisher from the Store package manifest. The Store web page no longer has a
+// JSON-LD author, and its meta tag fallback (og:site_name) is the Store's own name, not the publisher.
+func fetchStorePublisher(ctx context.Context, packageIdentifier string) (string, error) {
+	url := fmt.Sprintf("%s/%s", storeManifestBaseURL, strings.ToUpper(packageIdentifier))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", errStoreManifestRequest, err)
+	}
+
+	resp, err := sharedClient(ctx).Do(req)
+	if err != nil {
+		return "", fmt.Errorf("%w: %w", errStoreManifestRequest, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("%w: %d for %s", errStoreManifestStatus, resp.StatusCode, url)
+	}
+
+	var manifest storeManifest
+	if err := json.NewDecoder(resp.Body).Decode(&manifest); err != nil {
+		return "", fmt.Errorf("%w: %w", errStoreManifestRequest, err)
+	}
+
+	for _, version := range manifest.Data.Versions {
+		if publisher := strings.TrimSpace(version.DefaultLocale.Publisher); publisher != "" {
+			return publisher, nil
+		}
+	}
+	return "", fmt.Errorf("%w: %s", errStoreManifestNoPublisher, packageIdentifier)
 }
 
 // sharedClient returns a configured HTTP client with standard settings
