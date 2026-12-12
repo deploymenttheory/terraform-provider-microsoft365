@@ -3,6 +3,7 @@ package graphBetaWinGetApp
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -13,6 +14,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models"
 )
+
+// errInvalidLargeIcon is returned when large_icon.value is not valid base64.
+var errInvalidLargeIcon = errors.New("failed to decode large_icon base64")
 
 // constructResource constructs a WinGetApp resource using data from the Terraform model.
 // It fetches additional details from the Microsoft Store using FetchStoreAppDetails.
@@ -95,7 +99,7 @@ func constructResource(ctx context.Context, data *WinGetAppResourceModel, isUpda
 		if valueVal, ok := iconData["value"].(types.String); ok && !valueVal.IsNull() && !valueVal.IsUnknown() {
 			iconBytes, err := base64.StdEncoding.DecodeString(valueVal.ValueString())
 			if err != nil {
-				return nil, fmt.Errorf("failed to decode icon base64: %v", err)
+				return nil, fmt.Errorf("%w: %w", errInvalidLargeIcon, err)
 			}
 			largeIcon.SetValue(iconBytes)
 		}
