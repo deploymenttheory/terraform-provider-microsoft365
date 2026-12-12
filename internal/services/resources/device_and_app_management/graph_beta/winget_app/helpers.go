@@ -73,20 +73,56 @@ func FetchStoreAppDetails(ctx context.Context, packageIdentifier string) (string
 	}
 	description = cleanDescription(description)
 
-	// Extract app publisher
-	publisher := parseJSONLD(ctx, doc, "author")
-	if publisher == "" {
-		publisherSelectors := []htmlSelector{
-			{"meta[name='application-name']", "content"},
-			{"meta[property='og:site_name']", "content"},
-		}
-		publisher, err = trySelectors(ctx, doc, publisherSelectors, "publisher")
-		if err != nil {
-			return "", "", "", "", err
-		}
+	publisher, err := fetchStorePublisher(ctx, packageIdentifier)
+	if err != nil {
+		return "", "", "", "", err
 	}
 
 	return title, imageURL, description, publisher, nil
+}
+
+// storeManifestBaseURL is the Store package manifest API, which the Intune admin center also uses. A var so tests
+// can point it at a local server.
+var storeManifestBaseURL = "https://storeedgefd.dsx.mp.microsoft.com/v9.0/packageManifests"
+
+// fetchStorePublisher returns the publisher from the Store package manifest. The Store web page no longer has a
+// JSON-LD author, and its meta tag fallback (og:site_name) is the Store's own name, not the publisher.
+func fetchStorePublisher(ctx context.Context, packageIdentifier string) (string, error) {
+	url := fmt.Sprintf("%s/%s", storeManifestBaseURL, strings.ToUpper(packageIdentifier))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return "", fmt.Errorf("failed to create store manifest request: %v", err)
+	}
+
+	resp, err := sharedClient(ctx).Do(req)
+	if err != nil {
+		return "", fmt.Errorf("failed to fetch store manifest: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("store manifest returned status %d for %s", resp.StatusCode, url)
+	}
+
+	var manifest struct {
+		Data struct {
+			Versions []struct {
+				DefaultLocale struct {
+					Publisher string `json:"Publisher"`
+				} `json:"DefaultLocale"`
+			} `json:"Versions"`
+		} `json:"Data"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&manifest); err != nil {
+		return "", fmt.Errorf("failed to decode store manifest: %v", err)
+	}
+
+	for _, version := range manifest.Data.Versions {
+		if publisher := strings.TrimSpace(version.DefaultLocale.Publisher); publisher != "" {
+			return publisher, nil
+		}
+	}
+	return "", fmt.Errorf("store manifest for %s has no publisher", packageIdentifier)
 }
 
 // sharedClient returns a configured HTTP client with standard settings
