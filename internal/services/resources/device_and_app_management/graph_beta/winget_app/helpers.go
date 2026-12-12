@@ -92,16 +92,16 @@ var (
 	errStoreManifestNoPublisher = errors.New("store manifest has no publisher")
 )
 
-// storeManifest holds the part of the manifest response that is used. encoding/json matches the API's
-// PascalCase keys case-insensitively, so no struct tags are needed.
+// storeManifest holds the part of the manifest response that is used. The API's keys are PascalCase;
+// encoding/json matches them to these camelCase tags case-insensitively.
 type storeManifest struct {
 	Data struct {
 		Versions []struct {
 			DefaultLocale struct {
-				Publisher string
-			}
-		}
-	}
+				Publisher string `json:"publisher"`
+			} `json:"defaultLocale"`
+		} `json:"versions"`
+	} `json:"data"`
 }
 
 // fetchStorePublisher returns the publisher from the Store package manifest. The Store web page no longer has a
