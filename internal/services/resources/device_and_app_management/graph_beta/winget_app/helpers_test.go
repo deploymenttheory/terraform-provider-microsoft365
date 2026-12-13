@@ -53,3 +53,15 @@ func TestUnitWinGetAppFetchStorePublisherErrors(t *testing.T) {
 		})
 	}
 }
+
+func TestUnitWinGetAppFetchStorePublisherUnreachable(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	server.Close()
+
+	original := storeManifestBaseURL
+	storeManifestBaseURL = server.URL + "/packageManifests"
+	t.Cleanup(func() { storeManifestBaseURL = original })
+
+	_, err := fetchStorePublisher(context.Background(), "9NZVDKPMR9RD")
+	require.ErrorIs(t, err, errStoreManifestRequest)
+}
