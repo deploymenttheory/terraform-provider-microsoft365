@@ -7,6 +7,7 @@ import (
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	abstractions "github.com/microsoft/kiota-abstractions-go"
 	msgraphbetasdk "github.com/microsoftgraph/msgraph-beta-sdk-go"
 	msgraphsdk "github.com/microsoftgraph/msgraph-sdk-go"
@@ -35,7 +36,7 @@ func (m *MockCredential) GetToken(ctx context.Context, options policy.TokenReque
 }
 
 // NewMockGraphClients creates a new instance of MockGraphClients with initialized mock clients
-// for graph v1.0 and beta.
+// for Graph v1.0, Graph beta, and Microsoft Teams.
 func NewMockGraphClients(httpClient *http.Client) *MockGraphClients {
 	mockAuthProvider := &MockAuthProvider{}
 	mockCredential := &MockCredential{}
@@ -65,5 +66,19 @@ func NewMockGraphClients(httpClient *http.Client) *MockGraphClients {
 		MockBetaClient:     msgraphbetasdk.NewGraphServiceClient(mockBetaAdapter),
 		MockV1HTTPClient:   mockV1HTTPClient,
 		MockBetaHTTPClient: mockBetaHTTPClient,
+		MockTeamsClient:    newMockTeamsClient(httpClient, mockCredential),
 	}
+}
+
+func newMockTeamsClient(httpClient *http.Client, credential azcore.TokenCredential) *msteams.Client {
+	mockHTTPClient := http.Client{}
+	if httpClient != nil {
+		mockHTTPClient = *httpClient
+	}
+	if mockHTTPClient.Transport == nil {
+		mockHTTPClient.Transport = http.DefaultTransport
+	}
+	sdk, _ := newTeamsSDKClient("00000000-0000-4000-8000-000000000001",
+		"00000000-0000-4000-8000-000000000002", credential, msteams.WithHTTPClient(&mockHTTPClient))
+	return sdk
 }
