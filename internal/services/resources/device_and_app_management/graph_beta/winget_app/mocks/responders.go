@@ -34,7 +34,7 @@ func (m *WinGetAppMock) create(req *http.Request) (*http.Response, error) {
 		return nil, fmt.Errorf("decode WinGet app create: %w", err)
 	}
 	if body["repositoryType"] != "microsoftStore" {
-		return httpmock.NewJsonResponse(http.StatusBadRequest, map[string]any{
+		return jsonResponse(http.StatusBadRequest, map[string]any{
 			"error": map[string]string{"code": "BadRequest", "message": "A Microsoft Store repository type is required"},
 		})
 	}
@@ -44,7 +44,7 @@ func (m *WinGetAppMock) create(req *http.Request) (*http.Response, error) {
 
 	m.app = maps.Clone(m.createDefaults)
 	maps.Copy(m.app, body)
-	return httpmock.NewJsonResponse(http.StatusCreated, m.app)
+	return jsonResponse(http.StatusCreated, m.app)
 }
 
 func (m *WinGetAppMock) read(_ *http.Request) (*http.Response, error) {
@@ -52,11 +52,11 @@ func (m *WinGetAppMock) read(_ *http.Request) (*http.Response, error) {
 	defer m.mu.Unlock()
 
 	if m.app == nil {
-		return httpmock.NewJsonResponse(http.StatusNotFound, map[string]any{
+		return jsonResponse(http.StatusNotFound, map[string]any{
 			"error": map[string]string{"code": "ResourceNotFound", "message": "WinGet app was not found"},
 		})
 	}
-	return httpmock.NewJsonResponse(http.StatusOK, m.app)
+	return jsonResponse(http.StatusOK, m.app)
 }
 
 func (m *WinGetAppMock) update(repositoryTypeError string) httpmock.Responder {
@@ -86,4 +86,12 @@ func (m *WinGetAppMock) delete(_ *http.Request) (*http.Response, error) {
 
 	m.app = nil
 	return httpmock.NewStringResponse(http.StatusNoContent, ""), nil
+}
+
+func jsonResponse(status int, body any) (*http.Response, error) {
+	response, err := httpmock.NewJsonResponse(status, body)
+	if err != nil {
+		return nil, fmt.Errorf("encode WinGet mock response: %w", err)
+	}
+	return response, nil
 }
