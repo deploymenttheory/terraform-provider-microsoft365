@@ -7,22 +7,18 @@ import (
 
 // NetworkSecureEnterpriseBrowserResourceModel holds the managed configuration.
 type NetworkSecureEnterpriseBrowserResourceModel struct {
-	ID             types.String         `tfsdk:"id"`
-	InternetAccess *AccessResourceModel `tfsdk:"internet_access"`
-	PrivateAccess  *AccessResourceModel `tfsdk:"private_access"`
-	Timeouts       timeouts.Value       `tfsdk:"timeouts"`
+	ID                    types.String   `tfsdk:"id"`
+	InternetAccessEnabled types.Bool     `tfsdk:"internet_access_enabled"`
+	PrivateAccessEnabled  types.Bool     `tfsdk:"private_access_enabled"`
+	Timeouts              timeouts.Value `tfsdk:"timeouts"`
 }
 
-// AccessResourceModel follows the internetAccess and privateAccess API objects.
-type AccessResourceModel struct {
-	IsEnabled types.Bool `tfsdk:"is_enabled"`
-}
-
-type accessResponse struct {
+type accessSetting struct {
 	IsEnabled *bool `json:"isEnabled"`
 }
 
-type browserResponse struct {
-	InternetAccess *accessResponse `json:"internetAccess"`
-	PrivateAccess  *accessResponse `json:"privateAccess"`
+// browserSettings is the Graph wire format of /networkAccess/secureEnterpriseBrowserConfig.
+type browserSettings struct {
+	InternetAccess accessSetting `json:"internetAccess"`
+	PrivateAccess  accessSetting `json:"privateAccess"`
 }

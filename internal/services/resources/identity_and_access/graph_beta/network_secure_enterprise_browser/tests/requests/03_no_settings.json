@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "/beta/networkAccess/secureEnterpriseBrowserConfig"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/networkAccess/secureEnterpriseBrowserConfig"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/networkAccess/secureEnterpriseBrowserConfig"
+  }
+]

@@ -6,6 +6,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	msgraphbetasdk "github.com/microsoftgraph/msgraph-beta-sdk-go"
@@ -61,32 +62,29 @@ func (r *NetworkSecureEnterpriseBrowserResource) ImportState(ctx context.Context
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
-func accessAttribute(description string) schema.SingleNestedAttribute {
-	return schema.SingleNestedAttribute{
-		Required:            true,
-		MarkdownDescription: description,
-		Attributes: map[string]schema.Attribute{
-			"is_enabled": schema.BoolAttribute{
-				Required:            true,
-				MarkdownDescription: "Whether the setting is on.",
-			},
-		},
-	}
-}
-
 func (r *NetworkSecureEnterpriseBrowserResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages the tenant's Global Secure Access with Microsoft Edge settings (preview) using `/networkAccess/secureEnterpriseBrowserConfig`. " +
-			"Apply updates the existing settings; destroy removes the resource from state and leaves the settings unchanged.",
+			"Apply writes only the configured settings; destroy removes the resource from state and leaves the settings unchanged.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:            true,
 				MarkdownDescription: "Fixed singleton identifier `secureEnterpriseBrowserConfig`.",
 				PlanModifiers:       []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
-			"internet_access": accessAttribute("Internet Access with Microsoft Edge. Covers internet and Microsoft 365 traffic."),
-			"private_access":  accessAttribute("Private Access with Microsoft Edge."),
-			"timeouts":        commonschema.ResourceTimeouts(ctx),
+			"internet_access_enabled": schema.BoolAttribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Whether Microsoft Edge sends internet and Microsoft 365 traffic through Global Secure Access Internet Access. Omit to leave the tenant value unchanged.",
+				PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+			},
+			"private_access_enabled": schema.BoolAttribute{
+				Optional:            true,
+				Computed:            true,
+				MarkdownDescription: "Whether Microsoft Edge sends private application traffic through Global Secure Access Private Access. Omit to leave the tenant value unchanged.",
+				PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+			},
+			"timeouts": commonschema.ResourceTimeouts(ctx),
 		},
 	}
 }

@@ -1,32 +1,25 @@
 package graphBetaNetworkSecureEnterpriseBrowser
 
 import (
-	"errors"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/convert"
 )
 
-var errUnknownBrowserSettings = errors.New("internet_access.is_enabled and private_access.is_enabled must be known and non-null")
-
-// constructResource builds the PATCH body. With a nil state it sends both settings; otherwise only the changed ones,
-// and an empty map when nothing changed.
-func constructResource(plan NetworkSecureEnterpriseBrowserResourceModel, state *NetworkSecureEnterpriseBrowserResourceModel) (map[string]any, error) {
+// constructResource builds the PATCH body from the settings whose planned value is known and differs from state.
+// Graph keeps a setting the body omits, so an unconfigured setting is never written.
+func constructResource(plan, state NetworkSecureEnterpriseBrowserResourceModel) map[string]any {
 	body := map[string]any{}
-	for _, item := range []struct {
-		key      string
-		planned  *AccessResourceModel
-		previous func(*NetworkSecureEnterpriseBrowserResourceModel) *AccessResourceModel
-	}{
-		{"internetAccess", plan.InternetAccess, func(m *NetworkSecureEnterpriseBrowserResourceModel) *AccessResourceModel { return m.InternetAccess }},
-		{"privateAccess", plan.PrivateAccess, func(m *NetworkSecureEnterpriseBrowserResourceModel) *AccessResourceModel { return m.PrivateAccess }},
+	for key, values := range map[string][2]types.Bool{
+		"internetAccess": {plan.InternetAccessEnabled, state.InternetAccessEnabled},
+		"privateAccess":  {plan.PrivateAccessEnabled, state.PrivateAccessEnabled},
 	} {
-		if item.planned == nil || item.planned.IsEnabled.IsNull() || item.planned.IsEnabled.IsUnknown() {
-			return nil, errUnknownBrowserSettings
+		if values[0].Equal(values[1]) {
+			continue
 		}
-		if state != nil {
-			if prev := item.previous(state); prev != nil && prev.IsEnabled.Equal(item.planned.IsEnabled) {
-				continue
-			}
-		}
-		body[item.key] = map[string]any{"isEnabled": item.planned.IsEnabled.ValueBool()}
+		convert.FrameworkToGraphBool(values[0], func(enabled *bool) {
+			body[key] = map[string]any{"isEnabled": *enabled}
+		})
 	}
-	return body, nil
+	return body
 }

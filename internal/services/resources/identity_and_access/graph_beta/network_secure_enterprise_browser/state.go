@@ -1,18 +1,25 @@
 package graphBetaNetworkSecureEnterpriseBrowser
 
 import (
+	"errors"
+
 	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/convert"
 )
 
-// MapRemoteStateToTerraform maps the Graph settings to state. It returns errInvalidBrowserResponse, leaving state
-// unchanged, when Graph omits either setting.
-func MapRemoteStateToTerraform(state *NetworkSecureEnterpriseBrowserResourceModel, remote *browserResponse) error {
-	if remote == nil || remote.InternetAccess == nil || remote.InternetAccess.IsEnabled == nil ||
-		remote.PrivateAccess == nil || remote.PrivateAccess.IsEnabled == nil {
+var errInvalidBrowserResponse = errors.New("graph omitted internetAccess.isEnabled or privateAccess.isEnabled; existing state is retained")
+
+// MapRemoteStateToTerraform maps the Graph settings to state. It leaves state unchanged and returns an error when
+// Graph omits either setting.
+func MapRemoteStateToTerraform(state *NetworkSecureEnterpriseBrowserResourceModel, remote browserSettings) error {
+	internet := convert.GraphToFrameworkBool(remote.InternetAccess.IsEnabled)
+	private := convert.GraphToFrameworkBool(remote.PrivateAccess.IsEnabled)
+	if internet.IsNull() || private.IsNull() {
 		return errInvalidBrowserResponse
 	}
 	state.ID = types.StringValue(singletonID)
-	state.InternetAccess = &AccessResourceModel{IsEnabled: types.BoolValue(*remote.InternetAccess.IsEnabled)}
-	state.PrivateAccess = &AccessResourceModel{IsEnabled: types.BoolValue(*remote.PrivateAccess.IsEnabled)}
+	state.InternetAccessEnabled = internet
+	state.PrivateAccessEnabled = private
 	return nil
 }

@@ -1,0 +1,30 @@
+[
+  {
+    "method": "GET",
+    "url": "/beta/networkAccess/secureEnterpriseBrowserConfig"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/networkAccess/secureEnterpriseBrowserConfig"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/networkAccess/secureEnterpriseBrowserConfig"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/networkAccess/secureEnterpriseBrowserConfig"
+  },
+  {
+    "method": "PATCH",
+    "url": "/beta/networkAccess/secureEnterpriseBrowserConfig",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "privateAccess": {
+        "isEnabled": true
+      }
+    }
+  }
+]

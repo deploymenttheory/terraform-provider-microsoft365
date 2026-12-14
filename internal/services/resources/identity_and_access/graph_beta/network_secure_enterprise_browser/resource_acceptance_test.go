@@ -3,15 +3,18 @@ package graphBetaNetworkSecureEnterpriseBrowser_test
 import (
 	"context"
 	"fmt"
-	"os"
 	"testing"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-testing/config"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	msgraphbetasdk "github.com/microsoftgraph/msgraph-beta-sdk-go"
 	"github.com/stretchr/testify/require"
 
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/acceptance"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/acceptance/check"
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/helpers"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/mocks"
 	customrequests "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/custom_requests"
@@ -20,59 +23,109 @@ import (
 
 const endpoint = "/networkAccess/secureEnterpriseBrowserConfig"
 
-// TestAccResourceNetworkSecureEnterpriseBrowser_01_Lifecycle adopts the current tenant settings and restores them afterwards.
-func TestAccResourceNetworkSecureEnterpriseBrowser_01_Lifecycle(t *testing.T) {
-	if os.Getenv("TF_ACC") != "1" {
-		t.Skip("TF_ACC=1 and approved tenant required")
+type remoteSettings struct {
+	InternetAccess struct {
+		IsEnabled *bool `json:"isEnabled"`
+	} `json:"internetAccess"`
+	PrivateAccess struct {
+		IsEnabled *bool `json:"isEnabled"`
+	} `json:"privateAccess"`
+}
+
+func getRemoteSettings(ctx context.Context, client *msgraphbetasdk.GraphServiceClient) (internet, private bool, err error) {
+	var remote remoteSettings
+	if _, err := customrequests.GetRequestByResourceId(ctx, client.GetAdapter(), customrequests.GetRequestConfig{Endpoint: endpoint, RawResponse: &remote}); err != nil {
+		return false, false, fmt.Errorf("get Microsoft Edge settings: %w", err)
 	}
+	if remote.InternetAccess.IsEnabled == nil || remote.PrivateAccess.IsEnabled == nil {
+		return false, false, fmt.Errorf("graph omitted a Microsoft Edge setting: %+v", remote)
+	}
+	return *remote.InternetAccess.IsEnabled, *remote.PrivateAccess.IsEnabled, nil
+}
+
+// waitForRemoteSettings polls Graph until both settings match, allowing for replica lag.
+func waitForRemoteSettings(client *msgraphbetasdk.GraphServiceClient, internet, private bool) error {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+	for {
+		gotInternet, gotPrivate, err := getRemoteSettings(ctx, client)
+		if err == nil && gotInternet == internet && gotPrivate == private {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("graph has internetAccess=%t privateAccess=%t (err %v), want %t and %t", gotInternet, gotPrivate, err, internet, private)
+		case <-time.After(5 * time.Second):
+		}
+	}
+}
+
+func checkRemoteSettings(client *msgraphbetasdk.GraphServiceClient, internet, private bool) resource.TestCheckFunc {
+	return func(*terraform.State) error { return waitForRemoteSettings(client, internet, private) }
+}
+
+// TestAccResourceNetworkSecureEnterpriseBrowser_01_Lifecycle changes one setting and checks that Graph keeps the
+// other, that destroy leaves the settings in place, and that cleanup restores the original values. Run it only in a
+// dedicated test tenant: it changes the tenant's Microsoft Edge traffic forwarding while it runs.
+func TestAccResourceNetworkSecureEnterpriseBrowser_01_Lifecycle(t *testing.T) {
 	mocks.TestAccPreCheck(t)
 	client, err := acceptance.TestGraphClient()
 	require.NoError(t, err)
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	var original struct {
-		InternetAccess struct {
-			IsEnabled *bool `json:"isEnabled"`
-		} `json:"internetAccess"`
-		PrivateAccess struct {
-			IsEnabled *bool `json:"isEnabled"`
-		} `json:"privateAccess"`
-	}
-	_, err = customrequests.GetRequestByResourceId(ctx, client.GetAdapter(), customrequests.GetRequestConfig{Endpoint: endpoint, RawResponse: &original})
+	internet, private, err := getRemoteSettings(ctx, client)
 	require.NoError(t, err)
-	require.NotNil(t, original.InternetAccess.IsEnabled)
-	require.NotNil(t, original.PrivateAccess.IsEnabled)
-	internet, private := *original.InternetAccess.IsEnabled, *original.PrivateAccess.IsEnabled
 	t.Cleanup(func() {
-		restoreCtx, restoreCancel := context.WithTimeout(context.Background(), 3*time.Minute)
+		restoreCtx, restoreCancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer restoreCancel()
 		restore := map[string]any{
 			"internetAccess": map[string]any{"isEnabled": internet},
 			"privateAccess":  map[string]any{"isEnabled": private},
 		}
 		require.NoError(t, customrequests.PatchRequestByResourceId(restoreCtx, client.GetAdapter(), customrequests.PatchRequestConfig{Endpoint: endpoint, RawBody: restore}))
+		require.NoError(t, waitForRemoteSettings(client, internet, private), "cleanup must restore the original settings")
 	})
 
-	source, err := helpers.ParseHCLFile("tests/terraform/acceptance/resource.tf")
+	hcl, err := helpers.ParseHCLFile("tests/terraform/acceptance/resource.tf")
 	require.NoError(t, err)
-	source = fmt.Sprintf("variable \"internet_access_enabled\" { default = %t }\nvariable \"private_access_enabled\" { default = %t }\n",
-		internet, private) + source
-	config := acceptance.ConfiguredM365ProviderBlock(source)
+	cfg := acceptance.ConfiguredM365ProviderBlock(hcl)
+	original := config.Variables{"internet_access_enabled": config.BoolVariable(internet), "private_access_enabled": config.BoolVariable(private)}
+	changed := config.Variables{"internet_access_enabled": config.BoolVariable(!internet), "private_access_enabled": config.BoolVariable(private)}
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		ExternalProviders: map[string]resource.ExternalProvider{
+			"random": {Source: "hashicorp/random", VersionConstraint: constants.ExternalProviderRandomVersion},
+		},
+		// The singleton has no delete API: destroy must leave the last applied settings in Graph.
+		CheckDestroy: checkRemoteSettings(client, !internet, private),
 		Steps: []resource.TestStep{
 			{
-				Config: config,
-				Check:  check.That(resourceType + ".test").ExistsInGraph(target.NetworkSecureEnterpriseBrowserTestResource{}),
+				Config:          cfg,
+				ConfigVariables: original,
+				Check: resource.ComposeTestCheckFunc(
+					check.That(resourceType+".test").ExistsInGraph(target.NetworkSecureEnterpriseBrowserTestResource{}),
+					checkSettings(fmt.Sprint(internet), fmt.Sprint(private)),
+					checkRemoteSettings(client, internet, private),
+				),
 			},
 			{
+				Config:          cfg,
+				ConfigVariables: changed,
+				Check: resource.ComposeTestCheckFunc(
+					checkSettings(fmt.Sprint(!internet), fmt.Sprint(private)),
+					checkRemoteSettings(client, !internet, private),
+				),
+			},
+			{Config: cfg, ConfigVariables: changed, PlanOnly: true},
+			{
+				Config:                  cfg,
+				ConfigVariables:         changed,
 				ResourceName:            resourceType + ".test",
 				ImportState:             true,
-				ImportStateId:           "secureEnterpriseBrowserConfig",
+				ImportStateId:           singletonID,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"timeouts"},
 			},
-			{Config: config, PlanOnly: true},
 		},
 	})
 }
