@@ -10,7 +10,7 @@ import (
 )
 
 // MapRemoteSettingsStateToTerraform restores writable settings, including values and
-// relationships exposed by separate API calls. It never filters to prior configured keys.
+// relationships exposed by separate API calls.
 func (r *DeviceConfigurationTemplatesJsonResource) MapRemoteSettingsStateToTerraform(
 	ctx context.Context,
 	data *DeviceConfigurationTemplatesJsonResourceModel,
