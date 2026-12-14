@@ -49,24 +49,29 @@ var (
 	_ resource.ResourceWithIdentity = &TeamsAppPermissionPolicyResource{}
 )
 
+// TeamsAppPermissionPolicyResource manages named Teams app permission policies through the Teams Admin API.
 type TeamsAppPermissionPolicyResource struct {
 	client *teamsapppermissionpolicy.Service
 }
 
+// NewTeamsAppPermissionPolicyResource returns the resource registered by the provider.
 func NewTeamsAppPermissionPolicyResource() resource.Resource {
 	return &TeamsAppPermissionPolicyResource{}
 }
 
+// Metadata returns the Terraform resource type name.
 func (r *TeamsAppPermissionPolicyResource) Metadata(_ context.Context, _ resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = ResourceName
 }
 
+// Configure sets the client for the resource.
 func (r *TeamsAppPermissionPolicyResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
 	if sdk := client.SetTeamsClientForResource(ctx, req, resp, ResourceName); sdk != nil {
 		r.client = sdk.TeamsAdminAPI.TeamsAppPermissionPolicies
 	}
 }
 
+// ImportState imports the resource by its full Teams identity.
 func (r *TeamsAppPermissionPolicyResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	// Accept the identity returned by terraform query and the ID used by terraform import.
 	if req.ID == "" && req.Identity != nil {
@@ -96,6 +101,7 @@ func (r *TeamsAppPermissionPolicyResource) IdentitySchema(_ context.Context, _ r
 	}
 }
 
+// Schema defines the resource configuration and state.
 func (r *TeamsAppPermissionPolicyResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages a custom Microsoft Teams app permission policy through the Teams Admin API. " +

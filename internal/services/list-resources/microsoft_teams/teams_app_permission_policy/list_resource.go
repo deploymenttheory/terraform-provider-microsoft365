@@ -10,10 +10,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
+// ListResourceName is the Terraform type name shared with the managed policy.
 const ListResourceName = "microsoft365_teams_admin_api_microsoft_teams_teams_app_permission_policy"
 
 var (
-	_ list.ListResource              = &TeamsAppPermissionPolicyListResource{}
+	// Basic list resource interface (list operations)
+	_ list.ListResource = &TeamsAppPermissionPolicyListResource{}
+
+	// Allows the list resource to be configured with the provider client
 	_ list.ListResourceWithConfigure = &TeamsAppPermissionPolicyListResource{}
 )
 

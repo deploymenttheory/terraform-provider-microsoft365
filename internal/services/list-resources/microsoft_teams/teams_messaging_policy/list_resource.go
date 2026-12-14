@@ -10,10 +10,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
+// ListResourceName is the Terraform type name shared with the managed policy.
 const ListResourceName = "microsoft365_teams_admin_api_microsoft_teams_teams_messaging_policy"
 
 var (
-	_ list.ListResource              = &TeamsMessagingPolicyListResource{}
+	// Basic list resource interface (list operations)
+	_ list.ListResource = &TeamsMessagingPolicyListResource{}
+
+	// Allows the list resource to be configured with the provider client
 	_ list.ListResourceWithConfigure = &TeamsMessagingPolicyListResource{}
 )
 
