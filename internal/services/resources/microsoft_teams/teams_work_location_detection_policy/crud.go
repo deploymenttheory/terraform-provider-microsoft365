@@ -84,8 +84,17 @@ func (r *TeamsWorkLocationDetectionPolicyResource) Create(ctx context.Context, r
 //
 // Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_work_location_detection_policy/api_docs.md
 func (r *TeamsWorkLocationDetectionPolicyResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	tflog.Debug(ctx, fmt.Sprintf("Starting Read method for %s", ResourceName))
 	var state TeamsWorkLocationDetectionPolicyResourceModel
+
+	tflog.Debug(ctx, fmt.Sprintf("Starting Read method for: %s", ResourceName))
+
+	operation := constants.TfOperationRead
+	if ctxOp := ctx.Value("retry_operation"); ctxOp != nil {
+		if opStr, ok := ctxOp.(string); ok {
+			operation = opStr
+		}
+	}
+
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -101,7 +110,7 @@ func (r *TeamsWorkLocationDetectionPolicyResource) Read(ctx context.Context, req
 	remote, _, err := r.client.GetById(ctx, id)
 	if err != nil {
 		var apiError *sdkclient.APIError
-		if errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound {
+		if errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound && operation == constants.TfOperationRead {
 			resp.State.RemoveResource(ctx)
 			return
 		}

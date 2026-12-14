@@ -94,8 +94,10 @@ func (r *TeamsAppPermissionPolicyResource) Read(ctx context.Context, req resourc
 	tflog.Debug(ctx, fmt.Sprintf("Starting Read method for: %s", ResourceName))
 
 	operation := constants.TfOperationRead
-	if retryOperation, ok := ctx.Value("retry_operation").(string); ok {
-		operation = retryOperation
+	if ctxOp := ctx.Value("retry_operation"); ctxOp != nil {
+		if opStr, ok := ctxOp.(string); ok {
+			operation = opStr
+		}
 	}
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)
