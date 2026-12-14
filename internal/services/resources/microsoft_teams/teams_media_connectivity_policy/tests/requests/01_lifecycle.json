@@ -1,0 +1,93 @@
+[
+  {
+    "method": "DELETE",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-MS-CmdletName": "Remove-CsTeamsMediaConnectivityPolicy"
+    },
+    "body": {
+      "Identity": "Tag:fixture-policy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
+    }
+  },
+  {
+    "method": "PATCH",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-MS-CmdletName": "Set-CsTeamsMediaConnectivityPolicy"
+    },
+    "body": {
+      "DirectConnection": "Enabled",
+      "Identity": "Tag:fixture-policy"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-MS-CmdletName": "New-CsTeamsMediaConnectivityPolicy"
+    },
+    "body": {
+      "DirectConnection": "Disabled",
+      "Identity": "fixture-policy"
+    }
+  }
+]

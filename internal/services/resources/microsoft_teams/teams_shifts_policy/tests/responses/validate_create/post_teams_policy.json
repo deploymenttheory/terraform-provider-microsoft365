@@ -1,0 +1,9 @@
+{
+  "Identity": "Tag:fixture-policy",
+  "ShiftNoticeFrequency": "Never",
+  "ShiftNoticeMessageType": "Default",
+  "ShiftNoticeMessageCustom": null,
+  "AccessType": "UnrestrictedAccess_TeamsApp",
+  "AccessGracePeriodMinutes": 0,
+  "EnableScheduleOwnerPermissions": false
+}

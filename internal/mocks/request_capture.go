@@ -19,8 +19,8 @@ import (
 // UpdateRequestFixturesEnv names the environment variable that makes AssertMatchesFixture write the fixture instead of comparing.
 const UpdateRequestFixturesEnv = "UPDATE_REQUEST_FIXTURES"
 
-// capturedHeaders are the request headers a request-capture fixture records when present.
-var capturedHeaders = []string{"Content-Type", "Prefer", "If-Match"}
+// capturedHeaders are the non-secret request headers checked in fixtures when present.
+var capturedHeaders = []string{"Content-Type", "Prefer", "If-Match", "X-MS-CmdletName"}
 
 // uuidPattern matches the GUIDs that mocks generate, so fixtures do not depend on random IDs.
 var uuidPattern = regexp.MustCompile(`(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
@@ -47,7 +47,18 @@ type RequestCapture struct {
 // unless httpmock has already restored the original transport.
 func CaptureGraphRequests(t testing.TB) *RequestCapture {
 	t.Helper()
-	capture := &RequestCapture{next: http.DefaultTransport, host: "graph.microsoft.com"}
+	return captureRequests(t, "graph.microsoft.com")
+}
+
+// CaptureTeamsRequests records Teams Admin API requests through the same fixture harness.
+func CaptureTeamsRequests(t testing.TB) *RequestCapture {
+	t.Helper()
+	return captureRequests(t, "api.interfaces.records.teams.microsoft.com")
+}
+
+func captureRequests(t testing.TB, host string) *RequestCapture {
+	t.Helper()
+	capture := &RequestCapture{next: http.DefaultTransport, host: host}
 	http.DefaultTransport = capture
 	t.Cleanup(func() {
 		if http.DefaultTransport == capture {
@@ -57,7 +68,7 @@ func CaptureGraphRequests(t testing.TB) *RequestCapture {
 	return capture
 }
 
-// RoundTrip records the request when it targets Microsoft Graph, then sends it to the wrapped transport.
+// RoundTrip records requests to the selected API host before forwarding them.
 func (c *RequestCapture) RoundTrip(req *http.Request) (*http.Response, error) {
 	if req.URL.Host == c.host {
 		captured, err := c.record(req)

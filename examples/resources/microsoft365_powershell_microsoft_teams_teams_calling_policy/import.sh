@@ -1,3 +1,0 @@
-#! /bin/sh
-
-terraform import microsoft365_powershell_microsoft_teams_teams_calling_policy.example ExampleCallingPolicy

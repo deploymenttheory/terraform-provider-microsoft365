@@ -1,0 +1,97 @@
+[
+  {
+    "method": "DELETE",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-MS-CmdletName": "Remove-CsTeamsShiftsPolicy"
+    },
+    "body": {
+      "Identity": "Tag:fixture-policy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"
+    }
+  },
+  {
+    "method": "PATCH",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-MS-CmdletName": "Set-CsTeamsShiftsPolicy"
+    },
+    "body": {
+      "AccessGracePeriodMinutes": 10,
+      "EnableScheduleOwnerPermissions": false,
+      "Identity": "Tag:fixture-policy",
+      "ShiftNoticeFrequency": "Always"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-MS-CmdletName": "New-CsTeamsShiftsPolicy"
+    },
+    "body": {
+      "AccessGracePeriodMinutes": 5,
+      "EnableScheduleOwnerPermissions": true,
+      "Identity": "fixture-policy",
+      "ShiftNoticeFrequency": "Always"
+    }
+  }
+]

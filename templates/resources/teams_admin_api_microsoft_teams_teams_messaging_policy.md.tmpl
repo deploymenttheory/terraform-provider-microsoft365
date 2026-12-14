@@ -1,0 +1,31 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "Microsoft Teams"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+## Microsoft Documentation
+
+- [Microsoft Teams messaging policy settings](https://learn.microsoft.com/en-us/powershell/module/microsoftteams/new-csteamsmessagingpolicy)
+- [Application-based authentication in Teams](https://learn.microsoft.com/en-us/microsoftteams/teams-powershell-application-authentication)
+
+## Teams Admin API Permissions
+
+Use an application identity authorised to manage Teams policies in the target tenant. The SDK verified app-only CRUD with a service principal assigned the Teams Administrator directory role. The provider supports the public cloud with either client secret or client certificate authentication. [SDK lab results](https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.0/msteams/teams_admin_api/teams_messaging_policy/api_docs.md)
+
+## Example Usage
+
+{{ tffile "examples/resources/microsoft365_teams_admin_api_microsoft_teams_teams_messaging_policy/resource.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Import
+
+Use the full `Tag:<name>` identity to import an existing custom policy.
+
+{{ codefile "shell" "examples/resources/microsoft365_teams_admin_api_microsoft_teams_teams_messaging_policy/import.sh" }}
