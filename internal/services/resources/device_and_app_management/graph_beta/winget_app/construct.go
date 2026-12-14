@@ -12,14 +12,12 @@ import (
 	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models"
 
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/constructors"
+	sharedConstructors "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/constructors/graph_beta/device_and_app_management"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/convert"
 	utils "github.com/deploymenttheory/terraform-provider-microsoft365/internal/utilities/common"
 )
 
-var (
-	errInvalidInstallAccount   = errors.New("invalid WinGet run_as_account")
-	errIncompleteStoreMetadata = errors.New("incomplete Microsoft Store app metadata")
-)
+var errIncompleteStoreMetadata = errors.New("incomplete Microsoft Store app metadata")
 
 // constructResource uses a nil prior state to build a create request.
 func constructResource(ctx context.Context, data, prior *WinGetAppResourceModel) (graphmodels.WinGetAppable, error) {
@@ -37,19 +35,15 @@ func constructResource(ctx context.Context, data, prior *WinGetAppResourceModel)
 			}
 		}
 
-		if data.InstallExperience != nil && !data.InstallExperience.RunAsAccount.IsNull() {
-			var account graphmodels.RunAsAccountType
-			switch data.InstallExperience.RunAsAccount.ValueString() {
-			case "system":
-				account = graphmodels.SYSTEM_RUNASACCOUNTTYPE
-			case "user":
-				account = graphmodels.USER_RUNASACCOUNTTYPE
-			default:
-				return nil, fmt.Errorf("%w: %q", errInvalidInstallAccount, data.InstallExperience.RunAsAccount.ValueString())
+		if data.InstallExperience != nil {
+			account := data.InstallExperience.RunAsAccount
+			if !account.IsNull() && !account.IsUnknown() {
+				installExperience := graphmodels.NewWinGetAppInstallExperience()
+				if err := convert.FrameworkToGraphEnum(account, graphmodels.ParseRunAsAccountType, installExperience.SetRunAsAccount); err != nil {
+					return nil, fmt.Errorf("set WinGet install experience run_as_account: %w", err)
+				}
+				requestBody.SetInstallExperience(installExperience)
 			}
-			installExperience := graphmodels.NewWinGetAppInstallExperience()
-			installExperience.SetRunAsAccount(&account)
-			requestBody.SetInstallExperience(installExperience)
 		}
 	}
 
@@ -127,7 +121,7 @@ func applyStoreMetadata(ctx context.Context, data *WinGetAppResourceModel, app g
 			if err != nil {
 				tflog.Warn(ctx, "Could not download the Microsoft Store app icon", map[string]any{"error": err.Error()})
 			} else {
-				setWinGetIcon(app, "image/png", contents)
+				app.SetLargeIcon(sharedConstructors.ConstructMobileAppIconFromBytes(contents, "image/png"))
 			}
 		}
 	}
@@ -153,17 +147,6 @@ func applyConfiguredIcon(icon types.Object, app graphmodels.WinGetAppable) error
 		return fmt.Errorf("decode WinGet large_icon.value: %w", err)
 	}
 	mimeType, _ := attributes["type"].(types.String)
-	kind := mimeType.ValueString()
-	if kind == "" {
-		kind = "image/png"
-	}
-	setWinGetIcon(app, kind, contents)
+	app.SetLargeIcon(sharedConstructors.ConstructMobileAppIconFromBytes(contents, mimeType.ValueString()))
 	return nil
-}
-
-func setWinGetIcon(app graphmodels.WinGetAppable, kind string, contents []byte) {
-	icon := graphmodels.NewMimeContent()
-	icon.SetTypeEscaped(&kind)
-	icon.SetValue(contents)
-	app.SetLargeIcon(icon)
 }
