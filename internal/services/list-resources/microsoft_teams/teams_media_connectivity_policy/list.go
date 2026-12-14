@@ -3,6 +3,7 @@ package teamsAdminAPIMicrosoftTeamsTeamsMediaConnectivityPolicy
 import (
 	"context"
 
+	teamsmediaconnectivitypolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_media_connectivity_policy"
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/validate/attribute"
 	managedpolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_media_connectivity_policy"
@@ -27,7 +28,13 @@ func (r *TeamsMediaConnectivityPolicyListResource) List(ctx context.Context, req
 		return
 	}
 
-	stream.Results = func(push func(list.ListResult) bool) {
+	stream.Results = streamResults(ctx, req, items)
+}
+
+// streamResults processes Teams Admin API policies and streams them as list results.
+// It sets the policy name and import identity and includes the settings when requested.
+func streamResults(ctx context.Context, req list.ListRequest, items []*teamsmediaconnectivitypolicy.Policy) func(push func(list.ListResult) bool) {
+	return func(push func(list.ListResult) bool) {
 		var count int64
 		for _, item := range items {
 			if item == nil || item.Identity == nil {
