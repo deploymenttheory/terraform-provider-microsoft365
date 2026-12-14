@@ -3,12 +3,14 @@ package teamsAdminAPIMicrosoftTeamsTeamsMediaConnectivityPolicy
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	teamsmediaconnectivitypolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_media_connectivity_policy"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
@@ -117,7 +119,10 @@ func (r *TeamsMediaConnectivityPolicyResource) Schema(ctx context.Context, _ res
 			"direct_connection": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "Whether Teams allows direct media connections. Use `Enabled` to allow them or `Disabled` to prevent them.",
+				MarkdownDescription: "Whether Teams allows direct media connections. Valid values are `Enabled`, `Disabled`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("Enabled", "Disabled"),
+				},
 			},
 			"timeouts": commonschema.ResourceTimeouts(ctx),
 		},

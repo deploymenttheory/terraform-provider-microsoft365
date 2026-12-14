@@ -63,11 +63,11 @@ resource "microsoft365_teams_admin_api_microsoft_teams_teams_shifts_policy" "exa
 ### Optional
 
 - `access_grace_period_minutes` (Number) The grace period in minutes around shift start and end for off-shift access.
-- `access_type` (String) The type of Teams access granted while off shift. Microsoft documents `UnrestrictedAccess_TeamsApp`.
+- `access_type` (String) The type of Teams access granted while off shift. The supported value is `UnrestrictedAccess_TeamsApp`.
 - `enable_schedule_owner_permissions` (Boolean) Whether team members can manage a Shifts schedule with schedule-owner permissions.
-- `shift_notice_frequency` (String) How often Teams shows an off-shift access notice. Examples include `Always`, `ShowOnceOnChange`, and `Never`.
+- `shift_notice_frequency` (String) How often Teams shows an off-shift access notice. Valid values are `Always`, `ShowOnceOnChange`, `Never`.
 - `shift_notice_message_custom` (String) The custom off-shift notice text when a custom message is selected.
-- `shift_notice_message_type` (String) The message template used for the off-shift notice.
+- `shift_notice_message_type` (String) The message template used for the off-shift notice. Valid values are `DefaultMessage`, `Message1`, `Message2`, `Message3`, `Message4`, `Message5`, `Message6`, `Message7`, `CustomMessage`.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 ### Read-Only

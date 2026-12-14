@@ -127,17 +127,26 @@ func (r *TeamsAppPermissionPolicyResource) Schema(ctx context.Context, _ resourc
 			"default_catalog_apps_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The permission mode for Microsoft apps, such as `AllowedAppList` or `BlockedAppList`. Use `default_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value.",
+				MarkdownDescription: "The permission mode for Microsoft apps. Use `default_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value. Valid values are `AllowedAppList`, `BlockedAppList`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("AllowedAppList", "BlockedAppList"),
+				},
 			},
 			"global_catalog_apps_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The permission mode for third-party apps, such as `AllowedAppList` or `BlockedAppList`. Use `global_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value.",
+				MarkdownDescription: "The permission mode for third-party apps. Use `global_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value. Valid values are `AllowedAppList`, `BlockedAppList`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("AllowedAppList", "BlockedAppList"),
+				},
 			},
 			"private_catalog_apps_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The permission mode for custom apps published to the organization catalog, such as `AllowedAppList` or `BlockedAppList`. Use `private_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value.",
+				MarkdownDescription: "The permission mode for custom apps published to the organization catalog. Use `private_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value. Valid values are `AllowedAppList`, `BlockedAppList`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("AllowedAppList", "BlockedAppList"),
+				},
 			},
 			"default_catalog_apps": schema.SetAttribute{
 				Optional:            true,
