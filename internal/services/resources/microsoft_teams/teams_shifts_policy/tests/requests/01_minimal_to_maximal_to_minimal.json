@@ -67,6 +67,27 @@
     }
   },
   {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"
+    }
+  },
+  {
     "method": "PATCH",
     "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
     "headers": {
@@ -75,9 +96,12 @@
     },
     "body": {
       "AccessGracePeriodMinutes": 10,
-      "EnableScheduleOwnerPermissions": false,
+      "AccessType": "UnrestrictedAccess_TeamsApp",
+      "EnableScheduleOwnerPermissions": true,
       "Identity": "Tag:fixture-policy",
-      "ShiftNoticeFrequency": "Always"
+      "ShiftNoticeFrequency": "Always",
+      "ShiftNoticeMessageCustom": "Your next shift will begin shortly.",
+      "ShiftNoticeMessageType": "CustomMessage"
     }
   },
   {
@@ -88,10 +112,7 @@
       "X-MS-CmdletName": "New-CsTeamsShiftsPolicy"
     },
     "body": {
-      "AccessGracePeriodMinutes": 5,
-      "EnableScheduleOwnerPermissions": true,
-      "Identity": "fixture-policy",
-      "ShiftNoticeFrequency": "Always"
+      "Identity": "fixture-policy"
     }
   }
 ]

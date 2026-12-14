@@ -5,6 +5,5 @@ resource "random_string" "suffix" {
 }
 
 resource "microsoft365_teams_admin_api_microsoft_teams_teams_media_connectivity_policy" "test" {
-  name              = "acc-test-teams-media-connectivity-policy-${random_string.suffix.result}"
-  direct_connection = "Enabled"
+  name = "acc-test-teams-media-connectivity-policy-${random_string.suffix.result}"
 }

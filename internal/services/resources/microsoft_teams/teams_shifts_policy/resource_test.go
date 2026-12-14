@@ -25,7 +25,7 @@ func loadUnitTestTerraform(filename string) string {
 	return config
 }
 
-func TestUnitResourceTeamsShiftsPolicy_01_Lifecycle(t *testing.T) {
+func TestUnitResourceTeamsShiftsPolicy_01_MinimalToMaximalToMinimal(t *testing.T) {
 	mocks.SetupUnitTestEnvironment(t)
 	httpmock.Activate()
 	mocks.NewMocks().AuthMocks.RegisterMocks()
@@ -39,24 +39,40 @@ func TestUnitResourceTeamsShiftsPolicy_01_Lifecycle(t *testing.T) {
 		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: loadUnitTestTerraform("resource_lifecycle-create.tf"),
+				Config: loadUnitTestTerraform("resource_minimal.tf"),
 				Check: resource.ComposeTestCheckFunc(
 					check.That(resourceType+".test").Key("id").HasValue("Tag:fixture-policy"),
-					check.That(resourceType+".test").Key("shift_notice_frequency").HasValue("Always"),
-					check.That(resourceType+".test").Key("access_grace_period_minutes").HasValue("5"),
-					check.That(resourceType+".test").Key("enable_schedule_owner_permissions").HasValue("true"),
+					check.That(resourceType+".test").Key("access_grace_period_minutes").Exists(),
 				),
 			},
 			{
-				Config: loadUnitTestTerraform("resource_lifecycle-update.tf"),
+				Config: loadUnitTestTerraform("resource_maximal.tf"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(resourceType+".test", plancheck.ResourceActionUpdate)},
 				},
 				Check: resource.ComposeTestCheckFunc(
+					check.That(resourceType+".test").Key("id").HasValue("Tag:fixture-policy"),
 					check.That(resourceType+".test").Key("shift_notice_frequency").HasValue("Always"),
+					check.That(resourceType+".test").Key("shift_notice_message_type").HasValue("CustomMessage"),
+					check.That(resourceType+".test").Key("shift_notice_message_custom").HasValue("Your next shift will begin shortly."),
+					check.That(resourceType+".test").Key("access_type").HasValue("UnrestrictedAccess_TeamsApp"),
 					check.That(resourceType+".test").Key("access_grace_period_minutes").HasValue("10"),
-					check.That(resourceType+".test").Key("enable_schedule_owner_permissions").HasValue("false"),
+					check.That(resourceType+".test").Key("enable_schedule_owner_permissions").HasValue("true"),
 					check.That(resourceType+".test").Key("timeouts.read").HasValue("45s"),
+				),
+			},
+			{
+				Config: loadUnitTestTerraform("resource_minimal.tf"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction(resourceType+".test", plancheck.ResourceActionUpdate)},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					check.That(resourceType+".test").Key("id").HasValue("Tag:fixture-policy"),
+					check.That(resourceType+".test").Key("shift_notice_frequency").HasValue("Always"),
+					check.That(resourceType+".test").Key("shift_notice_message_custom").HasValue("Your next shift will begin shortly."),
+					check.That(resourceType+".test").Key("access_grace_period_minutes").HasValue("10"),
+					check.That(resourceType+".test").Key("timeouts.read").DoesNotExist(),
 				),
 			},
 			{
@@ -68,7 +84,7 @@ func TestUnitResourceTeamsShiftsPolicy_01_Lifecycle(t *testing.T) {
 		},
 	})
 
-	capture.AssertMatchesFixture(t, "tests/requests/01_lifecycle.json")
+	capture.AssertMatchesFixture(t, "tests/requests/01_minimal_to_maximal_to_minimal.json")
 }
 
 func TestUnitResourceTeamsShiftsPolicy_02_ForbiddenCreate(t *testing.T) {
@@ -83,7 +99,7 @@ func TestUnitResourceTeamsShiftsPolicy_02_ForbiddenCreate(t *testing.T) {
 		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config:      loadUnitTestTerraform("resource_lifecycle-create.tf"),
+				Config:      loadUnitTestTerraform("resource_minimal.tf"),
 				ExpectError: regexp.MustCompile("Error creating Teams Shifts policy"),
 			},
 		},

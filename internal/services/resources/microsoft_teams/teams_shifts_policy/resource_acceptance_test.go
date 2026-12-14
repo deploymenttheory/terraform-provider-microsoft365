@@ -30,7 +30,7 @@ func loadAcceptanceTestTerraform(filename string) string {
 	return acceptance.ConfiguredM365ProviderBlock(config)
 }
 
-func TestAccResourceTeamsShiftsPolicy_01_Lifecycle(t *testing.T) {
+func TestAccResourceTeamsShiftsPolicy_01_MinimalToMaximalToMinimal(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -40,31 +40,50 @@ func TestAccResourceTeamsShiftsPolicy_01_Lifecycle(t *testing.T) {
 		CheckDestroy: destroy.CheckDestroyedAllFunc(testResource, resourceType, 0),
 		Steps: []resource.TestStep{
 			{
-				PreConfig: func() { testlog.StepAction(resourceType, "Creating a custom Teams Shifts policy") },
-				Config:    loadAcceptanceTestTerraform("resource_lifecycle-create.tf"),
+				PreConfig: func() { testlog.StepAction(resourceType, "Creating a minimal Teams Shifts policy") },
+				Config:    loadAcceptanceTestTerraform("resource_minimal.tf"),
 				Check: resource.ComposeTestCheckFunc(
 					check.That(resourceType+".test").ExistsInGraph(testResource),
 					check.That(resourceType+".test").Key("id").MatchesRegex(policyIdentityPattern),
-					check.That(resourceType+".test").Key("shift_notice_frequency").HasValue("Always"),
-					check.That(resourceType+".test").Key("access_grace_period_minutes").HasValue("5"),
-					check.That(resourceType+".test").Key("enable_schedule_owner_permissions").HasValue("true"),
+					check.That(resourceType+".test").Key("access_grace_period_minutes").Exists(),
 				),
 			},
 			{
-				PreConfig: func() { testlog.StepAction(resourceType, "Updating the custom Teams Shifts policy") },
-				Config:    loadAcceptanceTestTerraform("resource_lifecycle-update.tf"),
+				PreConfig: func() { testlog.StepAction(resourceType, "Updating the Teams Shifts policy to maximal in place") },
+				Config:    loadAcceptanceTestTerraform("resource_maximal.tf"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(resourceType+".test", plancheck.ResourceActionUpdate)},
 				},
 				Check: resource.ComposeTestCheckFunc(
 					check.That(resourceType+".test").ExistsInGraph(testResource),
+					check.That(resourceType+".test").Key("id").MatchesRegex(policyIdentityPattern),
 					check.That(resourceType+".test").Key("shift_notice_frequency").HasValue("Always"),
+					check.That(resourceType+".test").Key("shift_notice_message_type").HasValue("CustomMessage"),
+					check.That(resourceType+".test").Key("shift_notice_message_custom").HasValue("Your next shift will begin shortly."),
+					check.That(resourceType+".test").Key("access_type").HasValue("UnrestrictedAccess_TeamsApp"),
 					check.That(resourceType+".test").Key("access_grace_period_minutes").HasValue("10"),
-					check.That(resourceType+".test").Key("enable_schedule_owner_permissions").HasValue("false"),
+					check.That(resourceType+".test").Key("enable_schedule_owner_permissions").HasValue("true"),
+					check.That(resourceType+".test").Key("timeouts.read").HasValue("45s"),
 				),
 			},
 			{
-				PreConfig:               func() { testlog.StepAction(resourceType, "Importing the custom Teams Shifts policy") },
+				PreConfig: func() { testlog.StepAction(resourceType, "Returning the Teams Shifts policy to minimal in place") },
+				Config:    loadAcceptanceTestTerraform("resource_minimal.tf"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction(resourceType+".test", plancheck.ResourceActionUpdate)},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					check.That(resourceType+".test").ExistsInGraph(testResource),
+					check.That(resourceType+".test").Key("id").MatchesRegex(policyIdentityPattern),
+					check.That(resourceType+".test").Key("shift_notice_frequency").HasValue("Always"),
+					check.That(resourceType+".test").Key("shift_notice_message_custom").HasValue("Your next shift will begin shortly."),
+					check.That(resourceType+".test").Key("access_grace_period_minutes").HasValue("10"),
+					check.That(resourceType+".test").Key("timeouts.read").DoesNotExist(),
+				),
+			},
+			{
+				PreConfig:               func() { testlog.StepAction(resourceType, "Importing the Teams Shifts policy") },
 				ResourceName:            resourceType + ".test",
 				ImportState:             true,
 				ImportStateVerify:       true,

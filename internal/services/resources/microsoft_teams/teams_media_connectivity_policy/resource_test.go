@@ -25,7 +25,7 @@ func loadUnitTestTerraform(filename string) string {
 	return config
 }
 
-func TestUnitResourceTeamsMediaConnectivityPolicy_01_Lifecycle(t *testing.T) {
+func TestUnitResourceTeamsMediaConnectivityPolicy_01_MinimalToMaximalToMinimal(t *testing.T) {
 	mocks.SetupUnitTestEnvironment(t)
 	httpmock.Activate()
 	mocks.NewMocks().AuthMocks.RegisterMocks()
@@ -39,20 +39,33 @@ func TestUnitResourceTeamsMediaConnectivityPolicy_01_Lifecycle(t *testing.T) {
 		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: loadUnitTestTerraform("resource_lifecycle-create.tf"),
+				Config: loadUnitTestTerraform("resource_minimal.tf"),
 				Check: resource.ComposeTestCheckFunc(
 					check.That(resourceType+".test").Key("id").HasValue("Tag:fixture-policy"),
-					check.That(resourceType+".test").Key("direct_connection").HasValue("Disabled"),
+					check.That(resourceType+".test").Key("direct_connection").Exists(),
 				),
 			},
 			{
-				Config: loadUnitTestTerraform("resource_lifecycle-update.tf"),
+				Config: loadUnitTestTerraform("resource_maximal.tf"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(resourceType+".test", plancheck.ResourceActionUpdate)},
 				},
 				Check: resource.ComposeTestCheckFunc(
-					check.That(resourceType+".test").Key("direct_connection").HasValue("Enabled"),
+					check.That(resourceType+".test").Key("id").HasValue("Tag:fixture-policy"),
+					check.That(resourceType+".test").Key("direct_connection").HasValue("Disabled"),
 					check.That(resourceType+".test").Key("timeouts.read").HasValue("45s"),
+				),
+			},
+			{
+				Config: loadUnitTestTerraform("resource_minimal.tf"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction(resourceType+".test", plancheck.ResourceActionUpdate)},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					check.That(resourceType+".test").Key("id").HasValue("Tag:fixture-policy"),
+					check.That(resourceType+".test").Key("direct_connection").HasValue("Disabled"),
+					check.That(resourceType+".test").Key("timeouts.read").DoesNotExist(),
 				),
 			},
 			{
@@ -64,7 +77,7 @@ func TestUnitResourceTeamsMediaConnectivityPolicy_01_Lifecycle(t *testing.T) {
 		},
 	})
 
-	capture.AssertMatchesFixture(t, "tests/requests/01_lifecycle.json")
+	capture.AssertMatchesFixture(t, "tests/requests/01_minimal_to_maximal_to_minimal.json")
 }
 
 func TestUnitResourceTeamsMediaConnectivityPolicy_02_ForbiddenCreate(t *testing.T) {
@@ -79,7 +92,7 @@ func TestUnitResourceTeamsMediaConnectivityPolicy_02_ForbiddenCreate(t *testing.
 		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config:      loadUnitTestTerraform("resource_lifecycle-create.tf"),
+				Config:      loadUnitTestTerraform("resource_minimal.tf"),
 				ExpectError: regexp.MustCompile("Error creating Teams media connectivity policy"),
 			},
 		},

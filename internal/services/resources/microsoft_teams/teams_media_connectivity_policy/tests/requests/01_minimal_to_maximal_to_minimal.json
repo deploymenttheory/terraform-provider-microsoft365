@@ -67,6 +67,27 @@
     }
   },
   {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
+    }
+  },
+  {
     "method": "PATCH",
     "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
     "headers": {
@@ -74,7 +95,7 @@
       "X-MS-CmdletName": "Set-CsTeamsMediaConnectivityPolicy"
     },
     "body": {
-      "DirectConnection": "Enabled",
+      "DirectConnection": "Disabled",
       "Identity": "Tag:fixture-policy"
     }
   },
@@ -86,7 +107,6 @@
       "X-MS-CmdletName": "New-CsTeamsMediaConnectivityPolicy"
     },
     "body": {
-      "DirectConnection": "Disabled",
       "Identity": "fixture-policy"
     }
   }

@@ -30,7 +30,7 @@ func loadAcceptanceTestTerraform(filename string) string {
 	return acceptance.ConfiguredM365ProviderBlock(config)
 }
 
-func TestAccResourceTeamsMediaConnectivityPolicy_01_Lifecycle(t *testing.T) {
+func TestAccResourceTeamsMediaConnectivityPolicy_01_MinimalToMaximalToMinimal(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { mocks.TestAccPreCheck(t) },
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
@@ -40,27 +40,47 @@ func TestAccResourceTeamsMediaConnectivityPolicy_01_Lifecycle(t *testing.T) {
 		CheckDestroy: destroy.CheckDestroyedAllFunc(testResource, resourceType, 0),
 		Steps: []resource.TestStep{
 			{
-				PreConfig: func() { testlog.StepAction(resourceType, "Creating a custom Teams media connectivity policy") },
-				Config:    loadAcceptanceTestTerraform("resource_lifecycle-create.tf"),
+				PreConfig: func() { testlog.StepAction(resourceType, "Creating a minimal Teams media connectivity policy") },
+				Config:    loadAcceptanceTestTerraform("resource_minimal.tf"),
 				Check: resource.ComposeTestCheckFunc(
 					check.That(resourceType+".test").ExistsInGraph(testResource),
 					check.That(resourceType+".test").Key("id").MatchesRegex(policyIdentityPattern),
-					check.That(resourceType+".test").Key("direct_connection").HasValue("Disabled"),
+					check.That(resourceType+".test").Key("direct_connection").Exists(),
 				),
 			},
 			{
-				PreConfig: func() { testlog.StepAction(resourceType, "Updating the custom Teams media connectivity policy") },
-				Config:    loadAcceptanceTestTerraform("resource_lifecycle-update.tf"),
+				PreConfig: func() {
+					testlog.StepAction(resourceType, "Updating the Teams media connectivity policy to maximal in place")
+				},
+				Config: loadAcceptanceTestTerraform("resource_maximal.tf"),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(resourceType+".test", plancheck.ResourceActionUpdate)},
 				},
 				Check: resource.ComposeTestCheckFunc(
 					check.That(resourceType+".test").ExistsInGraph(testResource),
-					check.That(resourceType+".test").Key("direct_connection").HasValue("Enabled"),
+					check.That(resourceType+".test").Key("id").MatchesRegex(policyIdentityPattern),
+					check.That(resourceType+".test").Key("direct_connection").HasValue("Disabled"),
+					check.That(resourceType+".test").Key("timeouts.read").HasValue("45s"),
 				),
 			},
 			{
-				PreConfig:               func() { testlog.StepAction(resourceType, "Importing the custom Teams media connectivity policy") },
+				PreConfig: func() {
+					testlog.StepAction(resourceType, "Returning the Teams media connectivity policy to minimal in place")
+				},
+				Config: loadAcceptanceTestTerraform("resource_minimal.tf"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply:             []plancheck.PlanCheck{plancheck.ExpectResourceAction(resourceType+".test", plancheck.ResourceActionUpdate)},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					check.That(resourceType+".test").ExistsInGraph(testResource),
+					check.That(resourceType+".test").Key("id").MatchesRegex(policyIdentityPattern),
+					check.That(resourceType+".test").Key("direct_connection").HasValue("Disabled"),
+					check.That(resourceType+".test").Key("timeouts.read").DoesNotExist(),
+				),
+			},
+			{
+				PreConfig:               func() { testlog.StepAction(resourceType, "Importing the Teams media connectivity policy") },
 				ResourceName:            resourceType + ".test",
 				ImportState:             true,
 				ImportStateVerify:       true,

@@ -67,6 +67,27 @@
     }
   },
   {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMessagingPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMessagingPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMessagingPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMessagingPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMessagingPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMessagingPolicy"
+    }
+  },
+  {
     "method": "PATCH",
     "url": "/Skype.Policy/configurations/TeamsMessagingPolicy/configuration/Tag%3Afixture-policy",
     "headers": {
@@ -74,10 +95,46 @@
       "X-MS-CmdletName": "Set-CsTeamsMessagingPolicy"
     },
     "body": {
+      "AllowChatWithGroup": true,
+      "AllowCommunicationComplianceEndUserReporting": true,
+      "AllowCustomGroupChatAvatars": true,
+      "AllowFluidCollaborate": false,
+      "AllowFullChatPermissionUserToDeleteAnyMessage": false,
       "AllowGiphy": false,
-      "AllowUserEditMessage": true,
-      "Description": "Updated SDK messaging policy",
-      "Identity": "Tag:fixture-policy"
+      "AllowGiphyDisplay": true,
+      "AllowGroupChatJoinLinks": true,
+      "AllowImmersiveReader": true,
+      "AllowMemes": true,
+      "AllowOwnerDeleteMessage": false,
+      "AllowPasteInternetImage": true,
+      "AllowPriorityMessages": true,
+      "AllowProactiveSummaries": true,
+      "AllowRemoveUser": true,
+      "AllowSecurityEndUserReporting": true,
+      "AllowSmartCompose": true,
+      "AllowSmartReply": true,
+      "AllowStickers": true,
+      "AllowUrlPreviews": true,
+      "AllowUserChat": true,
+      "AllowUserDeleteChat": true,
+      "AllowUserDeleteMessage": true,
+      "AllowUserEditMessage": false,
+      "AllowUserTranslation": true,
+      "AllowVideoMessages": true,
+      "AudioMessageEnabledType": "ChatsAndChannels",
+      "AutoShareFilesInExternalChats": "Enabled",
+      "ChannelsInChatListEnabledType": "DisabledUserOverride",
+      "ChatPermissionRole": "Restricted",
+      "CreateCustomEmojis": true,
+      "DeleteCustomEmojis": false,
+      "Description": "Terraform maximal messaging policy",
+      "DesignerForBackgroundsAndImages": "Enabled",
+      "GiphyRatingType": "Moderate",
+      "Identity": "Tag:fixture-policy",
+      "InOrganizationChatControl": "BlockingDisallowed",
+      "ReadReceiptsEnabledType": "UserPreference",
+      "UseB2BInvitesToAddExternalUsers": true,
+      "UsersCanDeleteBotMessages": false
     }
   },
   {
@@ -88,9 +145,6 @@
       "X-MS-CmdletName": "New-CsTeamsMessagingPolicy"
     },
     "body": {
-      "AllowGiphy": false,
-      "AllowUserEditMessage": false,
-      "Description": "Initial SDK messaging policy",
       "Identity": "fixture-policy"
     }
   }

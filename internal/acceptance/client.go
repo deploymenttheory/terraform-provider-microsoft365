@@ -2,6 +2,7 @@ package acceptance
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -13,6 +14,8 @@ import (
 	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 )
+
+var errTeamsAcceptanceClientUnavailable = errors.New("could not configure the Teams SDK client")
 
 // TestTeamsClient creates a Teams SDK client using the acceptance-test credentials.
 func TestTeamsClient(ctx context.Context) (*msteams.Client, error) {
@@ -36,7 +39,7 @@ func TestTeamsClient(ctx context.Context) (*msteams.Client, error) {
 	}
 	sdk := client.NewTeamsClient(ctx, data, credential)
 	if sdk == nil {
-		return nil, fmt.Errorf("could not configure the Teams SDK for auth method %q in cloud %q", data.AuthMethod, data.Cloud)
+		return nil, fmt.Errorf("%w for auth method %q in cloud %q", errTeamsAcceptanceClientUnavailable, data.AuthMethod, data.Cloud)
 	}
 	return sdk, nil
 }
