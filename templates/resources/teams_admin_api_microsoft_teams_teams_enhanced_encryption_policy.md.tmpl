@@ -28,7 +28,7 @@ The following application permissions are needed to use this resource.
 
 | Version | Status | Notes |
 |---------|--------|-------|
-| Unreleased | Experimental | Initial release |
+| v1.9.0 | Experimental | Initial release |
 
 ## Example Usage
 

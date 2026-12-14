@@ -28,7 +28,7 @@ Use the list resource to discover existing Teams work location detection policie
 
 | Version | Status | Notes |
 |---------|--------|-------|
-| Unreleased | Experimental | Initial release |
+| v1.9.0 | Experimental | Initial release |
 
 ## Example Usage
 

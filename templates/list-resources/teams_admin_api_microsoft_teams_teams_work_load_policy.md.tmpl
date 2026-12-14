@@ -28,7 +28,7 @@ Use the list resource to discover existing Teams workload policies and obtain th
 
 | Version | Status | Notes |
 |---------|--------|-------|
-| Unreleased | Experimental | Initial release |
+| v1.9.0 | Experimental | Initial release |
 
 ## Example Usage
 

@@ -28,7 +28,7 @@ Use the list resource to discover existing Teams enhanced encryption policies an
 
 | Version | Status | Notes |
 |---------|--------|-------|
-| Unreleased | Experimental | Initial release |
+| v1.9.0 | Experimental | Initial release |
 
 ## Example Usage
 
