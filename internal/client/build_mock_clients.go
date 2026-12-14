@@ -7,10 +7,11 @@ import (
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
-	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	abstractions "github.com/microsoft/kiota-abstractions-go"
 	msgraphbetasdk "github.com/microsoftgraph/msgraph-beta-sdk-go"
 	msgraphsdk "github.com/microsoftgraph/msgraph-sdk-go"
+
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 )
 
 // MockAuthProvider implements the required authentication interface for testing

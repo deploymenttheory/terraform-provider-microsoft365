@@ -2,13 +2,15 @@ package client
 
 import (
 	"context"
+	"fmt"
 	"net/url"
 	"time"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
+
 	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/deploymenttheory/go-sdk-msteams/msteams/auth"
-	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 // NewTeamsClient configures the Microsoft Teams SDK with the credential from ObtainCredential.
@@ -45,7 +47,11 @@ func newTeamsSDKClient(tenantID, clientID string, credential azcore.TokenCredent
 	binding := auth.Binding{TenantID: tenantID, Cloud: "public", IdentityID: clientID, Mode: auth.Application}
 	tokenProvider, err := auth.NewAzureTokenProvider(binding, credential)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("create Teams token provider: %w", err)
 	}
-	return msteams.NewClient(nil, append(options, msteams.WithTokenProvider(binding, tokenProvider))...)
+	sdk, err := msteams.NewClient(nil, append(options, msteams.WithTokenProvider(binding, tokenProvider))...)
+	if err != nil {
+		return nil, fmt.Errorf("create Teams SDK client: %w", err)
+	}
+	return sdk, nil
 }

@@ -9,8 +9,8 @@ Usage:
 
 Services:
     agents, applications, backup_storage, change_notifications, device_and_app_management,
-    device_management, groups, identity_and_access, m365_admin, multitenant_management,
-    tenants, users, utility, windows_365, windows_updates
+    device_management, groups, identity_and_access, m365_admin, microsoft_teams,
+    multitenant_management, tenants, users, utility, windows_365, windows_updates
 """
 
 import os
@@ -35,6 +35,7 @@ CREDENTIAL_MAP = {
     "groups": ("M365_CLIENT_ID_GROUPS", "M365_CLIENT_SECRET_GROUPS"),
     "identity_and_access": ("M365_CLIENT_ID_IDENTITY_ACCESS", "M365_CLIENT_SECRET_IDENTITY_ACCESS"),
     "m365_admin": ("M365_CLIENT_ID_M365_ADMIN", "M365_CLIENT_SECRET_M365_ADMIN"),
+    "microsoft_teams": ("M365_CLIENT_ID_MSTEAMS", "M365_CLIENT_SECRET_MSTEAMS"),
     "multitenant_management": (
         "M365_CLIENT_ID_MULTITENANT_MGMT",
         "M365_CLIENT_SECRET_MULTITENANT_MGMT",

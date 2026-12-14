@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/hashicorp/terraform-plugin-framework/action"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
@@ -14,6 +13,8 @@ import (
 	khttp "github.com/microsoft/kiota-http-go"
 	msgraphbetasdk "github.com/microsoftgraph/msgraph-beta-sdk-go"
 	msgraphsdk "github.com/microsoftgraph/msgraph-sdk-go"
+
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 )
 
 // GraphClients encapsulates both the stable and beta GraphServiceClients
@@ -200,8 +201,10 @@ func SetGraphBetaHTTPClientForDataSource(ctx context.Context, req datasource.Con
 func SetTeamsClientForResource(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse, resourceName string) *msteams.Client {
 	sdk := getClient(ctx, req.ProviderData, resp, resourceName, GraphClientInterface.GetTeamsClient)
 	if req.ProviderData != nil && sdk == nil {
-		resp.Diagnostics.AddError("Unable to configure Microsoft Teams client",
-			"Teams app permission policies require public cloud, client secret or certificate authentication, a valid tenant and client ID, and valid proxy settings when configured.")
+		resp.Diagnostics.AddError(
+			"Unable to configure Microsoft Teams client",
+			"Teams app permission policies require public cloud, client secret or certificate authentication, a valid tenant and client ID, and valid proxy settings when configured.",
+		)
 	}
 	return sdk
 }

@@ -7,15 +7,16 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
+
 	sdkclient "github.com/deploymenttheory/go-sdk-msteams/msteams/client"
 	"github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/policy"
 	teamsapppermissionpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_app_permission_policy"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/crud"
-	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/resource"
-	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-log/tflog"
 )
 
 // Create handles the Create operation for Microsoft Teams app permission policy resources.
@@ -48,7 +49,7 @@ func (r *TeamsAppPermissionPolicyResource) Create(ctx context.Context, req resou
 	}
 	id := customPolicyPrefix + plan.Name.ValueString()
 	_, response, err := r.client.Create(ctx, plan.Name.ValueString(), teamsapppermissionpolicy.CreateRequest{Settings: settings})
-	if err != nil && !(response != nil && response.StatusCode() == http.StatusCreated && errors.Is(err, sdkclient.ErrDecode)) {
+	if err != nil && (response == nil || response.StatusCode() != http.StatusCreated || !errors.Is(err, sdkclient.ErrDecode)) {
 		resp.Diagnostics.AddError("Error creating Teams app permission policy", err.Error())
 		return
 	}
@@ -151,7 +152,7 @@ func (r *TeamsAppPermissionPolicyResource) Update(ctx context.Context, req resou
 	}
 	if len(writtenPaths) > 0 {
 		_, response, err := r.client.UpdateById(ctx, object.ID.ValueString(), teamsapppermissionpolicy.UpdateRequest{Settings: settings})
-		if err != nil && !(response != nil && response.StatusCode() == http.StatusOK && errors.Is(err, sdkclient.ErrDecode)) {
+		if err != nil && (response == nil || response.StatusCode() != http.StatusOK || !errors.Is(err, sdkclient.ErrDecode)) {
 			resp.Diagnostics.AddError("Error updating Teams app permission policy", err.Error())
 			return
 		}
