@@ -39,6 +39,14 @@
     },
     "body": {
       "@odata.type": "#microsoft.graph.winGetApp",
+      "description": "WinGet acceptance fixture",
+      "developer": "Fixture developer",
+      "displayName": "unit-test-winget-import",
+      "informationUrl": "https://www.mozilla.org/firefox/",
+      "notes": "Original WinGet notes",
+      "owner": "Fixture owner",
+      "privacyInformationUrl": "https://www.mozilla.org/privacy/firefox/",
+      "publisher": "Mozilla",
       "roleScopeTagIds": [
         "0"
       ]

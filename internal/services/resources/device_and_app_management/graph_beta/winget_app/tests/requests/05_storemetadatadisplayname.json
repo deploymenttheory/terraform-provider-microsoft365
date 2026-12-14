@@ -40,6 +40,11 @@
     "body": {
       "@odata.type": "#microsoft.graph.winGetApp",
       "displayName": "unit-test-winget-auto-metadata-updated",
+      "largeIcon": {
+        "type": "image/png",
+        "value": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII="
+      },
+      "notes": "unit-test-winget-auto-metadata-override",
       "roleScopeTagIds": [
         "0"
       ]

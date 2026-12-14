@@ -21,13 +21,11 @@ var errIncompleteStoreMetadata = errors.New("incomplete Microsoft Store app meta
 
 // constructResource uses a nil prior state to build a create request.
 func constructResource(ctx context.Context, data, prior *WinGetAppResourceModel) (graphmodels.WinGetAppable, error) {
-	creating := prior == nil
-	tflog.Debug(ctx, fmt.Sprintf("Constructing %s resource from model (isUpdate: %t)", ResourceName, !creating))
+	isUpdate := prior != nil
+	tflog.Debug(ctx, fmt.Sprintf("Constructing %s resource from model (isUpdate: %t)", ResourceName, isUpdate))
 
 	requestBody := graphmodels.NewWinGetApp()
-	if creating {
-		// Terraform string fields in the empty prior model are null.
-		prior = &WinGetAppResourceModel{}
+	if !isUpdate {
 		packageID := strings.ToUpper(data.PackageIdentifier.ValueString())
 		requestBody.SetPackageIdentifier(&packageID)
 		requestBody.SetAdditionalData(map[string]any{"repositoryType": "microsoftStore"})
@@ -39,71 +37,43 @@ func constructResource(ctx context.Context, data, prior *WinGetAppResourceModel)
 		}
 
 		if data.InstallExperience != nil {
-			account := data.InstallExperience.RunAsAccount
-			if !account.IsNull() && !account.IsUnknown() {
-				installExperience := graphmodels.NewWinGetAppInstallExperience()
-				if err := convert.FrameworkToGraphEnum(account, graphmodels.ParseRunAsAccountType, installExperience.SetRunAsAccount); err != nil {
-					return nil, fmt.Errorf("set WinGet install experience run_as_account: %w", err)
-				}
-				requestBody.SetInstallExperience(installExperience)
+			installExperience := graphmodels.NewWinGetAppInstallExperience()
+			if err := convert.FrameworkToGraphEnum(data.InstallExperience.RunAsAccount,
+				graphmodels.ParseRunAsAccountType, installExperience.SetRunAsAccount); err != nil {
+				return nil, fmt.Errorf("set WinGet install experience run_as_account: %w", err)
 			}
+			requestBody.SetInstallExperience(installExperience)
 		}
 	}
 
-	if !data.Description.Equal(prior.Description) {
-		convert.FrameworkToGraphString(data.Description, requestBody.SetDescription)
-	}
-	if !data.Publisher.Equal(prior.Publisher) {
-		convert.FrameworkToGraphString(data.Publisher, requestBody.SetPublisher)
-	}
-	if !data.DisplayName.Equal(prior.DisplayName) {
-		convert.FrameworkToGraphString(data.DisplayName, requestBody.SetDisplayName)
-	}
+	convert.FrameworkToGraphString(data.Description, requestBody.SetDescription)
+	convert.FrameworkToGraphString(data.Publisher, requestBody.SetPublisher)
+	convert.FrameworkToGraphString(data.DisplayName, requestBody.SetDisplayName)
+	convert.FrameworkToGraphBool(data.IsFeatured, requestBody.SetIsFeatured)
+	convert.FrameworkToGraphString(data.PrivacyInformationUrl, requestBody.SetPrivacyInformationUrl)
+	convert.FrameworkToGraphString(data.InformationUrl, requestBody.SetInformationUrl)
+	convert.FrameworkToGraphString(data.Owner, requestBody.SetOwner)
+	convert.FrameworkToGraphString(data.Developer, requestBody.SetDeveloper)
+	convert.FrameworkToGraphString(data.Notes, requestBody.SetNotes)
+	convert.FrameworkToGraphString(data.ManifestHash, requestBody.SetManifestHash)
 
 	// Graph keeps omitted values on PATCH. Clear removed optional fields with explicit nulls.
-	if !data.PrivacyInformationUrl.Equal(prior.PrivacyInformationUrl) {
-		if data.PrivacyInformationUrl.IsNull() {
-			requestBody.SetPrivacyInformationUrl(nil)
-		} else {
-			convert.FrameworkToGraphString(data.PrivacyInformationUrl, requestBody.SetPrivacyInformationUrl)
+	if isUpdate {
+		clearRemoved := func(planned, previous types.String, setter func(*string)) {
+			if planned.IsNull() && !previous.IsNull() {
+				setter(nil)
+			}
 		}
+		clearRemoved(data.PrivacyInformationUrl, prior.PrivacyInformationUrl, requestBody.SetPrivacyInformationUrl)
+		clearRemoved(data.InformationUrl, prior.InformationUrl, requestBody.SetInformationUrl)
+		clearRemoved(data.Owner, prior.Owner, requestBody.SetOwner)
+		clearRemoved(data.Developer, prior.Developer, requestBody.SetDeveloper)
+		clearRemoved(data.Notes, prior.Notes, requestBody.SetNotes)
 	}
-	if !data.InformationUrl.Equal(prior.InformationUrl) {
-		if data.InformationUrl.IsNull() {
-			requestBody.SetInformationUrl(nil)
-		} else {
-			convert.FrameworkToGraphString(data.InformationUrl, requestBody.SetInformationUrl)
-		}
-	}
-	if !data.Owner.Equal(prior.Owner) {
-		if data.Owner.IsNull() {
-			requestBody.SetOwner(nil)
-		} else {
-			convert.FrameworkToGraphString(data.Owner, requestBody.SetOwner)
-		}
-	}
-	if !data.Developer.Equal(prior.Developer) {
-		if data.Developer.IsNull() {
-			requestBody.SetDeveloper(nil)
-		} else {
-			convert.FrameworkToGraphString(data.Developer, requestBody.SetDeveloper)
-		}
-	}
-	if !data.Notes.Equal(prior.Notes) {
-		if data.Notes.IsNull() {
-			requestBody.SetNotes(nil)
-		} else {
-			convert.FrameworkToGraphString(data.Notes, requestBody.SetNotes)
-		}
-	}
-	if creating || !data.LargeIcon.Equal(prior.LargeIcon) {
-		if err := applyConfiguredIcon(data.LargeIcon, requestBody); err != nil {
-			return nil, err
-		}
+	if err := applyConfiguredIcon(data.LargeIcon, requestBody); err != nil {
+		return nil, err
 	}
 
-	convert.FrameworkToGraphBool(data.IsFeatured, requestBody.SetIsFeatured)
-	convert.FrameworkToGraphString(data.ManifestHash, requestBody.SetManifestHash)
 	if err := convert.FrameworkToGraphStringSet(ctx, data.RoleScopeTagIds, requestBody.SetRoleScopeTagIds); err != nil {
 		return nil, fmt.Errorf("set WinGet app role scope tags: %w", err)
 	}
