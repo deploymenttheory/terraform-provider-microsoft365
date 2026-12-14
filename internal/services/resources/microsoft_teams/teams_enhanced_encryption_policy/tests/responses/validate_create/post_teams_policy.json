@@ -1,0 +1,6 @@
+{
+  "Identity": "Tag:fixture-policy",
+  "Description": null,
+  "CallingEndtoEndEncryptionEnabledType": "DisabledUserOverride",
+  "MeetingEndToEndEncryption": "DisabledUserOverride"
+}

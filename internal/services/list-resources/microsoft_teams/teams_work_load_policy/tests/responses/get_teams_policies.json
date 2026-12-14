@@ -1,0 +1,18 @@
+[
+  {
+    "Identity": "Global"
+  },
+  {
+    "Identity": "Tag:Scoped:Policy"
+  },
+  {
+    "Identity": "Tag:fixture-policy",
+    "Description": "Terraform workload policy",
+    "AllowCalling": false,
+    "AllowCallingPinned": false,
+    "AllowMeeting": false,
+    "AllowMeetingPinned": false,
+    "AllowMessaging": false,
+    "AllowMessagingPinned": false
+  }
+]

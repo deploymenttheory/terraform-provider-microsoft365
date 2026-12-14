@@ -1,0 +1,13 @@
+[
+  {
+    "Identity": "Global"
+  },
+  {
+    "Identity": "Tag:Scoped:Policy"
+  },
+  {
+    "Identity": "Tag:fixture-policy",
+    "EnableWorkLocationDetection": true,
+    "UserSettingsDefault": "Enabled"
+  }
+]

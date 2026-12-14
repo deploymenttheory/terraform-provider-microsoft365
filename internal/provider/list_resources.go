@@ -7,9 +7,14 @@ import (
 	graphBetaWindowsPlatformScript "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/device_management/graph_beta/windows_platform_script"
 	graphBetaConditionalAccessPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/identity_and_access/graph_beta/conditional_access_policy"
 	teamsAdminAPIAppPermissionPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_app_permission_policy"
+	teamsAdminAPIEnhancedEncryptionPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_enhanced_encryption_policy"
+	teamsAdminAPIFeedbackPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_feedback_policy"
 	teamsAdminAPIMediaConnectivityPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_media_connectivity_policy"
 	teamsAdminAPIMessagingPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_messaging_policy"
+	teamsAdminAPINotificationAndFeedsPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_notification_and_feeds_policy"
 	teamsAdminAPIShiftsPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_shifts_policy"
+	teamsAdminAPIWorkLoadPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_work_load_policy"
+	teamsAdminAPIWorkLocationDetectionPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_work_location_detection_policy"
 	graphBetaUsersUser "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/users/graph_beta/user"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
@@ -38,9 +43,14 @@ func (p *M365Provider) ListResources(_ context.Context) []func() list.ListResour
 
 		// Microsoft Teams Admin API list resources
 		teamsAdminAPIAppPermissionPolicy.NewTeamsAppPermissionPolicyListResource,
+		teamsAdminAPIEnhancedEncryptionPolicy.NewTeamsEnhancedEncryptionPolicyListResource,
+		teamsAdminAPIFeedbackPolicy.NewTeamsFeedbackPolicyListResource,
 		teamsAdminAPIMediaConnectivityPolicy.NewTeamsMediaConnectivityPolicyListResource,
 		teamsAdminAPIMessagingPolicy.NewTeamsMessagingPolicyListResource,
+		teamsAdminAPINotificationAndFeedsPolicy.NewTeamsNotificationAndFeedsPolicyListResource,
 		teamsAdminAPIShiftsPolicy.NewTeamsShiftsPolicyListResource,
+		teamsAdminAPIWorkLoadPolicy.NewTeamsWorkLoadPolicyListResource,
+		teamsAdminAPIWorkLocationDetectionPolicy.NewTeamsWorkLocationDetectionPolicyListResource,
 
 		// Add microsoft 365 provider list resources here
 	}

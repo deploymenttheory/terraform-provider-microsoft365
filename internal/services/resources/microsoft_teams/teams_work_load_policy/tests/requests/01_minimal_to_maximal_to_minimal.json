@@ -1,0 +1,162 @@
+[
+  {
+    "method": "DELETE",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Remove-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsWorkLoadPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "POST",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy",
+    "headers": {
+      "Content-Type": "application/json",
+      "X-MS-CmdletName": "New-CsTeamsWorkLoadPolicy"
+    },
+    "body": {
+      "Identity": "fixture-policy"
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/Skype.Policy/configurations/TeamsWorkLoadPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "Content-Type": "application/json",
+      "X-MS-CmdletName": "Set-CsTeamsWorkLoadPolicy"
+    },
+    "body": {
+      "AllowCalling": false,
+      "AllowCallingPinned": false,
+      "AllowMeeting": false,
+      "AllowMeetingPinned": false,
+      "AllowMessaging": false,
+      "AllowMessagingPinned": false,
+      "Description": "Terraform workload policy",
+      "Identity": "Tag:fixture-policy"
+    }
+  }
+]

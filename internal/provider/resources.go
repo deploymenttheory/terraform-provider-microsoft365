@@ -218,9 +218,14 @@ import (
 
 	// Teams Admin API - Microsoft Teams
 	teamsAdminAPIMicrosoftTeamsTeamsAppPermissionPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_app_permission_policy"
+	teamsAdminAPIMicrosoftTeamsTeamsEnhancedEncryptionPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_enhanced_encryption_policy"
+	teamsAdminAPIMicrosoftTeamsTeamsFeedbackPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_feedback_policy"
 	teamsAdminAPIMicrosoftTeamsTeamsMediaConnectivityPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_media_connectivity_policy"
 	teamsAdminAPIMicrosoftTeamsTeamsMessagingPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_messaging_policy"
+	teamsAdminAPIMicrosoftTeamsTeamsNotificationAndFeedsPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_notification_and_feeds_policy"
 	teamsAdminAPIMicrosoftTeamsTeamsShiftsPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_shifts_policy"
+	teamsAdminAPIMicrosoftTeamsTeamsWorkLoadPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_work_load_policy"
+	teamsAdminAPIMicrosoftTeamsTeamsWorkLocationDetectionPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_work_location_detection_policy"
 
 	// Graph Beta - User resources
 	graphBetaUsersUserLicenseAssignment "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/users/graph_beta/license_assignment"
@@ -514,9 +519,14 @@ func (p *M365Provider) Resources(ctx context.Context) []func() resource.Resource
 
 		// Teams Admin API - Microsoft Teams
 		teamsAdminAPIMicrosoftTeamsTeamsAppPermissionPolicy.NewTeamsAppPermissionPolicyResource,
+		teamsAdminAPIMicrosoftTeamsTeamsEnhancedEncryptionPolicy.NewTeamsEnhancedEncryptionPolicyResource,
+		teamsAdminAPIMicrosoftTeamsTeamsFeedbackPolicy.NewTeamsFeedbackPolicyResource,
 		teamsAdminAPIMicrosoftTeamsTeamsMediaConnectivityPolicy.NewTeamsMediaConnectivityPolicyResource,
 		teamsAdminAPIMicrosoftTeamsTeamsMessagingPolicy.NewTeamsMessagingPolicyResource,
+		teamsAdminAPIMicrosoftTeamsTeamsNotificationAndFeedsPolicy.NewTeamsNotificationAndFeedsPolicyResource,
 		teamsAdminAPIMicrosoftTeamsTeamsShiftsPolicy.NewTeamsShiftsPolicyResource,
+		teamsAdminAPIMicrosoftTeamsTeamsWorkLoadPolicy.NewTeamsWorkLoadPolicyResource,
+		teamsAdminAPIMicrosoftTeamsTeamsWorkLocationDetectionPolicy.NewTeamsWorkLocationDetectionPolicyResource,
 
 		// Add microsoft 365 provider resources here
 	}

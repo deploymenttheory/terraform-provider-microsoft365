@@ -1,0 +1,56 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "Microsoft Teams"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+## Microsoft Documentation
+
+- [Microsoft Teams feedback policy settings](https://learn.microsoft.com/en-us/powershell/module/microsoftteams/new-csteamsfeedbackpolicy)
+- [Application-based authentication in Teams](https://learn.microsoft.com/en-us/microsoftteams/teams-powershell-application-authentication)
+
+## Teams Admin API Permissions
+
+The following application permissions are needed to use this resource.
+
+**Required:**
+- An application identity authorized to manage Teams feedback policies in the target tenant.
+
+**Optional:**
+- `None` `[N/A]`
+
+## Version History
+
+| Version | Status | Notes |
+|---------|--------|-------|
+| Unreleased | Experimental | Initial release |
+
+## Example Usage
+
+### Maximal Configuration
+
+{{ tffile "examples/resources/microsoft365_teams_admin_api_microsoft_teams_teams_feedback_policy/resource_maximal.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Important Notes
+
+### Provider Configuration
+
+Use `cloud = "public"` and one of `auth_method = "client_secret"` or `auth_method = "client_certificate"`.
+
+### Custom Policy Settings
+
+- Teams retains the existing remote values for settings omitted from the Terraform configuration.
+- Changing the policy name requires replacement. Manage policy assignments separately.
+
+## Import
+
+Import is supported using the following syntax:
+
+{{ codefile "shell" "examples/resources/microsoft365_teams_admin_api_microsoft_teams_teams_feedback_policy/import.sh" }}
