@@ -1,15 +1,10 @@
-resource "random_string" "suffix" {
-  length  = 8
-  special = false
-  upper   = false
-}
-
-resource "microsoft365_graph_beta_device_and_app_management_win_get_app" "test" {
+resource "microsoft365_graph_beta_device_and_app_management_win_get_app" "manual_lifecycle" {
   package_identifier              = "9NZVDKPMR9RD"
   automatically_generate_metadata = false
-  display_name                    = "acc-test-winget-5082-icon-${random_string.suffix.result}"
+  display_name                    = "unit-test-winget-manual"
   description                     = "WinGet acceptance fixture"
   publisher                       = "Mozilla"
+  is_featured                     = true
   role_scope_tag_ids              = ["0"]
 
   install_experience = {

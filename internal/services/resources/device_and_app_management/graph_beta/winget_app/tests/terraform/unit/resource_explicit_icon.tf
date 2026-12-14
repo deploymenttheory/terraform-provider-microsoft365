@@ -1,10 +1,9 @@
-resource "microsoft365_graph_beta_device_and_app_management_win_get_app" "test" {
+resource "microsoft365_graph_beta_device_and_app_management_win_get_app" "explicit_icon" {
   package_identifier              = "9NZVDKPMR9RD"
   automatically_generate_metadata = false
-  display_name                    = "acc-test-winget-5082-manual-unit"
+  display_name                    = "unit-test-winget-icon"
   description                     = "WinGet acceptance fixture"
   publisher                       = "Mozilla"
-  is_featured                     = true
   role_scope_tag_ids              = ["0"]
 
   install_experience = {

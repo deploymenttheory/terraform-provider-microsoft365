@@ -4,10 +4,10 @@ resource "random_string" "suffix" {
   upper   = false
 }
 
-resource "microsoft365_graph_beta_device_and_app_management_win_get_app" "test" {
+resource "microsoft365_graph_beta_device_and_app_management_win_get_app" "manual_lifecycle" {
   package_identifier              = "9NZVDKPMR9RD"
   automatically_generate_metadata = false
-  display_name                    = "acc-test-winget-5082-manual-${random_string.suffix.result}"
+  display_name                    = "acc-test-winget-manual-${random_string.suffix.result}"
   description                     = "WinGet acceptance fixture"
   publisher                       = "Mozilla"
   developer                       = "Fixture developer"

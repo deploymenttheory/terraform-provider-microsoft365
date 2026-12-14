@@ -154,7 +154,7 @@ attempting to modify this value will result in a failed request.
 - `categories` (Set of String) Set of category names to associate with this application. You can use either thebpredefined Intune category names like 'Business', 'Productivity', etc., or provide specific category UUIDs. Predefined values include: 'Other apps', 'Books & Reference', 'Data management', 'Productivity', 'Business', 'Development & Design', 'Photos & Media', 'Collaboration & Social', 'Computer management'.
 - `description` (String) The description of the resource. Maximum length is 1500 characters. This field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.
 - `developer` (String) The developer of the app.
-- `display_name` (String) The display name of the WinGet app. When omitted and `automatically_generate_metadata` is true, the provider uses the Microsoft Store title on create.
+- `display_name` (String) The title of the WinGet app imported from the Microsoft Store for Business. When omitted, this field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.
 - `information_url` (String) The more information Url.
 - `is_featured` (Boolean) The value indicating whether the app is marked as featured by the admin. Default is false.
 - `large_icon` (Attributes) The large icon for the WinGet app, automatically downloaded and set from the Microsoft Store for Business. (see [below for nested schema](#nestedatt--large_icon))

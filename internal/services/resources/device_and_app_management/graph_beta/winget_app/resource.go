@@ -107,9 +107,10 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 				MarkdownDescription: "The unique identifier for this Intune Microsoft Store app",
 			},
 			"display_name": schema.StringAttribute{
-				Computed:            true,
-				Optional:            true,
-				MarkdownDescription: "The display name of the WinGet app. When omitted and `automatically_generate_metadata` is true, the provider uses the Microsoft Store title on create.",
+				Computed: true,
+				Optional: true,
+				MarkdownDescription: "The title of the WinGet app imported from the Microsoft Store for Business. " +
+					"When omitted, this field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.",
 			},
 			"description": schema.StringAttribute{
 				Optional:            true,

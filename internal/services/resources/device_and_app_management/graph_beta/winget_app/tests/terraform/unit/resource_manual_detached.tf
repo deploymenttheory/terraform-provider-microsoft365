@@ -1,7 +1,0 @@
-removed {
-  from = microsoft365_graph_beta_device_and_app_management_win_get_app.test
-
-  lifecycle {
-    destroy = false
-  }
-}

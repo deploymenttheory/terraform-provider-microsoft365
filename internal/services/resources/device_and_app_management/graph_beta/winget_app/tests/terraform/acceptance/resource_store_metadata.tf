@@ -4,10 +4,10 @@ resource "random_string" "suffix" {
   upper   = false
 }
 
-resource "microsoft365_graph_beta_device_and_app_management_win_get_app" "test" {
+resource "microsoft365_graph_beta_device_and_app_management_win_get_app" "store_metadata" {
   package_identifier              = "9NZVDKPMR9RD"
   automatically_generate_metadata = true
-  notes                           = "acc-test-winget-5082-auto-metadata-${random_string.suffix.result}"
+  notes                           = "acc-test-winget-auto-metadata-${random_string.suffix.result}"
   role_scope_tag_ids              = ["0"]
 
   install_experience = {
