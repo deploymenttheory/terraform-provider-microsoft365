@@ -1,0 +1,79 @@
+[
+  {
+    "method": "DELETE",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "PATCH",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "@odata.type": "#microsoft.graph.winGetApp",
+      "displayName": "unit-test-winget-auto-metadata-updated",
+      "largeIcon": {
+        "type": "image/png",
+        "value": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII="
+      },
+      "notes": "unit-test-winget-auto-metadata-override",
+      "roleScopeTagIds": [
+        "0"
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/beta/deviceAppManagement/mobileApps",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "@odata.type": "#microsoft.graph.winGetApp",
+      "description": "Mozilla Firefox browser",
+      "displayName": "unit-test-winget-auto-metadata-override",
+      "installExperience": {
+        "runAsAccount": "system"
+      },
+      "largeIcon": {
+        "type": "image/png",
+        "value": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII="
+      },
+      "notes": "unit-test-winget-auto-metadata-override",
+      "packageIdentifier": "9NZVDKPMR9RD",
+      "publisher": "Mozilla",
+      "repositoryType": "microsoftStore",
+      "roleScopeTagIds": [
+        "0"
+      ]
+    }
+  }
+]

@@ -3,14 +3,18 @@ package graphBetaWinGetApp
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"html"
 	"io"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+
+	microsoftstore "github.com/deploymenttheory/terraform-provider-microsoft365/internal/utilities/device_and_app_management/microsoft_store"
 )
 
 // htmlSelector represents a CSS selector and its attribute to extract
@@ -19,79 +23,71 @@ type htmlSelector struct {
 	attr     string // HTML attribute to extract (e.g., "content"), empty for text content
 }
 
-// FetchStoreAppDetails fetches and parses details from the Microsoft Store webpage
-func FetchStoreAppDetails(ctx context.Context, packageIdentifier string) (string, string, string, string, error) {
-	storeURL := fmt.Sprintf("https://apps.microsoft.com/detail/%s?hl=en-gb&gl=GB", strings.ToLower(packageIdentifier))
+type storeAppDetails struct {
+	title       string
+	description string
+	imageURL    string
+}
 
+var errStorePublisherMissing = errors.New("publisher missing from the Microsoft Store package manifest")
+
+func fetchStoreAppDetails(ctx context.Context, packageID string) (storeAppDetails, error) {
+	storeURL := fmt.Sprintf("https://apps.microsoft.com/detail/%s?hl=en-gb&gl=GB", strings.ToLower(packageID))
 	doc, err := getHTML(ctx, storeURL)
 	if err != nil {
-		return "", "", "", "", err
+		return storeAppDetails{}, err
 	}
 
-	// Extract title
-	titleSelectors := []htmlSelector{
+	title, _ := trySelectors(ctx, doc, []htmlSelector{
 		{"meta[property='og:title']", "content"},
 		{"meta[name='twitter:title']", "content"},
 		{"title", ""},
 		{"h1", ""},
-	}
-	fullTitle, err := trySelectors(ctx, doc, titleSelectors, "title")
-	if err != nil {
-		return "", "", "", "", err
-	}
-	title := cleanTitle(fullTitle)
-	tflog.Debug(ctx, "Cleaned title", map[string]any{
-		"fullTitle": fullTitle,
-		"title":     title,
-	})
-
-	// Extract app icon image URL
-	imageSelectors := []htmlSelector{
+	}, "title")
+	imageURL, _ := trySelectors(ctx, doc, []htmlSelector{
 		{"meta[property='og:image']", "content"},
 		{"meta[name='twitter:image']", "content"},
 		{"img.product-image", "src"},
 		{"img[src*='store-images.s-microsoft.com']", "src"},
-	}
-	imageURL, err := trySelectors(ctx, doc, imageSelectors, "image URL")
-	if err != nil {
-		return "", "", "", "", err
-	}
-
-	// Extract app description
-	descriptionSelectors := []htmlSelector{
+	}, "image URL")
+	description, err := trySelectors(ctx, doc, []htmlSelector{
 		{"meta[name='description']", "content"},
 		{"meta[property='og:description']", "content"},
 		{"meta[name='twitter:description']", "content"},
-	}
-	description, err := trySelectors(ctx, doc, descriptionSelectors, "description")
+	}, "description")
 	if err != nil {
-		// Try JSON-LD as fallback
 		description = parseJSONLD(ctx, doc, "description")
-		if description == "" {
-			return "", "", "", "", err
+	}
+	return storeAppDetails{
+		title:       cleanTitle(title),
+		description: cleanDescription(description),
+		imageURL:    imageURL,
+	}, nil
+}
+
+func fetchStorePublisher(ctx context.Context, packageID string) (string, error) {
+	var manifest struct {
+		Versions []struct {
+			DefaultLocale struct {
+				Publisher string `json:"publisher"`
+			} `json:"defaultLocale"`
+		} `json:"versions"`
+	}
+	if err := microsoftstore.GetPackageManifest(ctx, strings.ToUpper(packageID), &manifest); err != nil {
+		return "", fmt.Errorf("read the Microsoft Store publisher for %q: %w", packageID, err)
+	}
+	for _, version := range manifest.Versions {
+		if publisher := strings.TrimSpace(version.DefaultLocale.Publisher); publisher != "" {
+			return publisher, nil
 		}
 	}
-	description = cleanDescription(description)
-
-	// Extract app publisher
-	publisher := parseJSONLD(ctx, doc, "author")
-	if publisher == "" {
-		publisherSelectors := []htmlSelector{
-			{"meta[name='application-name']", "content"},
-			{"meta[property='og:site_name']", "content"},
-		}
-		publisher, err = trySelectors(ctx, doc, publisherSelectors, "publisher")
-		if err != nil {
-			return "", "", "", "", err
-		}
-	}
-
-	return title, imageURL, description, publisher, nil
+	return "", fmt.Errorf("%w: %q", errStorePublisherMissing, packageID)
 }
 
 // sharedClient returns a configured HTTP client with standard settings
 func sharedClient(ctx context.Context) *http.Client {
 	return &http.Client{
+		Timeout: 30 * time.Second,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 10 {
 				tflog.Error(ctx, "Too many redirects", map[string]any{
@@ -111,7 +107,7 @@ func sharedClient(ctx context.Context) *http.Client {
 // getHTML makes an HTTP request and returns the parsed HTML document
 func getHTML(ctx context.Context, url string) (*goquery.Document, error) {
 	client := sharedClient(ctx)
-	req, err := http.NewRequest("GET", url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		tflog.Error(ctx, "Failed to create request", map[string]any{
 			"error": err.Error(),

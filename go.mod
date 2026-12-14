@@ -20,15 +20,15 @@ require (
 	github.com/jarcoal/httpmock v1.4.2
 	github.com/lithammer/fuzzysearch v1.1.8
 	github.com/microsoft/kiota-abstractions-go v1.12.3
-	github.com/microsoft/kiota-http-go v1.7.1
+	github.com/microsoft/kiota-http-go v1.7.2
 	github.com/microsoft/kiota-serialization-json-go v1.1.6
 	github.com/microsoftgraph/msgraph-beta-sdk-go v0.169.0
-	github.com/microsoftgraph/msgraph-sdk-go v1.107.0
+	github.com/microsoftgraph/msgraph-sdk-go v1.108.0
 	github.com/microsoftgraph/msgraph-sdk-go-core v1.4.1
 	github.com/sassoftware/relic/v8 v8.2.0
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/exp v0.0.0-20240909161429-701f63a606c0
-	golang.org/x/text v0.44.0
+	golang.org/x/text v0.45.0
 	software.sslmate.com/src/go-pkcs12 v0.7.4
 )
 

@@ -4,10 +4,6 @@ import (
 	"context"
 	"regexp"
 
-	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
-	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
-	planmodifiers "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/plan_modifiers"
-	commonschema "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/schema"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -21,6 +17,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	msgraphbetasdk "github.com/microsoftgraph/msgraph-beta-sdk-go"
+
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
+	planmodifiers "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/plan_modifiers"
+	commonschema "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/schema"
 )
 
 const (
@@ -108,9 +109,8 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 			"display_name": schema.StringAttribute{
 				Computed: true,
 				Optional: true,
-				MarkdownDescription: "The title of the WinGet app imported from the Microsoft Store for Business." +
-					"This field value must match the expected title of the app in the Microsoft Store for Business associated with the `package_identifier`." +
-					"This field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.",
+				MarkdownDescription: "The title of the WinGet app imported from the Microsoft Store for Business. " +
+					"When omitted, this field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.",
 			},
 			"description": schema.StringAttribute{
 				Optional:            true,
@@ -133,7 +133,9 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 				Validators: []validator.Set{
 					setvalidator.ValueStringsAre(
 						stringvalidator.RegexMatches(
-							regexp.MustCompile(`^(Other apps|Books & Reference|Data management|Productivity|Business|Development & Design|Photos & Media|Collaboration & Social|Computer management|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$`),
+							regexp.MustCompile(
+								`^(Other apps|Books & Reference|Data management|Productivity|Business|Development & Design|Photos & Media|Collaboration & Social|Computer management|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$`,
+							),
 							"must be either a predefined category name or a valid GUID in the format xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx",
 						),
 					),
@@ -200,9 +202,8 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 				MarkdownDescription: "Notes for the app.",
 			},
 			"automatically_generate_metadata": schema.BoolAttribute{
-				Required: true,
-				MarkdownDescription: "When set to `true`, the provider will automatically fetch metadata from the Microsoft Store for Business " +
-					"using the package identifier. This will populate the `display_name`, `description`, `publisher`, and 'icon' fields.",
+				Required:            true,
+				MarkdownDescription: "Fill omitted `display_name`, `description`, `publisher`, and `large_icon` values from the Microsoft Store when creating the app. Explicit settings take precedence.",
 			},
 			"install_experience": schema.SingleNestedAttribute{
 				Required:            true,
@@ -232,21 +233,21 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 				},
 				Attributes: map[string]schema.Attribute{
 					"type": schema.StringAttribute{
-						Computed:            true,
-						Optional:            true,
+						Computed: true,
+						Optional: true,
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.UseStateForUnknown(),
 						},
 						MarkdownDescription: "The MIME type of the app's large icon, automatically populated based on the `package_identifier` when `automatically_generate_metadata` is true. Example: `image/png`",
 					},
 					"value": schema.StringAttribute{
-						Computed:            true,
-						Optional:            true,
-						Sensitive:           true, // not sensitive in a true sense, but we don't want to show the icon base64 encode in the plan.
+						Computed:  true,
+						Optional:  true,
+						Sensitive: true, // not sensitive in a true sense, but we don't want to show the icon base64 encode in the plan.
 						PlanModifiers: []planmodifier.String{
 							stringplanmodifier.UseStateForUnknown(),
 						},
-						MarkdownDescription: "The icon image to use for the winget app. This field is automatically populated based on the `package_identifier` when `automatically_generate_metadata` is set to true.",
+						MarkdownDescription: "Base64-encoded contents of the WinGet app icon. When omitted and `automatically_generate_metadata` is true, the provider can download the Microsoft Store icon on create.",
 					},
 				},
 				MarkdownDescription: "The large icon for the WinGet app, automatically downloaded and set from the Microsoft Store for Business.",
@@ -259,10 +260,7 @@ func (r *WinGetAppResource) Schema(ctx context.Context, req resource.SchemaReque
 				MarkdownDescription: "The date and time the app was created. This property is read-only.",
 			},
 			"last_modified_date_time": schema.StringAttribute{
-				Computed: true,
-				PlanModifiers: []planmodifier.String{
-					planmodifiers.UseStateForUnknownString(),
-				},
+				Computed:            true,
 				MarkdownDescription: "The date and time the app was last modified. This property is read-only.",
 			},
 			"upload_state": schema.Int32Attribute{

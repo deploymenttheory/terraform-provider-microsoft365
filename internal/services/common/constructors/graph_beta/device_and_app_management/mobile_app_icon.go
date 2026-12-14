@@ -16,9 +16,7 @@ import (
 // ConstructMobileAppIcon handles the app icon processing, including format detection and conversion to PNG
 // Returns a MimeContent object and any temporary files that need to be cleaned up
 func ConstructMobileAppIcon(ctx context.Context, appIcon *sharedmodels.MobileAppIconResourceModel) (graphmodels.MimeContentable, []helpers.TempFileInfo, error) {
-	largeIcon := graphmodels.NewMimeContent()
-	iconType := "image/png"
-	largeIcon.SetTypeEscaped(&iconType)
+	largeIcon := ConstructMobileAppIconFromBytes(nil, "image/png")
 
 	var tempFiles []helpers.TempFileInfo
 
@@ -103,4 +101,17 @@ func ConstructMobileAppIcon(ctx context.Context, appIcon *sharedmodels.MobileApp
 	}
 
 	return largeIcon, tempFiles, nil
+}
+
+// ConstructMobileAppIconFromBytes wraps icon bytes for Graph, defaulting to the PNG MIME type.
+func ConstructMobileAppIconFromBytes(contents []byte, mimeType string) graphmodels.MimeContentable {
+	if mimeType == "" {
+		mimeType = "image/png"
+	}
+	icon := graphmodels.NewMimeContent()
+	icon.SetTypeEscaped(&mimeType)
+	if contents != nil {
+		icon.SetValue(contents)
+	}
+	return icon
 }

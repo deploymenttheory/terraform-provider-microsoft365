@@ -2,15 +2,17 @@ package graphBetaWinGetApp
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
 	"strings"
 
-	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/convert"
-	sharedstater "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/state/graph_beta/device_and_app_management"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models"
+
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/convert"
+	sharedstater "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/state/graph_beta/device_and_app_management"
 )
 
 // MapRemoteResourceStateToTerraform maps the remote WinGetApp resource to the Terraform state
@@ -58,6 +60,10 @@ func MapRemoteResourceStateToTerraform(ctx context.Context, data *WinGetAppResou
 	}
 
 	if largeIcon := remoteResource.GetLargeIcon(); largeIcon != nil {
+		value := types.StringNull()
+		if contents := largeIcon.GetValue(); contents != nil {
+			value = types.StringValue(base64.StdEncoding.EncodeToString(contents))
+		}
 		data.LargeIcon = types.ObjectValueMust(
 			map[string]attr.Type{
 				"type":  types.StringType,
@@ -65,7 +71,7 @@ func MapRemoteResourceStateToTerraform(ctx context.Context, data *WinGetAppResou
 			},
 			map[string]attr.Value{
 				"type":  convert.GraphToFrameworkString(largeIcon.GetTypeEscaped()),
-				"value": convert.GraphToFrameworkBytes(largeIcon.GetValue()),
+				"value": value,
 			},
 		)
 	} else {
@@ -82,5 +88,4 @@ func MapRemoteResourceStateToTerraform(ctx context.Context, data *WinGetAppResou
 	data.Categories = sharedstater.MapMobileAppCategoriesStateToTerraform(ctx, remoteResource.GetCategories())
 
 	tflog.Debug(ctx, fmt.Sprintf("Finished stating resource %s with id %s", ResourceName, data.ID.ValueString()))
-
 }

@@ -1,0 +1,14 @@
+{
+  "@odata.type": "#microsoft.graph.winGetApp",
+  "id": "00000000-0000-4000-8000-000000005082",
+  "createdDateTime": "2026-12-10T10:00:00Z",
+  "lastModifiedDateTime": "2026-12-10T10:00:00Z",
+  "uploadState": 1,
+  "publishingState": "published",
+  "isAssigned": false,
+  "dependentAppCount": 0,
+  "supersedingAppCount": 0,
+  "supersededAppCount": 0,
+  "isFeatured": false,
+  "categories": []
+}
