@@ -137,7 +137,7 @@ resource "microsoft365_graph_beta_device_and_app_management_win_get_app" "firefo
 
 ### Required
 
-- `automatically_generate_metadata` (Boolean) When set to `true`, the provider will automatically fetch metadata from the Microsoft Store for Business using the package identifier. This will populate the `display_name`, `description`, `publisher`, and 'icon' fields.
+- `automatically_generate_metadata` (Boolean) Fill omitted `display_name`, `description`, `publisher`, and `large_icon` values from the Microsoft Store when creating the app. Explicit settings take precedence.
 - `install_experience` (Attributes) The install experience settings associated with this application.the value is idempotent and any changes to this field will trigger a recreation of the application. (see [below for nested schema](#nestedatt--install_experience))
 - `package_identifier` (String) The **unique package identifier** for the WinGet/Microsoft Store app from the storefront.
 
@@ -154,7 +154,7 @@ attempting to modify this value will result in a failed request.
 - `categories` (Set of String) Set of category names to associate with this application. You can use either thebpredefined Intune category names like 'Business', 'Productivity', etc., or provide specific category UUIDs. Predefined values include: 'Other apps', 'Books & Reference', 'Data management', 'Productivity', 'Business', 'Development & Design', 'Photos & Media', 'Collaboration & Social', 'Computer management'.
 - `description` (String) The description of the resource. Maximum length is 1500 characters. This field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.
 - `developer` (String) The developer of the app.
-- `display_name` (String) The title of the WinGet app imported from the Microsoft Store for Business.This field value must match the expected title of the app in the Microsoft Store for Business associated with the `package_identifier`.This field is automatically populated based on the package identifier when `automatically_generate_metadata` is set to true.
+- `display_name` (String) The display name of the WinGet app. When omitted and `automatically_generate_metadata` is true, the provider uses the Microsoft Store title on create.
 - `information_url` (String) The more information Url.
 - `is_featured` (Boolean) The value indicating whether the app is marked as featured by the admin. Default is false.
 - `large_icon` (Attributes) The large icon for the WinGet app, automatically downloaded and set from the Microsoft Store for Business. (see [below for nested schema](#nestedatt--large_icon))
@@ -192,7 +192,7 @@ Required:
 Optional:
 
 - `type` (String) The MIME type of the app's large icon, automatically populated based on the `package_identifier` when `automatically_generate_metadata` is true. Example: `image/png`
-- `value` (String, Sensitive) The icon image to use for the winget app. This field is automatically populated based on the `package_identifier` when `automatically_generate_metadata` is set to true.
+- `value` (String, Sensitive) Base64-encoded contents of the WinGet app icon. When omitted and `automatically_generate_metadata` is true, the provider can download the Microsoft Store icon on create.
 
 
 <a id="nestedatt--timeouts"></a>

@@ -9,18 +9,15 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/crud"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
+
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/crud"
+	microsoftstore "github.com/deploymenttheory/terraform-provider-microsoft365/internal/utilities/device_and_app_management/microsoft_store"
 )
 
-// Microsoft Store API URLs
-const (
-	MSStoreManifestBaseURL = "https://storeedgefd.dsx.mp.microsoft.com/v9.0"
-	MSStoreSearchURL       = MSStoreManifestBaseURL + "/manifestSearch"
-	MSStoreManifestURL     = MSStoreManifestBaseURL + "/packageManifests"
-)
+const MSStoreSearchURL = microsoftstore.ManifestAPI + "/manifestSearch"
 
 // API Response structures
 type MSStoreAPIResponse struct {
@@ -152,39 +149,13 @@ func (d *MicrosoftStorePackageManifestDataSource) Read(ctx context.Context, req 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
-// getPackageManifestById retrieves a specific package manifest by ID
-func (d *MicrosoftStorePackageManifestDataSource) getPackageManifestById(ctx context.Context, packageId string) (any, error) {
-	url := fmt.Sprintf("%s/%s", MSStoreManifestURL, packageId)
-
-	tflog.Debug(ctx, fmt.Sprintf("Making GET request to: %s", url))
-
-	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-	if err != nil {
-		return nil, fmt.Errorf("error creating request: %w", err)
+// getPackageManifestById retrieves a specific package manifest by ID.
+func (d *MicrosoftStorePackageManifestDataSource) getPackageManifestById(ctx context.Context, packageID string) (any, error) {
+	var manifest any
+	if err := microsoftstore.GetPackageManifest(ctx, packageID, &manifest); err != nil {
+		return nil, fmt.Errorf("get Store manifest for %q: %w", packageID, err)
 	}
-
-	client := &http.Client{Timeout: 30 * time.Second}
-	httpResp, err := client.Do(req)
-	if err != nil {
-		return nil, fmt.Errorf("error making request: %w", err)
-	}
-	defer httpResp.Body.Close()
-
-	if httpResp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("API returned status %d", httpResp.StatusCode)
-	}
-
-	body, err := io.ReadAll(httpResp.Body)
-	if err != nil {
-		return nil, fmt.Errorf("error reading response body: %w", err)
-	}
-
-	var apiResponse MSStoreAPIResponse
-	if err := json.Unmarshal(body, &apiResponse); err != nil {
-		return nil, fmt.Errorf("error unmarshaling response: %w", err)
-	}
-
-	return apiResponse.Data, nil
+	return manifest, nil
 }
 
 // searchAndGetManifests searches for packages and retrieves their manifests

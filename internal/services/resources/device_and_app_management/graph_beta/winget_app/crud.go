@@ -5,16 +5,18 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
-	construct "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/constructors/graph_beta/device_and_app_management"
-	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/crud"
-	errors "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/errors/kiota"
-	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/microsoftgraph/msgraph-beta-sdk-go/deviceappmanagement"
 	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models"
+
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
+	construct "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/constructors/graph_beta/device_and_app_management"
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/crud"
+	errors "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/errors/kiota"
+	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
 )
 
 // Create handles the Create operation for WinGet App resources.
@@ -50,7 +52,7 @@ func (r *WinGetAppResource) Create(ctx context.Context, req resource.CreateReque
 	// 	}
 	// }
 
-	requestBody, err := constructResource(ctx, &object, false)
+	requestBody, err := constructResource(ctx, &object, nil)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error constructing resource for Create method",
@@ -63,7 +65,6 @@ func (r *WinGetAppResource) Create(ctx context.Context, req resource.CreateReque
 		DeviceAppManagement().
 		MobileApps().
 		Post(ctx, requestBody, nil)
-
 	if err != nil {
 		errors.HandleKiotaGraphError(ctx, err, resp, constants.TfOperationCreate, r.WritePermissions)
 		return
@@ -81,7 +82,6 @@ func (r *WinGetAppResource) Create(ctx context.Context, req resource.CreateReque
 		}
 
 		err = construct.AssignMobileAppCategories(ctx, r.client, object.ID.ValueString(), categoryValues, r.ReadPermissions)
-
 		if err != nil {
 			errors.HandleKiotaGraphError(ctx, err, resp, constants.TfOperationCreate, r.WritePermissions)
 			return
@@ -164,7 +164,6 @@ func (r *WinGetAppResource) Read(ctx context.Context, req resource.ReadRequest, 
 		MobileApps().
 		ByMobileAppId(object.ID.ValueString()).
 		Get(ctx, requestParameters)
-
 	if err != nil {
 		errors.HandleKiotaGraphError(ctx, err, resp, operation, r.ReadPermissions)
 		return
@@ -245,7 +244,7 @@ func (r *WinGetAppResource) Update(ctx context.Context, req resource.UpdateReque
 	// }
 
 	// Step 1: Update the base mobile app resource
-	requestBody, err := constructResource(ctx, &plan, true)
+	requestBody, err := constructResource(ctx, &plan, &state)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Error constructing resource for update method",
@@ -259,7 +258,6 @@ func (r *WinGetAppResource) Update(ctx context.Context, req resource.UpdateReque
 		MobileApps().
 		ByMobileAppId(plan.ID.ValueString()).
 		Patch(ctx, requestBody, nil)
-
 	if err != nil {
 		errors.HandleKiotaGraphError(ctx, err, resp, constants.TfOperationUpdate, r.WritePermissions)
 		return
@@ -284,6 +282,11 @@ func (r *WinGetAppResource) Update(ctx context.Context, req resource.UpdateReque
 	}
 
 	resp.Diagnostics.Append(crud.SetTimeoutsFromPlan(ctx, req.Plan, &resp.State)...)
+	// Graph does not store this configuration flag, so carry the planned value into Read.
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("automatically_generate_metadata"), plan.AutomaticallyGenerateMetadata)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	stateContainer := &crud.UpdateResponseContainer{UpdateResponse: resp}
 
@@ -331,7 +334,6 @@ func (r *WinGetAppResource) Delete(ctx context.Context, req resource.DeleteReque
 		MobileApps().
 		ByMobileAppId(object.ID.ValueString()).
 		Delete(ctx, nil)
-
 	if err != nil {
 		errors.HandleKiotaGraphError(ctx, err, resp, constants.TfOperationDelete, r.WritePermissions)
 		return
