@@ -2,35 +2,47 @@ package teamsAdminAPIMicrosoftTeamsTeamsMediaConnectivityPolicy
 
 import (
 	"context"
-	"regexp"
-	"strings"
-	"time"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
 	teamsmediaconnectivitypolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_media_connectivity_policy"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 	commonschema "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/schema"
+	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/validate/attribute"
 )
 
 const (
-	ResourceName       = "microsoft365_teams_admin_api_microsoft_teams_teams_media_connectivity_policy"
-	defaultTimeout     = 180 * time.Second
-	customPolicyPrefix = "Tag:"
+	ResourceName  = "microsoft365_teams_admin_api_microsoft_teams_teams_media_connectivity_policy"
+	CreateTimeout = 180
+	UpdateTimeout = 180
+	ReadTimeout   = 180
+	DeleteTimeout = 180
 )
 
 var (
-	_ resource.Resource                = &TeamsMediaConnectivityPolicyResource{}
-	_ resource.ResourceWithConfigure   = &TeamsMediaConnectivityPolicyResource{}
+	// Basic resource interface (CRUD operations)
+	_ resource.Resource = &TeamsMediaConnectivityPolicyResource{}
+
+	// Allows the resource to be configured with the provider client
+	_ resource.ResourceWithConfigure = &TeamsMediaConnectivityPolicyResource{}
+
+	// Enables import functionality
 	_ resource.ResourceWithImportState = &TeamsMediaConnectivityPolicyResource{}
 
-	policyName = regexp.MustCompile(`^[^[:space:]:/\\?#%[:cntrl:]](?:[^:/\\?#%[:cntrl:]]*[^[:space:]:/\\?#%[:cntrl:]])?$`)
+	// Enables resource-level plan modification
+	_ resource.ResourceWithModifyPlan = &TeamsMediaConnectivityPolicyResource{}
+
+	// Enables resource-level configuration validation
+	_ resource.ResourceWithConfigValidators = &TeamsMediaConnectivityPolicyResource{}
+
+	// Enables identity schema for list resource support
+	_ resource.ResourceWithIdentity = &TeamsMediaConnectivityPolicyResource{}
 )
 
 // TeamsMediaConnectivityPolicyResource manages custom Teams media connectivity policy instances through the Teams Admin API.
@@ -57,12 +69,32 @@ func (r *TeamsMediaConnectivityPolicyResource) Configure(ctx context.Context, re
 
 // ImportState adopts a custom policy using its full Teams identity.
 func (r *TeamsMediaConnectivityPolicyResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	name, tagged := strings.CutPrefix(req.ID, customPolicyPrefix)
-	if !tagged || !policyName.MatchString(name) || strings.EqualFold(name, "Global") || name == "." || name == ".." {
+	// Accept the identity returned by terraform query and the ID used by terraform import.
+	if req.ID == "" && req.Identity != nil {
+		var identity sharedmodels.ResourceIdentity
+		resp.Diagnostics.Append(req.Identity.Get(ctx, &identity)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		req.ID = identity.ID
+	}
+
+	if _, ok := attribute.TeamsAdminApiPolicyNameFromIdentity(req.ID); !ok {
 		resp.Diagnostics.AddError("Invalid Teams media connectivity policy identity", "Import a custom policy using its full Tag:<name> identity.")
 		return
 	}
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// IdentitySchema defines the identity used by list operations to identify Teams media connectivity policies.
+func (r *TeamsMediaConnectivityPolicyResource) IdentitySchema(_ context.Context, _ resource.IdentitySchemaRequest, resp *resource.IdentitySchemaResponse) {
+	resp.IdentitySchema = identityschema.Schema{
+		Attributes: map[string]identityschema.Attribute{
+			"id": identityschema.StringAttribute{
+				RequiredForImport: true,
+			},
+		},
+	}
 }
 
 // Schema defines the custom policy name, settings, and timeouts.
@@ -80,11 +112,7 @@ func (r *TeamsMediaConnectivityPolicyResource) Schema(ctx context.Context, _ res
 			"name": schema.StringAttribute{
 				Required:            true,
 				MarkdownDescription: "The custom policy name without the `Tag:` prefix. Changing the name replaces the policy.",
-				Validators: []validator.String{
-					stringvalidator.RegexMatches(policyName, "must be an unscoped policy name without surrounding whitespace or URL delimiters"),
-					stringvalidator.NoneOfCaseInsensitive("Global", ".", ".."),
-				},
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				PlanModifiers:       []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"direct_connection": schema.StringAttribute{
 				Optional:            true,

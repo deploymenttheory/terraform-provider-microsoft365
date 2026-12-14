@@ -1,0 +1,48 @@
+package teamsAdminAPIMicrosoftTeamsTeamsMessagingPolicy
+
+import (
+	"context"
+
+	teamsmessagingpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_messaging_policy"
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
+	"github.com/hashicorp/terraform-plugin-framework/list"
+	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+)
+
+const ListResourceName = "microsoft365_teams_admin_api_microsoft_teams_teams_messaging_policy"
+
+var (
+	_ list.ListResource              = &TeamsMessagingPolicyListResource{}
+	_ list.ListResourceWithConfigure = &TeamsMessagingPolicyListResource{}
+)
+
+// TeamsMessagingPolicyListResource lists Teams messaging policies through the Teams Admin API.
+type TeamsMessagingPolicyListResource struct {
+	client *teamsmessagingpolicy.Service
+}
+
+// NewTeamsMessagingPolicyListResource returns the list resource registered by the provider.
+func NewTeamsMessagingPolicyListResource() list.ListResource {
+	return &TeamsMessagingPolicyListResource{}
+}
+
+// Metadata returns the list resource type name.
+func (r *TeamsMessagingPolicyListResource) Metadata(_ context.Context, _ resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = ListResourceName
+}
+
+// Configure sets the client for the list resource.
+func (r *TeamsMessagingPolicyListResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
+	if sdk := client.SetTeamsClientForResource(ctx, req, resp, ListResourceName); sdk != nil {
+		r.client = sdk.TeamsAdminAPI.TeamsMessagingPolicies
+	}
+}
+
+// ListResourceConfigSchema defines the schema for the list resource configuration.
+func (r *TeamsMessagingPolicyListResource) ListResourceConfigSchema(_ context.Context, _ list.ListResourceSchemaRequest, resp *list.ListResourceSchemaResponse) {
+	resp.Schema = listschema.Schema{
+		MarkdownDescription: "Lists custom Teams messaging policies through the Teams Admin API. " +
+			"Use `terraform query` to discover the full `Tag:<name>` identities for import.",
+	}
+}

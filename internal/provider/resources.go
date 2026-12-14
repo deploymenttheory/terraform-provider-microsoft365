@@ -222,9 +222,6 @@ import (
 	teamsAdminAPIMicrosoftTeamsTeamsMessagingPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_messaging_policy"
 	teamsAdminAPIMicrosoftTeamsTeamsShiftsPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_shifts_policy"
 
-	// Teams Admin API - Microsoft Teams
-	teamsAdminAPIMicrosoftTeamsTeamsAppPermissionPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_app_permission_policy"
-
 	// Graph Beta - User resources
 	graphBetaUsersUserLicenseAssignment "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/users/graph_beta/license_assignment"
 	graphBetaUsersUser "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/users/graph_beta/user"
@@ -520,9 +517,6 @@ func (p *M365Provider) Resources(ctx context.Context) []func() resource.Resource
 		teamsAdminAPIMicrosoftTeamsTeamsMediaConnectivityPolicy.NewTeamsMediaConnectivityPolicyResource,
 		teamsAdminAPIMicrosoftTeamsTeamsMessagingPolicy.NewTeamsMessagingPolicyResource,
 		teamsAdminAPIMicrosoftTeamsTeamsShiftsPolicy.NewTeamsShiftsPolicyResource,
-
-		// Teams Admin API - Microsoft Teams
-		teamsAdminAPIMicrosoftTeamsTeamsAppPermissionPolicy.NewTeamsAppPermissionPolicyResource,
 
 		// Add microsoft 365 provider resources here
 	}

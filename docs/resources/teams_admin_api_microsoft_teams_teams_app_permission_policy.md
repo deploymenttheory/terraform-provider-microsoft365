@@ -17,30 +17,23 @@ Manages a custom Microsoft Teams app permission policy through the Teams Admin A
 
 ## Teams Admin API Permissions
 
+The following application permissions are needed to use this resource.
+
 **Required:**
-
 - An application identity authorized to manage Teams app permission policies in the target tenant.
-- The existing provider configuration with `cloud = "public"` and either `auth_method = "client_secret"` or `auth_method = "client_certificate"`.
 
-The Teams SDK requests a token for the Teams Admin API. The [SDK lab results](https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.0/msteams/teams_admin_api/teams_app_permission_policy/api_docs.md) record the app-only CRUD scenarios exercised with each credential type.
+**Optional:**
+- `None` `[N/A]`
 
 ## Version History
 
 | Version | Status | Notes |
 |---------|--------|-------|
-| Unreleased | Experimental | Initial release using the Teams SDK v0.3.0 |
+| v1.9.0 | Experimental | Initial release |
 
 ## Example Usage
 
-### Minimal example
-
-```terraform
-resource "microsoft365_teams_admin_api_microsoft_teams_teams_app_permission_policy" "minimal" {
-  name = "terraform-app-permission-minimal"
-}
-```
-
-### Maximal example
+### Maximal Configuration
 
 ```terraform
 variable "microsoft_app_ids" {
@@ -114,6 +107,15 @@ Optional:
 
 ## Important Notes
 
+### Provider Configuration
+
+Use `cloud = "public"` and one of `auth_method = "client_secret"` or `auth_method = "client_certificate"`.
+
+### Custom Policy Settings
+
+- Teams retains the existing remote values for settings omitted from the Terraform configuration.
+- Changing the policy name requires replacement. Manage policy assignments separately.
+
 ### Tenant eligibility
 
 - Legacy app permission policies apply in tenants that still use this policy model. App-centric management replaces these policies after migration.
@@ -126,7 +128,7 @@ Optional:
 
 ## Import
 
-Import is supported using the full `Tag:<name>` identity. If Terraform loses the response to a create request, check whether Teams created the policy before retrying. Import the existing policy if it is present.
+Import is supported using the following syntax:
 
 ```shell
 terraform import microsoft365_teams_admin_api_microsoft_teams_teams_app_permission_policy.example 'Tag:terraform-app-permission-example'

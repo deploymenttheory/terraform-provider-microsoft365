@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,6 +18,7 @@ import (
 	teamsapppermissionpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_app_permission_policy"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/crud"
+	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
 )
 
 // Create handles the Create operation for Microsoft Teams app permission policy resources.
@@ -37,7 +39,7 @@ func (r *TeamsAppPermissionPolicyResource) Create(ctx context.Context, req resou
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	ctx, cancel := crud.HandleTimeout(ctx, plan.Timeouts.Create, defaultTimeout, &resp.Diagnostics)
+	ctx, cancel := crud.HandleTimeout(ctx, plan.Timeouts.Create, CreateTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
@@ -54,7 +56,7 @@ func (r *TeamsAppPermissionPolicyResource) Create(ctx context.Context, req resou
 		resp.Diagnostics.AddError("Error creating Teams app permission policy", err.Error())
 		return
 	}
-	if remote == nil || remote.Identity == nil || !strings.EqualFold(*remote.Identity, customPolicyPrefix+name) {
+	if remote == nil || remote.Identity == nil || !strings.EqualFold(*remote.Identity, "Tag:"+name) {
 		resp.Diagnostics.AddError("Unexpected Teams app permission policy response", "Teams returned no custom policy with the configured name.")
 		return
 	}
@@ -100,7 +102,7 @@ func (r *TeamsAppPermissionPolicyResource) Read(ctx context.Context, req resourc
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	ctx, cancel := crud.HandleTimeout(ctx, object.Timeouts.Read, defaultTimeout, &resp.Diagnostics)
+	ctx, cancel := crud.HandleTimeout(ctx, object.Timeouts.Read, ReadTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
@@ -123,9 +125,12 @@ func (r *TeamsAppPermissionPolicyResource) Read(ctx context.Context, req resourc
 		resp.Diagnostics.AddError("Unexpected Teams app permission policy response", "Teams returned no policy with the requested identity.")
 		return
 	}
-	object.Name = types.StringValue(strings.TrimPrefix(id, customPolicyPrefix))
+	object.Name = types.StringValue(strings.TrimPrefix(id, "Tag:"))
 	MapRemoteStateToTerraform(ctx, &object, remote)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
+	if !resp.Diagnostics.HasError() && resp.Identity != nil {
+		resp.Diagnostics.Append(resp.Identity.Set(ctx, sharedmodels.ResourceIdentity{ID: id})...)
+	}
 	if !resp.Diagnostics.HasError() {
 		tflog.Debug(ctx, fmt.Sprintf("Finished Read Method: %s", ResourceName))
 	}
@@ -147,7 +152,7 @@ func (r *TeamsAppPermissionPolicyResource) Update(ctx context.Context, req resou
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	ctx, cancel := crud.HandleTimeout(ctx, plan.Timeouts.Update, defaultTimeout, &resp.Diagnostics)
+	ctx, cancel := crud.HandleTimeout(ctx, plan.Timeouts.Update, UpdateTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
@@ -197,7 +202,7 @@ func (r *TeamsAppPermissionPolicyResource) Delete(ctx context.Context, req resou
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	ctx, cancel := crud.HandleTimeout(ctx, object.Timeouts.Delete, defaultTimeout, &resp.Diagnostics)
+	ctx, cancel := crud.HandleTimeout(ctx, object.Timeouts.Delete, DeleteTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}

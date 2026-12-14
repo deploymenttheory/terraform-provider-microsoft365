@@ -16,11 +16,23 @@ Manages a custom Teams Shifts policy through the Teams Admin API. Controls off-s
 
 ## Teams Admin API Permissions
 
-Use an application identity authorised to manage Teams policies in the target tenant. The SDK verified app-only CRUD with a service principal assigned the Teams Administrator directory role. The provider supports the public cloud with either client secret or client certificate authentication. [SDK lab results](https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.0/msteams/teams_admin_api/teams_shifts_policy/api_docs.md)
+The following application permissions are needed to use this resource.
+
+**Required:**
+- An application identity authorized to manage Teams Shifts policies in the target tenant.
+
+**Optional:**
+- `None` `[N/A]`
+
+## Version History
+
+| Version | Status | Notes |
+|---------|--------|-------|
+| v1.9.0 | Experimental | Initial release |
 
 ## Example Usage
 
-### Maximal example
+### Maximal Configuration
 
 ```terraform
 resource "microsoft365_teams_admin_api_microsoft_teams_teams_shifts_policy" "example" {
@@ -72,9 +84,20 @@ Optional:
 - `read` (String) A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as "30s" or "2h45m". Valid time units are "s" (seconds), "m" (minutes), "h" (hours). Read operations occur during any refresh or planning operation when refresh is enabled.
 - `update` (String) A string that can be [parsed as a duration](https://pkg.go.dev/time#ParseDuration) consisting of numbers and unit suffixes, such as "30s" or "2h45m". Valid time units are "s" (seconds), "m" (minutes), "h" (hours).
 
+## Important Notes
+
+### Provider Configuration
+
+Use `cloud = "public"` and one of `auth_method = "client_secret"` or `auth_method = "client_certificate"`.
+
+### Custom Policy Settings
+
+- Teams retains the existing remote values for settings omitted from the Terraform configuration.
+- Changing the policy name requires replacement. Manage policy assignments separately.
+
 ## Import
 
-Use the full `Tag:<name>` identity to import an existing custom policy.
+Import is supported using the following syntax:
 
 ```shell
 #!/bin/sh

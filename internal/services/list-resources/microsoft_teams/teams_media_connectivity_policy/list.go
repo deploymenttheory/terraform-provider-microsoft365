@@ -1,0 +1,63 @@
+package teamsAdminAPIMicrosoftTeamsTeamsMediaConnectivityPolicy
+
+import (
+	"context"
+
+	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/validate/attribute"
+	managedpolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_media_connectivity_policy"
+	"github.com/hashicorp/terraform-plugin-framework/list"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+)
+
+// List handles the List operation for Microsoft Teams media connectivity policy resources.
+//
+// Operation: Retrieves custom policies and streams their names and import identities
+// API Calls:
+//   - GET /Skype.Policy/configurations/TeamsMediaConnectivityPolicy
+//
+// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_media_connectivity_policy/api_docs.md
+func (r *TeamsMediaConnectivityPolicyListResource) List(ctx context.Context, req list.ListRequest, stream *list.ListResultsStream) {
+	items, _, err := r.client.List(ctx)
+	if err != nil {
+		result := req.NewListResult(ctx)
+		result.Diagnostics.AddError("Error listing Teams media connectivity policies", err.Error())
+		stream.Results = list.ListResultsStreamDiagnostics(result.Diagnostics)
+		return
+	}
+
+	stream.Results = func(push func(list.ListResult) bool) {
+		var count int64
+		for _, item := range items {
+			if item == nil || item.Identity == nil {
+				continue
+			}
+			id := *item.Identity
+			name, ok := attribute.TeamsAdminApiPolicyNameFromIdentity(id)
+			if !ok {
+				continue
+			}
+
+			result := req.NewListResult(ctx)
+			result.DisplayName = name
+			result.Diagnostics.Append(result.Identity.Set(ctx, sharedmodels.ResourceIdentity{ID: id})...)
+			if req.IncludeResource && !result.Diagnostics.HasError() {
+				state := managedpolicy.TeamsMediaConnectivityPolicyResourceModel{
+					ID:   types.StringValue(id),
+					Name: types.StringValue(name),
+				}
+				result.Diagnostics.Append(result.Resource.GetAttribute(ctx, path.Root("timeouts"), &state.Timeouts)...)
+				if !result.Diagnostics.HasError() {
+					managedpolicy.MapRemoteStateToTerraform(&state, item)
+					result.Diagnostics.Append(result.Resource.Set(ctx, &state)...)
+				}
+			}
+
+			count++
+			if !push(result) || (req.Limit > 0 && count == req.Limit) {
+				return
+			}
+		}
+	}
+}

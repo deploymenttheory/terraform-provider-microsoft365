@@ -105,3 +105,17 @@ func TestUnitResourceTeamsShiftsPolicy_02_ForbiddenCreate(t *testing.T) {
 		},
 	})
 }
+
+func TestUnitResourceTeamsShiftsPolicy_03_InvalidName(t *testing.T) {
+	mocks.SetupUnitTestEnvironment(t)
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config:      loadUnitTestTerraform("resource_invalid_name.tf"),
+				ExpectError: regexp.MustCompile("Invalid Teams policy name"),
+			},
+		},
+	})
+}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -17,6 +18,7 @@ import (
 	teamsmessagingpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_messaging_policy"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/constants"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/crud"
+	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
 )
 
 // Create handles the Create operation for Microsoft Teams messaging policy resources.
@@ -37,7 +39,7 @@ func (r *TeamsMessagingPolicyResource) Create(ctx context.Context, req resource.
 		return
 	}
 
-	ctx, cancel := crud.HandleTimeout(ctx, plan.Timeouts.Create, defaultTimeout, &resp.Diagnostics)
+	ctx, cancel := crud.HandleTimeout(ctx, plan.Timeouts.Create, CreateTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
@@ -50,7 +52,7 @@ func (r *TeamsMessagingPolicyResource) Create(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Error creating Teams messaging policy", err.Error())
 		return
 	}
-	if remote == nil || remote.Identity == nil || !strings.EqualFold(*remote.Identity, customPolicyPrefix+name) {
+	if remote == nil || remote.Identity == nil || !strings.EqualFold(*remote.Identity, "Tag:"+name) {
 		resp.Diagnostics.AddError("Unexpected Teams messaging policy response", "Teams returned no custom policy with the configured name.")
 		return
 	}
@@ -89,7 +91,7 @@ func (r *TeamsMessagingPolicyResource) Read(ctx context.Context, req resource.Re
 		return
 	}
 
-	ctx, cancel := crud.HandleTimeout(ctx, state.Timeouts.Read, defaultTimeout, &resp.Diagnostics)
+	ctx, cancel := crud.HandleTimeout(ctx, state.Timeouts.Read, ReadTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
@@ -111,9 +113,12 @@ func (r *TeamsMessagingPolicyResource) Read(ctx context.Context, req resource.Re
 		return
 	}
 
-	state.Name = types.StringValue(strings.TrimPrefix(id, customPolicyPrefix))
+	state.Name = types.StringValue(strings.TrimPrefix(id, "Tag:"))
 	MapRemoteStateToTerraform(&state, remote)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
+	if !resp.Diagnostics.HasError() && resp.Identity != nil {
+		resp.Diagnostics.Append(resp.Identity.Set(ctx, sharedmodels.ResourceIdentity{ID: id})...)
+	}
 }
 
 // Update handles the Update operation for Microsoft Teams messaging policy resources.
@@ -134,7 +139,7 @@ func (r *TeamsMessagingPolicyResource) Update(ctx context.Context, req resource.
 		return
 	}
 
-	ctx, cancel := crud.HandleTimeout(ctx, plan.Timeouts.Update, defaultTimeout, &resp.Diagnostics)
+	ctx, cancel := crud.HandleTimeout(ctx, plan.Timeouts.Update, UpdateTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
@@ -178,7 +183,7 @@ func (r *TeamsMessagingPolicyResource) Delete(ctx context.Context, req resource.
 		return
 	}
 
-	ctx, cancel := crud.HandleTimeout(ctx, state.Timeouts.Delete, defaultTimeout, &resp.Diagnostics)
+	ctx, cancel := crud.HandleTimeout(ctx, state.Timeouts.Delete, DeleteTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
