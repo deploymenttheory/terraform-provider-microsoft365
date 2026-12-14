@@ -39,14 +39,13 @@ func (r *TeamsMediaConnectivityPolicyResource) Create(ctx context.Context, req r
 
 	settings, writtenPaths := constructResource(config, plan)
 	name := plan.Name.ValueString()
-	_, response, err := r.client.Create(ctx, name, teamsmediaconnectivitypolicy.CreateRequest{Settings: settings})
-	// A 201 can carry a body the SDK cannot decode. Read back the accepted create without replaying it.
-	if err != nil && (response == nil || response.StatusCode() != http.StatusCreated || !errors.Is(err, sdkclient.ErrDecode)) {
+	_, _, err := r.client.Create(ctx, name, teamsmediaconnectivitypolicy.CreateRequest{Settings: settings})
+	if err != nil {
 		resp.Diagnostics.AddError("Error creating Teams media connectivity policy", err.Error())
 		return
 	}
 
-	// Retain the identity of an accepted write if the follow-up read fails.
+	// Teams can return an empty 201 response. Store the policy identity before reading its state.
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), customPolicyPrefix+name)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -122,8 +121,8 @@ func (r *TeamsMediaConnectivityPolicyResource) Update(ctx context.Context, req r
 
 	settings, writtenPaths := constructResource(config, plan)
 	if len(writtenPaths) > 0 {
-		_, response, err := r.client.UpdateById(ctx, state.ID.ValueString(), teamsmediaconnectivitypolicy.UpdateRequest{Settings: settings})
-		if err != nil && (response == nil || response.StatusCode() != http.StatusOK || !errors.Is(err, sdkclient.ErrDecode)) {
+		_, _, err := r.client.UpdateById(ctx, state.ID.ValueString(), teamsmediaconnectivitypolicy.UpdateRequest{Settings: settings})
+		if err != nil {
 			resp.Diagnostics.AddError("Error updating Teams media connectivity policy", err.Error())
 			return
 		}
