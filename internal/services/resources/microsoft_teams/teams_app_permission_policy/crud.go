@@ -24,9 +24,10 @@ import (
 // Operation: Creates a custom policy and reads back the configured settings
 // API Calls:
 //   - POST /Skype.Policy/configurations/TeamsAppPermissionPolicy
+//   - GET /Skype.Policy/configurations/TeamsAppPermissionPolicy (SDK lookup when the POST response is empty)
 //   - GET /Skype.Policy/configurations/TeamsAppPermissionPolicy/configuration/{identity}
 //
-// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.0/msteams/teams_admin_api/teams_app_permission_policy/api_docs.md
+// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_app_permission_policy/api_docs.md
 func (r *TeamsAppPermissionPolicyResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var config, plan TeamsAppPermissionPolicyResourceModel
 	tflog.Debug(ctx, fmt.Sprintf("Starting creation of resource: %s", ResourceName))
@@ -47,20 +48,28 @@ func (r *TeamsAppPermissionPolicyResource) Create(ctx context.Context, req resou
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	id := customPolicyPrefix + plan.Name.ValueString()
-	_, response, err := r.client.Create(ctx, plan.Name.ValueString(), teamsapppermissionpolicy.CreateRequest{Settings: settings})
-	if err != nil && (response == nil || response.StatusCode() != http.StatusCreated || !errors.Is(err, sdkclient.ErrDecode)) {
+	name := plan.Name.ValueString()
+	remote, _, err := r.client.Create(ctx, name, teamsapppermissionpolicy.CreateRequest{Settings: settings})
+	if err != nil {
 		resp.Diagnostics.AddError("Error creating Teams app permission policy", err.Error())
 		return
 	}
-	tflog.Debug(ctx, fmt.Sprintf("Teams accepted creation of %s with ID: %s", ResourceName, id))
+	if remote == nil || remote.Identity == nil || !strings.EqualFold(*remote.Identity, customPolicyPrefix+name) {
+		resp.Diagnostics.AddError("Unexpected Teams app permission policy response", "Teams returned no custom policy with the configured name.")
+		return
+	}
 
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), *remote.Identity)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	resp.Diagnostics.Append(crud.SetTimeoutsFromPlan(ctx, req.Plan, &readReq.State)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+
 	container := &crud.CreateResponseContainer{CreateResponse: resp}
 	readback := crud.AttributesMatchPredicate(req.Plan, crud.AttributeMatchOptions{Paths: writtenPaths})
 	opts := crud.NewReadWithRetryOptions(constants.TfOperationCreate, ResourceName, crud.ReadWithConsistencyPredicate(readback))
@@ -77,7 +86,7 @@ func (r *TeamsAppPermissionPolicyResource) Create(ctx context.Context, req resou
 // API Calls:
 //   - GET /Skype.Policy/configurations/TeamsAppPermissionPolicy/configuration/{identity}
 //
-// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.0/msteams/teams_admin_api/teams_app_permission_policy/api_docs.md
+// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_app_permission_policy/api_docs.md
 func (r *TeamsAppPermissionPolicyResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var object TeamsAppPermissionPolicyResourceModel
 	tflog.Debug(ctx, fmt.Sprintf("Starting Read method for: %s", ResourceName))
@@ -129,7 +138,7 @@ func (r *TeamsAppPermissionPolicyResource) Read(ctx context.Context, req resourc
 //   - PATCH /Skype.Policy/configurations/TeamsAppPermissionPolicy/configuration/{identity}
 //   - GET /Skype.Policy/configurations/TeamsAppPermissionPolicy/configuration/{identity}
 //
-// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.0/msteams/teams_admin_api/teams_app_permission_policy/api_docs.md
+// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_app_permission_policy/api_docs.md
 func (r *TeamsAppPermissionPolicyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var config, plan, object TeamsAppPermissionPolicyResourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
@@ -179,7 +188,7 @@ func (r *TeamsAppPermissionPolicyResource) Update(ctx context.Context, req resou
 // API Calls:
 //   - DELETE /Skype.Policy/configurations/TeamsAppPermissionPolicy/configuration/{identity}
 //
-// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.0/msteams/teams_admin_api/teams_app_permission_policy/api_docs.md
+// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_app_permission_policy/api_docs.md
 func (r *TeamsAppPermissionPolicyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object TeamsAppPermissionPolicyResourceModel
 	tflog.Debug(ctx, fmt.Sprintf("Starting deletion of resource: %s", ResourceName))

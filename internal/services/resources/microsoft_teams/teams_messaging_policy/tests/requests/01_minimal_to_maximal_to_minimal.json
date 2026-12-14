@@ -12,6 +12,13 @@
   },
   {
     "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMessagingPolicy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMessagingPolicy"
+    }
+  },
+  {
+    "method": "GET",
     "url": "/Skype.Policy/configurations/TeamsMessagingPolicy/configuration/Tag%3Afixture-policy",
     "headers": {
       "X-MS-CmdletName": "Get-CsTeamsMessagingPolicy"

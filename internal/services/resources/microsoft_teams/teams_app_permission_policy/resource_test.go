@@ -34,14 +34,14 @@ func TestUnitTeamsAppPermissionPolicyLifecycle(t *testing.T) {
 		mu                                    sync.Mutex
 		snapshot                              string
 		createCount, updateCount, deleteCount int
-		createPending, updatePending          bool
+		updatePending                         bool
 	)
 	httpmock.RegisterNoResponder(func(req *http.Request) (*http.Response, error) {
 		mu.Lock()
 		defer mu.Unlock()
 		assert.Equal(t, "api.interfaces.records.teams.microsoft.com", req.URL.Host)
 		assert.Equal(t, "Bearer mock-access-token", req.Header.Get("Authorization"))
-		if req.Method == http.MethodPost {
+		if req.Method == http.MethodPost || (req.Method == http.MethodGet && req.URL.Path == policyPath) {
 			assert.Equal(t, policyPath, req.URL.EscapedPath())
 		} else {
 			assert.Equal(t, taggedPath, req.URL.EscapedPath())
@@ -58,12 +58,14 @@ func TestUnitTeamsAppPermissionPolicyLifecycle(t *testing.T) {
 				return nil, err
 			}
 			assert.JSONEq(t, `{"Identity":"fixture-policy","Description":"Initial","DefaultCatalogAppsType":"AllowedAppList","DefaultCatalogApps":[{"Identity":null,"Id":"app-a"},{"Identity":null,"Id":"app-b"}]}`, string(body))
-			snapshot, createPending = initial, true
+			snapshot = initial
 			return teamsResponse(http.StatusCreated, ""), nil
 		case http.MethodGet:
 			assert.Equal(t, "Get-CsTeamsAppPermissionPolicy", req.Header.Get("X-MS-CmdletName"))
-			if createPending || snapshot == "" {
-				createPending = false
+			if req.URL.Path == policyPath {
+				return teamsResponse(http.StatusOK, "["+snapshot+"]"), nil
+			}
+			if snapshot == "" {
 				return teamsResponse(http.StatusNotFound, `{"code":"NotFound"}`), nil
 			}
 			if updatePending {

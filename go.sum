@@ -56,8 +56,8 @@ github.com/davecgh/go-spew v1.1.0/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSs
 github.com/davecgh/go-spew v1.1.1/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
 github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc h1:U9qPSI2PIWSS1VwoXQT9A3Wy9MM3WgvqSxFWenqJduM=
 github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc/go.mod h1:J7Y8YcW2NihsgmVo/mv3lAwl/skON4iLHjSsI+c5H38=
-github.com/deploymenttheory/go-sdk-msteams v0.3.0 h1:KcL3/te0Q31a8OCoXGP1JeAsS8QFdLrajKUICSNzzBA=
-github.com/deploymenttheory/go-sdk-msteams v0.3.0/go.mod h1:RSFVXofxwFQSnXzZSsgB9oCjymkDMdnkYUEw7iOw7oo=
+github.com/deploymenttheory/go-sdk-msteams v0.3.1 h1:Du5pqBk0MK0fdUtt4XFK24TZsxyJ1l7w6aEsNIo3KNw=
+github.com/deploymenttheory/go-sdk-msteams v0.3.1/go.mod h1:RSFVXofxwFQSnXzZSsgB9oCjymkDMdnkYUEw7iOw7oo=
 github.com/emirpasic/gods v1.18.1 h1:FXtiHYKDGKCW2KzwZKx0iC0PQmdlorYgdFG9jPXJ1Bc=
 github.com/emirpasic/gods v1.18.1/go.mod h1:8tpGGwCnJ5H4r6BWwaV6OrWmMoPhUl5jm/FMNAnJvWQ=
 github.com/fatih/color v1.13.0/go.mod h1:kLAiJbzzSOZDVNGyDpeOxJ47H46qBXwg5ILebYFFOfk=

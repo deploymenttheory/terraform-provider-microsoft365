@@ -19,10 +19,9 @@ const (
 
 // TeamsMessagingPolicyMock simulates the lifecycle of the custom policy in the unit fixtures.
 type TeamsMessagingPolicyMock struct {
-	mu              sync.Mutex
-	current         map[string]any
-	previous        map[string]any
-	readAfterCreate bool
+	mu       sync.Mutex
+	current  map[string]any
+	previous map[string]any
 }
 
 var _ commonmocks.MockRegistrar = (*TeamsMessagingPolicyMock)(nil)
@@ -58,15 +57,23 @@ func (m *TeamsMessagingPolicyMock) RegisterMocks() {
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		m.current = created
-		m.readAfterCreate = true
 		return httpmock.NewStringResponse(http.StatusCreated, ""), nil
+	})
+
+	httpmock.RegisterResponder(http.MethodGet, policyEndpoint, func(_ *http.Request) (*http.Response, error) {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		policies := []map[string]any{}
+		if m.current != nil {
+			policies = append(policies, m.current)
+		}
+		return httpmock.NewJsonResponse(http.StatusOK, policies)
 	})
 
 	httpmock.RegisterResponder(http.MethodGet, policyURL, func(_ *http.Request) (*http.Response, error) {
 		m.mu.Lock()
 		defer m.mu.Unlock()
-		if m.readAfterCreate || m.current == nil {
-			m.readAfterCreate = false
+		if m.current == nil {
 			return httpmock.NewStringResponse(http.StatusNotFound, notFound), nil
 		}
 		if m.previous != nil {
@@ -128,5 +135,4 @@ func (m *TeamsMessagingPolicyMock) CleanupMockState() {
 	defer m.mu.Unlock()
 	m.current = nil
 	m.previous = nil
-	m.readAfterCreate = false
 }

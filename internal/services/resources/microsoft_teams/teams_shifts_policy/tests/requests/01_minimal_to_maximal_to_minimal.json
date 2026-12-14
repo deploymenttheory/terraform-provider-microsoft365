@@ -12,6 +12,13 @@
   },
   {
     "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsShiftsPolicy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"
+    }
+  },
+  {
+    "method": "GET",
     "url": "/Skype.Policy/configurations/TeamsShiftsPolicy/configuration/Tag%3Afixture-policy",
     "headers": {
       "X-MS-CmdletName": "Get-CsTeamsShiftsPolicy"

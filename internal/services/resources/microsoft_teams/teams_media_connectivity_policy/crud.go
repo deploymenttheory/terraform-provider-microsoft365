@@ -19,9 +19,15 @@ import (
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/crud"
 )
 
-// Create submits a new custom policy and waits for its settings to be readable.
-// API: POST /Skype.Policy/configurations/TeamsMediaConnectivityPolicy, followed by a policy GET.
-// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.0/msteams/teams_admin_api/teams_media_connectivity_policy/api_docs.md
+// Create handles the Create operation for Microsoft Teams media connectivity policy resources.
+//
+// Operation: Creates a custom policy and reads back the configured settings
+// API Calls:
+//   - POST /Skype.Policy/configurations/TeamsMediaConnectivityPolicy
+//   - GET /Skype.Policy/configurations/TeamsMediaConnectivityPolicy (SDK lookup when the POST response is empty)
+//   - GET /Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/{identity}
+//
+// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_media_connectivity_policy/api_docs.md
 func (r *TeamsMediaConnectivityPolicyResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	tflog.Debug(ctx, fmt.Sprintf("Starting Create method for %s", ResourceName))
 	var config, plan TeamsMediaConnectivityPolicyResourceModel
@@ -39,17 +45,21 @@ func (r *TeamsMediaConnectivityPolicyResource) Create(ctx context.Context, req r
 
 	settings, writtenPaths := constructResource(config, plan)
 	name := plan.Name.ValueString()
-	_, _, err := r.client.Create(ctx, name, teamsmediaconnectivitypolicy.CreateRequest{Settings: settings})
+	remote, _, err := r.client.Create(ctx, name, teamsmediaconnectivitypolicy.CreateRequest{Settings: settings})
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating Teams media connectivity policy", err.Error())
 		return
 	}
+	if remote == nil || remote.Identity == nil || !strings.EqualFold(*remote.Identity, customPolicyPrefix+name) {
+		resp.Diagnostics.AddError("Unexpected Teams media connectivity policy response", "Teams returned no custom policy with the configured name.")
+		return
+	}
 
-	// Teams can return an empty 201 response. Store the policy identity before reading its state.
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), customPolicyPrefix+name)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), *remote.Identity)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	resp.Diagnostics.Append(crud.SetTimeoutsFromPlan(ctx, req.Plan, &readReq.State)...)
 	if resp.Diagnostics.HasError() {
@@ -64,8 +74,13 @@ func (r *TeamsMediaConnectivityPolicyResource) Create(ctx context.Context, req r
 	}
 }
 
-// Read refreshes the custom policy and clears state when Teams confirms that it is absent.
-// API: GET /Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/{identity}.
+// Read handles the Read operation for Microsoft Teams media connectivity policy resources.
+//
+// Operation: Retrieves the custom policy by its full configuration identity and maps it to Terraform state
+// API Calls:
+//   - GET /Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/{identity}
+//
+// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_media_connectivity_policy/api_docs.md
 func (r *TeamsMediaConnectivityPolicyResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	tflog.Debug(ctx, fmt.Sprintf("Starting Read method for %s", ResourceName))
 	var state TeamsMediaConnectivityPolicyResourceModel
@@ -101,8 +116,14 @@ func (r *TeamsMediaConnectivityPolicyResource) Read(ctx context.Context, req res
 	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
 }
 
-// Update sends configured settings and confirms that Teams persisted them.
-// API: PATCH /Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/{identity}.
+// Update handles the Update operation for Microsoft Teams media connectivity policy resources.
+//
+// Operation: Updates changed settings on the custom policy and reads back the persisted values
+// API Calls:
+//   - PATCH /Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/{identity}
+//   - GET /Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/{identity}
+//
+// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_media_connectivity_policy/api_docs.md
 func (r *TeamsMediaConnectivityPolicyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	tflog.Debug(ctx, fmt.Sprintf("Starting Update method for %s", ResourceName))
 	var config, plan, state TeamsMediaConnectivityPolicyResourceModel
@@ -142,8 +163,13 @@ func (r *TeamsMediaConnectivityPolicyResource) Update(ctx context.Context, req r
 	}
 }
 
-// Delete removes the custom policy and treats an already-absent policy as deleted.
-// API: DELETE /Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/{identity}.
+// Delete handles the Delete operation for Microsoft Teams media connectivity policy resources.
+//
+// Operation: Deletes the custom policy by its full configuration identity
+// API Calls:
+//   - DELETE /Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/{identity}
+//
+// Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_media_connectivity_policy/api_docs.md
 func (r *TeamsMediaConnectivityPolicyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	tflog.Debug(ctx, fmt.Sprintf("Starting Delete method for %s", ResourceName))
 	var state TeamsMediaConnectivityPolicyResourceModel

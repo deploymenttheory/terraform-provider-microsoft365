@@ -12,6 +12,13 @@
   },
   {
     "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
+    }
+  },
+  {
+    "method": "GET",
     "url": "/Skype.Policy/configurations/TeamsMediaConnectivityPolicy/configuration/Tag%3Afixture-policy",
     "headers": {
       "X-MS-CmdletName": "Get-CsTeamsMediaConnectivityPolicy"
