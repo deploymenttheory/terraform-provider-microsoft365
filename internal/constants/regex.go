@@ -186,4 +186,7 @@ const (
 	// Base64Regex matches a standard (RFC 4648) base64 encoded string with optional padding.
 	// Example: "W2NjdGtdCk51bUxvY2s9RW5hYmxlZAo="
 	Base64Regex = `^[A-Za-z0-9+/]*={0,2}$`
+
+	// TeamsAdminApiPolicyNameRegex matches unscoped Teams Admin policy names without surrounding whitespace or URL delimiters.
+	TeamsAdminApiPolicyNameRegex = `^[^[:space:]:/\\?#%[:cntrl:]](?:[^:/\\?#%[:cntrl:]]*[^[:space:]:/\\?#%[:cntrl:]])?$`
 )

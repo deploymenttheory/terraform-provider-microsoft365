@@ -6,6 +6,10 @@ import (
 	graphBetaSettingsCatalogConfigurationPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/device_management/graph_beta/settings_catalog_configuration_policy"
 	graphBetaWindowsPlatformScript "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/device_management/graph_beta/windows_platform_script"
 	graphBetaConditionalAccessPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/identity_and_access/graph_beta/conditional_access_policy"
+	teamsAdminAPIAppPermissionPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_app_permission_policy"
+	teamsAdminAPIMediaConnectivityPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_media_connectivity_policy"
+	teamsAdminAPIMessagingPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_messaging_policy"
+	teamsAdminAPIShiftsPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/microsoft_teams/teams_shifts_policy"
 	graphBetaUsersUser "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/list-resources/users/graph_beta/user"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
@@ -31,6 +35,12 @@ func (p *M365Provider) ListResources(_ context.Context) []func() list.ListResour
 
 		// Graph Beta - Users list resources
 		graphBetaUsersUser.NewUserListResource,
+
+		// Microsoft Teams Admin API list resources
+		teamsAdminAPIAppPermissionPolicy.NewTeamsAppPermissionPolicyListResource,
+		teamsAdminAPIMediaConnectivityPolicy.NewTeamsMediaConnectivityPolicyListResource,
+		teamsAdminAPIMessagingPolicy.NewTeamsMessagingPolicyListResource,
+		teamsAdminAPIShiftsPolicy.NewTeamsShiftsPolicyListResource,
 
 		// Add microsoft 365 provider list resources here
 	}

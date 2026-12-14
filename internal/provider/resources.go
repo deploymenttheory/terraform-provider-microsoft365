@@ -216,12 +216,11 @@ import (
 	graphBetaM365AdminProfileCardProperty "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/m365_admin/graph_beta/profile_card_property"
 	graphBetaM365AdminSharepointSettings "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/m365_admin/graph_beta/sharepoint_settings"
 
-	// PowerShell - Microsoft Teams
-	powershellMicrosoftTeamsTeamsCallingPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_calling_policy"
-	powershellMicrosoftTeamsTeamsMeetingPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_meeting_policy"
-
 	// Teams Admin API - Microsoft Teams
 	teamsAdminAPIMicrosoftTeamsTeamsAppPermissionPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_app_permission_policy"
+	teamsAdminAPIMicrosoftTeamsTeamsMediaConnectivityPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_media_connectivity_policy"
+	teamsAdminAPIMicrosoftTeamsTeamsMessagingPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_messaging_policy"
+	teamsAdminAPIMicrosoftTeamsTeamsShiftsPolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_shifts_policy"
 
 	// Graph Beta - User resources
 	graphBetaUsersUserLicenseAssignment "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/users/graph_beta/license_assignment"
@@ -513,12 +512,11 @@ func (p *M365Provider) Resources(ctx context.Context) []func() resource.Resource
 		// Utility resources
 		utilityGuidListSharder.NewGuidListSharderResource,
 
-		// PowerShell - Microsoft Teams
-		powershellMicrosoftTeamsTeamsCallingPolicy.NewTeamsCallingPolicyResource,
-		powershellMicrosoftTeamsTeamsMeetingPolicy.NewTeamsMeetingPolicyResource,
-
 		// Teams Admin API - Microsoft Teams
 		teamsAdminAPIMicrosoftTeamsTeamsAppPermissionPolicy.NewTeamsAppPermissionPolicyResource,
+		teamsAdminAPIMicrosoftTeamsTeamsMediaConnectivityPolicy.NewTeamsMediaConnectivityPolicyResource,
+		teamsAdminAPIMicrosoftTeamsTeamsMessagingPolicy.NewTeamsMessagingPolicyResource,
+		teamsAdminAPIMicrosoftTeamsTeamsShiftsPolicy.NewTeamsShiftsPolicyResource,
 
 		// Add microsoft 365 provider resources here
 	}

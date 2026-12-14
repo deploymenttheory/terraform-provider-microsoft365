@@ -1,0 +1,13 @@
+[
+  {
+    "Identity": "Global"
+  },
+  null,
+  {
+    "Identity": "Tag:Scoped:Policy"
+  },
+  {
+    "Identity": "Tag:fixture-policy",
+    "ShiftNoticeFrequency": "Never"
+  }
+]

@@ -203,7 +203,7 @@ func SetTeamsClientForResource(ctx context.Context, req resource.ConfigureReques
 	if req.ProviderData != nil && sdk == nil {
 		resp.Diagnostics.AddError(
 			"Unable to configure Microsoft Teams client",
-			"Teams app permission policies require public cloud, client secret or certificate authentication, a valid tenant and client ID, and valid proxy settings when configured.",
+			"Teams policies require public cloud, client secret or certificate authentication, a valid tenant and client ID, and valid proxy settings when configured.",
 		)
 	}
 	return sdk

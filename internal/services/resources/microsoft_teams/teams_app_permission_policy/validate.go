@@ -1,0 +1,15 @@
+package teamsAdminAPIMicrosoftTeamsTeamsAppPermissionPolicy
+
+import (
+	"context"
+
+	resourcelevel "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/validate/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+)
+
+// ConfigValidators returns the resource-level configuration validators.
+func (r *TeamsAppPermissionPolicyResource) ConfigValidators(_ context.Context) []resource.ConfigValidator {
+	return []resource.ConfigValidator{
+		resourcelevel.TeamsAdminApiPolicyName(),
+	}
+}
