@@ -1819,7 +1819,7 @@ func TestUnitResourceDeviceConfigurationTemplatesJson_77_WindowsHealthMonitoring
 			{Config: config, Check: check.That(resourceType + ".test").Key("settings").MatchesRegex(regexp.MustCompile(`"@odata.type":"#microsoft.graph.windowsHealthMonitoringConfiguration"`))},
 			importStep(),
 			{Config: config, PlanOnly: true},
-			{Config: updated, Check: resource.ComposeTestCheckFunc(check.That(resourceType+".test").Key("description").HasValue("Updated template description"),
+			{PreConfig: profileMock.TimeoutOnNextProfileRead, Config: updated, Check: resource.ComposeTestCheckFunc(check.That(resourceType+".test").Key("description").HasValue("Updated template description"),
 				check.That(resourceType+".test").Key("settings").MatchesRegex(regexp.MustCompile(`"allowDeviceHealthMonitoring":"enabled"`)))},
 			importStep(),
 			{Config: updated, PlanOnly: true},
