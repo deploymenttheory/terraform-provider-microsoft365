@@ -1,0 +1,44 @@
+[
+  {
+    "method": "DELETE",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "POST",
+    "url": "/beta/deviceAppManagement/mobileApps",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "@odata.type": "#microsoft.graph.winGetApp",
+      "description": "Mozilla Firefox browser",
+      "displayName": "Mozilla Firefox",
+      "installExperience": {
+        "runAsAccount": "system"
+      },
+      "largeIcon": {
+        "type": "image/png",
+        "value": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII="
+      },
+      "notes": "unit-test-winget-auto-metadata",
+      "packageIdentifier": "9NZVDKPMR9RD",
+      "publisher": "Mozilla",
+      "repositoryType": "microsoftStore",
+      "roleScopeTagIds": [
+        "0"
+      ]
+    }
+  }
+]

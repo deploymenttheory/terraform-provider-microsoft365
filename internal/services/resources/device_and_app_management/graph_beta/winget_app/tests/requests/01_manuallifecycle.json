@@ -1,0 +1,153 @@
+[
+  {
+    "method": "DELETE",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}?%24expand=categories"
+  },
+  {
+    "method": "PATCH",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "@odata.type": "#microsoft.graph.winGetApp",
+      "description": "WinGet acceptance fixture",
+      "developer": "Fixture developer",
+      "displayName": "unit-test-winget-manual",
+      "informationUrl": "https://www.mozilla.org/firefox/",
+      "isFeatured": true,
+      "notes": "Updated WinGet notes",
+      "owner": "Fixture owner",
+      "privacyInformationUrl": "https://www.mozilla.org/privacy/firefox/",
+      "publisher": "Mozilla",
+      "roleScopeTagIds": [
+        "0"
+      ]
+    }
+  },
+  {
+    "method": "PATCH",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "@odata.type": "#microsoft.graph.winGetApp",
+      "description": "WinGet acceptance fixture",
+      "developer": null,
+      "displayName": "unit-test-winget-manual",
+      "informationUrl": null,
+      "isFeatured": true,
+      "notes": null,
+      "owner": null,
+      "privacyInformationUrl": null,
+      "publisher": "Mozilla",
+      "roleScopeTagIds": [
+        "0"
+      ]
+    }
+  },
+  {
+    "method": "PATCH",
+    "url": "/beta/deviceAppManagement/mobileApps/{uuid-1}",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "@odata.type": "#microsoft.graph.winGetApp",
+      "description": "WinGet acceptance fixture",
+      "displayName": "unit-test-winget-manual",
+      "isFeatured": true,
+      "largeIcon": {
+        "type": "image/png",
+        "value": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII="
+      },
+      "publisher": "Mozilla",
+      "roleScopeTagIds": [
+        "0"
+      ]
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/beta/deviceAppManagement/mobileApps",
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "body": {
+      "@odata.type": "#microsoft.graph.winGetApp",
+      "description": "WinGet acceptance fixture",
+      "developer": "Fixture developer",
+      "displayName": "unit-test-winget-manual",
+      "informationUrl": "https://www.mozilla.org/firefox/",
+      "installExperience": {
+        "runAsAccount": "system"
+      },
+      "notes": "Original WinGet notes",
+      "owner": "Fixture owner",
+      "packageIdentifier": "9NZVDKPMR9RD",
+      "privacyInformationUrl": "https://www.mozilla.org/privacy/firefox/",
+      "publisher": "Mozilla",
+      "repositoryType": "microsoftStore",
+      "roleScopeTagIds": [
+        "0"
+      ]
+    }
+  }
+]
