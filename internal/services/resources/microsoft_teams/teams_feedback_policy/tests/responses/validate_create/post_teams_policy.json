@@ -1,0 +1,9 @@
+{
+  "Identity": "Tag:fixture-policy",
+  "UserInitiatedMode": "Enabled",
+  "ReceiveSurveysMode": "EnabledUserOverride",
+  "AllowScreenshotCollection": false,
+  "AllowEmailCollection": false,
+  "AllowLogCollection": false,
+  "EnableFeatureSuggestions": null
+}

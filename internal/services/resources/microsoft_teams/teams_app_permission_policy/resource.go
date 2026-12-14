@@ -14,7 +14,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
-	teamsapppermissionpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_app_permission_policy"
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 	commonschema "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/schema"
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
@@ -51,7 +51,7 @@ var (
 
 // TeamsAppPermissionPolicyResource manages named Teams app permission policies through the Teams Admin API.
 type TeamsAppPermissionPolicyResource struct {
-	client *teamsapppermissionpolicy.Service
+	client *msteams.Client
 }
 
 // NewTeamsAppPermissionPolicyResource returns the resource registered by the provider.
@@ -66,9 +66,7 @@ func (r *TeamsAppPermissionPolicyResource) Metadata(_ context.Context, _ resourc
 
 // Configure sets the client for the resource.
 func (r *TeamsAppPermissionPolicyResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if sdk := client.SetTeamsClientForResource(ctx, req, resp, ResourceName); sdk != nil {
-		r.client = sdk.TeamsAdminAPI.TeamsAppPermissionPolicies
-	}
+	r.client = client.SetTeamsClientForResource(ctx, req, resp, ResourceName)
 }
 
 // ImportState imports the resource by its full Teams identity.
@@ -127,17 +125,26 @@ func (r *TeamsAppPermissionPolicyResource) Schema(ctx context.Context, _ resourc
 			"default_catalog_apps_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The permission mode for Microsoft apps, such as `AllowedAppList` or `BlockedAppList`. Use `default_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value.",
+				MarkdownDescription: "The permission mode for Microsoft apps. Use `default_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value. Valid values are `AllowedAppList`, `BlockedAppList`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("AllowedAppList", "BlockedAppList"),
+				},
 			},
 			"global_catalog_apps_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The permission mode for third-party apps, such as `AllowedAppList` or `BlockedAppList`. Use `global_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value.",
+				MarkdownDescription: "The permission mode for third-party apps. Use `global_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value. Valid values are `AllowedAppList`, `BlockedAppList`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("AllowedAppList", "BlockedAppList"),
+				},
 			},
 			"private_catalog_apps_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The permission mode for custom apps published to the organization catalog, such as `AllowedAppList` or `BlockedAppList`. Use `private_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value.",
+				MarkdownDescription: "The permission mode for custom apps published to the organization catalog. Use `private_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value. Valid values are `AllowedAppList`, `BlockedAppList`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("AllowedAppList", "BlockedAppList"),
+				},
 			},
 			"default_catalog_apps": schema.SetAttribute{
 				Optional:            true,

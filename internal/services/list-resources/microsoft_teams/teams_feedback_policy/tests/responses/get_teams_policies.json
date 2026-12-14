@@ -1,0 +1,17 @@
+[
+  {
+    "Identity": "Global"
+  },
+  {
+    "Identity": "Tag:Scoped:Policy"
+  },
+  {
+    "Identity": "Tag:fixture-policy",
+    "UserInitiatedMode": "Disabled",
+    "ReceiveSurveysMode": "Disabled",
+    "AllowScreenshotCollection": false,
+    "AllowEmailCollection": false,
+    "AllowLogCollection": false,
+    "EnableFeatureSuggestions": false
+  }
+]

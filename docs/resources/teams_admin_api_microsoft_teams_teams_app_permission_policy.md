@@ -83,12 +83,12 @@ resource "microsoft365_teams_admin_api_microsoft_teams_teams_app_permission_poli
 ### Optional
 
 - `default_catalog_apps` (Set of String) The set of Microsoft app IDs used by `default_catalog_apps_type`. A configured value replaces the entire catalog selection. Set `[]` to clear it, or omit the attribute to retain the Teams value.
-- `default_catalog_apps_type` (String) The permission mode for Microsoft apps, such as `AllowedAppList` or `BlockedAppList`. Use `default_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value.
+- `default_catalog_apps_type` (String) The permission mode for Microsoft apps. Use `default_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value. Valid values are `AllowedAppList`, `BlockedAppList`.
 - `description` (String) The description displayed for this policy. An empty string clears the description. When omitted, Teams supplies the value.
 - `global_catalog_apps` (Set of String) The set of third-party app IDs used by `global_catalog_apps_type`. A configured value replaces the entire catalog selection. Set `[]` to clear it, or omit the attribute to retain the Teams value.
-- `global_catalog_apps_type` (String) The permission mode for third-party apps, such as `AllowedAppList` or `BlockedAppList`. Use `global_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value.
+- `global_catalog_apps_type` (String) The permission mode for third-party apps. Use `global_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value. Valid values are `AllowedAppList`, `BlockedAppList`.
 - `private_catalog_apps` (Set of String) The set of organization app IDs used by `private_catalog_apps_type`. A configured value replaces the entire catalog selection. Set `[]` to clear it, or omit the attribute to retain the Teams value.
-- `private_catalog_apps_type` (String) The permission mode for custom apps published to the organization catalog, such as `AllowedAppList` or `BlockedAppList`. Use `private_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value.
+- `private_catalog_apps_type` (String) The permission mode for custom apps published to the organization catalog. Use `private_catalog_apps` to specify the app IDs for this catalog. When omitted, Teams supplies the value. Valid values are `AllowedAppList`, `BlockedAppList`.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 ### Read-Only

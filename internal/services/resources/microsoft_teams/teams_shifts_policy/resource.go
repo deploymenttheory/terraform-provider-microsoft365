@@ -3,14 +3,16 @@ package teamsAdminAPIMicrosoftTeamsTeamsShiftsPolicy
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
-	teamsshiftspolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_shifts_policy"
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 	commonschema "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/schema"
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
@@ -47,7 +49,7 @@ var (
 
 // TeamsShiftsPolicyResource manages custom Teams Shifts policy instances through the Teams Admin API.
 type TeamsShiftsPolicyResource struct {
-	client *teamsshiftspolicy.Service
+	client *msteams.Client
 }
 
 // NewTeamsShiftsPolicyResource returns the resource registered by the provider.
@@ -60,11 +62,9 @@ func (r *TeamsShiftsPolicyResource) Metadata(_ context.Context, _ resource.Metad
 	resp.TypeName = ResourceName
 }
 
-// Configure selects the SDK service from the provider's Teams client.
+// Configure sets the client for the resource.
 func (r *TeamsShiftsPolicyResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if sdk := client.SetTeamsClientForResource(ctx, req, resp, ResourceName); sdk != nil {
-		r.client = sdk.TeamsAdminAPI.TeamsShiftsPolicies
-	}
+	r.client = client.SetTeamsClientForResource(ctx, req, resp, ResourceName)
 }
 
 // ImportState adopts a custom policy using its full Teams identity.
@@ -117,12 +117,18 @@ func (r *TeamsShiftsPolicyResource) Schema(ctx context.Context, _ resource.Schem
 			"shift_notice_frequency": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "How often Teams shows an off-shift access notice. Examples include `Always`, `ShowOnceOnChange`, and `Never`.",
+				MarkdownDescription: "How often Teams shows an off-shift access notice. Valid values are `Always`, `ShowOnceOnChange`, `Never`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("Always", "ShowOnceOnChange", "Never"),
+				},
 			},
 			"shift_notice_message_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The message template used for the off-shift notice.",
+				MarkdownDescription: "The message template used for the off-shift notice. Valid values are `DefaultMessage`, `Message1`, `Message2`, `Message3`, `Message4`, `Message5`, `Message6`, `Message7`, `CustomMessage`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("DefaultMessage", "Message1", "Message2", "Message3", "Message4", "Message5", "Message6", "Message7", "CustomMessage"),
+				},
 			},
 			"shift_notice_message_custom": schema.StringAttribute{
 				Optional:            true,
@@ -132,7 +138,10 @@ func (r *TeamsShiftsPolicyResource) Schema(ctx context.Context, _ resource.Schem
 			"access_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The type of Teams access granted while off shift. Microsoft documents `UnrestrictedAccess_TeamsApp`.",
+				MarkdownDescription: "The type of Teams access granted while off shift. The supported value is `UnrestrictedAccess_TeamsApp`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("UnrestrictedAccess_TeamsApp"),
+				},
 			},
 			"access_grace_period_minutes": schema.Int64Attribute{
 				Optional:            true,

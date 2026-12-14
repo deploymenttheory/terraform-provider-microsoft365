@@ -121,17 +121,17 @@ resource "microsoft365_teams_admin_api_microsoft_teams_teams_messaging_policy" "
 - `allow_user_edit_message` (Boolean) Whether users can edit their own messages.
 - `allow_user_translation` (Boolean) Whether users can translate messages in Teams.
 - `allow_video_messages` (Boolean) Whether users can send video messages in Teams chats.
-- `audio_message_enabled_type` (String) The mode for sending audio messages in Teams chats.
-- `auto_share_files_in_external_chats` (String) The mode for automatically sharing files in chats with external users.
-- `channels_in_chat_list_enabled_type` (String) The mode that controls how Teams shows channels in the chat list.
-- `chat_permission_role` (String) The user's role for supervised chat.
+- `audio_message_enabled_type` (String) The mode for sending audio messages in Teams chats. Valid values are `ChatsAndChannels`, `ChatsOnly`, `Disabled`.
+- `auto_share_files_in_external_chats` (String) The mode for automatically sharing files in chats with external users. Valid values are `Enabled`, `Disabled`.
+- `channels_in_chat_list_enabled_type` (String) The mode that controls how Teams shows channels in the chat list. Valid values are `DisabledUserOverride`, `EnabledUserOverride`.
+- `chat_permission_role` (String) The user's role for supervised chat. Valid values are `Full`, `Limited`, `Restricted`.
 - `create_custom_emojis` (Boolean) Whether users can create custom emoji.
 - `delete_custom_emojis` (Boolean) Whether users can delete custom emoji.
 - `description` (String) The description displayed for the messaging policy. An empty string clears it.
-- `designer_for_backgrounds_and_images` (String) The setting for using Microsoft Designer for Teams backgrounds and images.
-- `giphy_rating_type` (String) The Giphy content rating applied when Giphy is enabled.
-- `in_organization_chat_control` (String) The access mode for chats with users in the organization.
-- `read_receipts_enabled_type` (String) The read-receipt mode for Teams chats.
+- `designer_for_backgrounds_and_images` (String) The setting for using Microsoft Designer for Teams backgrounds and images. Valid values are `Enabled`, `Disabled`.
+- `giphy_rating_type` (String) The Giphy content rating applied when Giphy is enabled. Valid values are `Strict`, `Moderate`, `NoRestriction`.
+- `in_organization_chat_control` (String) The access mode for chats with users in the organization. Valid values are `BlockingAllowed`, `BlockingDisallowed`.
+- `read_receipts_enabled_type` (String) The read-receipt mode for Teams chats. Valid values are `UserPreference`, `Everyone`, `None`.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 - `use_b2b_invites_to_add_external_users` (Boolean) Whether adding external users to chats can use Microsoft Entra B2B invitations.
 - `users_can_delete_bot_messages` (Boolean) Whether users can delete messages sent by bots.

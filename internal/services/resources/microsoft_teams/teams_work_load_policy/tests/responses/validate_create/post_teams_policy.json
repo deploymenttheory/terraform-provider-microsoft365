@@ -1,0 +1,10 @@
+{
+  "Identity": "Tag:fixture-policy",
+  "Description": null,
+  "AllowCalling": true,
+  "AllowCallingPinned": true,
+  "AllowMeeting": true,
+  "AllowMeetingPinned": true,
+  "AllowMessaging": true,
+  "AllowMessagingPinned": true
+}

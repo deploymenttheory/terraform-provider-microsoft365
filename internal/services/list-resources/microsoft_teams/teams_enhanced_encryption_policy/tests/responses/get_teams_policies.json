@@ -1,0 +1,14 @@
+[
+  {
+    "Identity": "Global"
+  },
+  {
+    "Identity": "Tag:Scoped:Policy"
+  },
+  {
+    "Identity": "Tag:fixture-policy",
+    "Description": "Terraform enhanced encryption policy",
+    "CallingEndtoEndEncryptionEnabledType": "Disabled",
+    "MeetingEndToEndEncryption": "DisabledUserOverride"
+  }
+]

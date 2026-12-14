@@ -3,14 +3,16 @@ package teamsAdminAPIMicrosoftTeamsTeamsMessagingPolicy
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/identityschema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
-	teamsmessagingpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_messaging_policy"
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 	commonschema "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/schema"
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
@@ -47,7 +49,7 @@ var (
 
 // TeamsMessagingPolicyResource manages custom Teams messaging policy instances through the Teams Admin API.
 type TeamsMessagingPolicyResource struct {
-	client *teamsmessagingpolicy.Service
+	client *msteams.Client
 }
 
 // NewTeamsMessagingPolicyResource returns the resource registered by the provider.
@@ -60,11 +62,9 @@ func (r *TeamsMessagingPolicyResource) Metadata(_ context.Context, _ resource.Me
 	resp.TypeName = ResourceName
 }
 
-// Configure selects the SDK service from the provider's Teams client.
+// Configure sets the client for the resource.
 func (r *TeamsMessagingPolicyResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if sdk := client.SetTeamsClientForResource(ctx, req, resp, ResourceName); sdk != nil {
-		r.client = sdk.TeamsAdminAPI.TeamsMessagingPolicies
-	}
+	r.client = client.SetTeamsClientForResource(ctx, req, resp, ResourceName)
 }
 
 // ImportState adopts a custom policy using its full Teams identity.
@@ -167,7 +167,10 @@ func (r *TeamsMessagingPolicyResource) Schema(ctx context.Context, _ resource.Sc
 			"giphy_rating_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The Giphy content rating applied when Giphy is enabled.",
+				MarkdownDescription: "The Giphy content rating applied when Giphy is enabled. Valid values are `Strict`, `Moderate`, `NoRestriction`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("Strict", "Moderate", "NoRestriction"),
+				},
 			},
 			"allow_giphy_display": schema.BoolAttribute{
 				Optional:            true,
@@ -202,7 +205,10 @@ func (r *TeamsMessagingPolicyResource) Schema(ctx context.Context, _ resource.Sc
 			"read_receipts_enabled_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The read-receipt mode for Teams chats.",
+				MarkdownDescription: "The read-receipt mode for Teams chats. Valid values are `UserPreference`, `Everyone`, `None`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("UserPreference", "Everyone", "None"),
+				},
 			},
 			"allow_priority_messages": schema.BoolAttribute{
 				Optional:            true,
@@ -222,17 +228,26 @@ func (r *TeamsMessagingPolicyResource) Schema(ctx context.Context, _ resource.Sc
 			"channels_in_chat_list_enabled_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The mode that controls how Teams shows channels in the chat list.",
+				MarkdownDescription: "The mode that controls how Teams shows channels in the chat list. Valid values are `DisabledUserOverride`, `EnabledUserOverride`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("DisabledUserOverride", "EnabledUserOverride"),
+				},
 			},
 			"audio_message_enabled_type": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The mode for sending audio messages in Teams chats.",
+				MarkdownDescription: "The mode for sending audio messages in Teams chats. Valid values are `ChatsAndChannels`, `ChatsOnly`, `Disabled`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("ChatsAndChannels", "ChatsOnly", "Disabled"),
+				},
 			},
 			"chat_permission_role": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The user's role for supervised chat.",
+				MarkdownDescription: "The user's role for supervised chat. Valid values are `Full`, `Limited`, `Restricted`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("Full", "Limited", "Restricted"),
+				},
 			},
 			"allow_full_chat_permission_user_to_delete_any_message": schema.BoolAttribute{
 				Optional:            true,
@@ -267,7 +282,10 @@ func (r *TeamsMessagingPolicyResource) Schema(ctx context.Context, _ resource.Sc
 			"in_organization_chat_control": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The access mode for chats with users in the organization.",
+				MarkdownDescription: "The access mode for chats with users in the organization. Valid values are `BlockingAllowed`, `BlockingDisallowed`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("BlockingAllowed", "BlockingDisallowed"),
+				},
 			},
 			"allow_group_chat_join_links": schema.BoolAttribute{
 				Optional:            true,
@@ -297,12 +315,18 @@ func (r *TeamsMessagingPolicyResource) Schema(ctx context.Context, _ resource.Sc
 			"auto_share_files_in_external_chats": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The mode for automatically sharing files in chats with external users.",
+				MarkdownDescription: "The mode for automatically sharing files in chats with external users. Valid values are `Enabled`, `Disabled`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("Enabled", "Disabled"),
+				},
 			},
 			"designer_for_backgrounds_and_images": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The setting for using Microsoft Designer for Teams backgrounds and images.",
+				MarkdownDescription: "The setting for using Microsoft Designer for Teams backgrounds and images. Valid values are `Enabled`, `Disabled`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("Enabled", "Disabled"),
+				},
 			},
 			"allow_custom_group_chat_avatars": schema.BoolAttribute{
 				Optional:            true,

@@ -1,0 +1,125 @@
+[
+  {
+    "method": "DELETE",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-MS-CmdletName": "Remove-CsTeamsFeedbackPolicy"
+    },
+    "body": {
+      "Identity": "Tag:fixture-policy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsFeedbackPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsFeedbackPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsFeedbackPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsFeedbackPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsFeedbackPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsFeedbackPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsFeedbackPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsFeedbackPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsFeedbackPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsFeedbackPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsFeedbackPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsFeedbackPolicy"
+    }
+  },
+  {
+    "method": "PATCH",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-MS-CmdletName": "Set-CsTeamsFeedbackPolicy"
+    },
+    "body": {
+      "AllowEmailCollection": false,
+      "AllowLogCollection": false,
+      "AllowScreenshotCollection": false,
+      "EnableFeatureSuggestions": false,
+      "Identity": "Tag:fixture-policy",
+      "ReceiveSurveysMode": "Disabled",
+      "UserInitiatedMode": "Disabled"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/Skype.Policy/configurations/TeamsFeedbackPolicy",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-MS-CmdletName": "New-CsTeamsFeedbackPolicy"
+    },
+    "body": {
+      "Identity": "fixture-policy"
+    }
+  }
+]

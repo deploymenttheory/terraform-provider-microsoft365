@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -31,49 +30,69 @@ import (
 //
 // Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_messaging_policy/api_docs.md
 func (r *TeamsMessagingPolicyResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	tflog.Debug(ctx, fmt.Sprintf("Starting Create method for %s", ResourceName))
-	var config, plan TeamsMessagingPolicyResourceModel
+	var object TeamsMessagingPolicyResourceModel
+	var config TeamsMessagingPolicyResourceModel
+
+	tflog.Debug(ctx, fmt.Sprintf("Starting creation of resource: %s", ResourceName))
+
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &object)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	ctx, cancel := crud.HandleTimeout(ctx, plan.Timeouts.Create, CreateTimeout*time.Second, &resp.Diagnostics)
+	ctx, cancel := crud.HandleTimeout(ctx, object.Timeouts.Create, CreateTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
 	defer cancel()
 
-	settings, writtenPaths := constructResource(config, plan)
-	name := plan.Name.ValueString()
-	remote, _, err := r.client.Create(ctx, name, teamsmessagingpolicy.CreateRequest{Settings: settings})
+	settings, writtenPaths := constructResource(config, object)
+
+	name := object.Name.ValueString()
+	requestBody := teamsmessagingpolicy.CreateRequest{Settings: settings}
+
+	createdResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsMessagingPolicies.
+		Create(ctx, name, requestBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating Teams messaging policy", err.Error())
 		return
 	}
-	if remote == nil || remote.Identity == nil || !strings.EqualFold(*remote.Identity, "Tag:"+name) {
+
+	if createdResource == nil || createdResource.Identity == nil || !strings.EqualFold(*createdResource.Identity, "Tag:"+name) {
 		resp.Diagnostics.AddError("Unexpected Teams messaging policy response", "Teams returned no custom policy with the configured name.")
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), *remote.Identity)...)
+	object.ID = types.StringValue(*createdResource.Identity)
+
+	tflog.Debug(ctx, fmt.Sprintf("Successfully created %s with ID: %s", ResourceName, object.ID.ValueString()))
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
-	resp.Diagnostics.Append(crud.SetTimeoutsFromPlan(ctx, req.Plan, &readReq.State)...)
-	if resp.Diagnostics.HasError() {
+	stateContainer := &crud.CreateResponseContainer{CreateResponse: resp}
+
+	opts := crud.DefaultReadWithRetryOptions()
+	opts.Operation = constants.TfOperationCreate
+	opts.ResourceTypeName = ResourceName
+	opts.ConsistencyPredicate = crud.AttributesMatchPredicate(req.Plan, crud.AttributeMatchOptions{Paths: writtenPaths})
+
+	err = crud.ReadWithRetry(ctx, r.Read, readReq, stateContainer, opts)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Error reading resource state after create",
+			fmt.Sprintf("Could not read resource state: %s: %s", ResourceName, err.Error()),
+		)
 		return
 	}
 
-	container := &crud.CreateResponseContainer{CreateResponse: resp}
-	readback := crud.AttributesMatchPredicate(req.Plan, crud.AttributeMatchOptions{Paths: writtenPaths})
-	options := crud.NewReadWithRetryOptions(constants.TfOperationCreate, ResourceName, crud.ReadWithConsistencyPredicate(readback))
-	if err := crud.ReadWithRetry(ctx, r.Read, readReq, container, options); err != nil {
-		resp.Diagnostics.AddError("Error reading Teams messaging policy after create", err.Error())
-	}
+	tflog.Debug(ctx, fmt.Sprintf("Finished Create Method: %s", ResourceName))
 }
 
 // Read handles the Read operation for Microsoft Teams messaging policy resources.
@@ -84,41 +103,67 @@ func (r *TeamsMessagingPolicyResource) Create(ctx context.Context, req resource.
 //
 // Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_messaging_policy/api_docs.md
 func (r *TeamsMessagingPolicyResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	tflog.Debug(ctx, fmt.Sprintf("Starting Read method for %s", ResourceName))
-	var state TeamsMessagingPolicyResourceModel
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	var object TeamsMessagingPolicyResourceModel
+	var identity sharedmodels.ResourceIdentity
+
+	tflog.Debug(ctx, fmt.Sprintf("Starting Read method for: %s", ResourceName))
+
+	operation := constants.TfOperationRead
+	if ctxOp := ctx.Value("retry_operation"); ctxOp != nil {
+		if opStr, ok := ctxOp.(string); ok {
+			operation = opStr
+		}
+	}
+
+	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	ctx, cancel := crud.HandleTimeout(ctx, state.Timeouts.Read, ReadTimeout*time.Second, &resp.Diagnostics)
+	tflog.Debug(ctx, fmt.Sprintf("Reading %s with ID: %s", ResourceName, object.ID.ValueString()))
+
+	ctx, cancel := crud.HandleTimeout(ctx, object.Timeouts.Read, ReadTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
 	defer cancel()
 
-	id := state.ID.ValueString()
-	remote, _, err := r.client.GetById(ctx, id)
+	id := object.ID.ValueString()
+	remoteResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsMessagingPolicies.
+		GetById(ctx, id)
 	if err != nil {
 		var apiError *sdkclient.APIError
-		if errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound {
+		if errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound && operation == constants.TfOperationRead {
 			resp.State.RemoveResource(ctx)
 			return
 		}
 		resp.Diagnostics.AddError("Error reading Teams messaging policy", err.Error())
 		return
 	}
-	if remote == nil || remote.Identity == nil || !strings.EqualFold(*remote.Identity, id) {
+
+	if remoteResource == nil || remoteResource.Identity == nil || !strings.EqualFold(*remoteResource.Identity, id) {
 		resp.Diagnostics.AddError("Unexpected Teams messaging policy response", "Teams returned no policy with the requested identity.")
 		return
 	}
 
-	state.Name = types.StringValue(strings.TrimPrefix(id, "Tag:"))
-	MapRemoteStateToTerraform(&state, remote)
-	resp.Diagnostics.Append(resp.State.Set(ctx, &state)...)
-	if !resp.Diagnostics.HasError() && resp.Identity != nil {
-		resp.Diagnostics.Append(resp.Identity.Set(ctx, sharedmodels.ResourceIdentity{ID: id})...)
+	object.Name = types.StringValue(strings.TrimPrefix(id, "Tag:"))
+	MapRemoteStateToTerraform(&object, remoteResource)
+	resp.Diagnostics.Append(resp.State.Set(ctx, &object)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
+
+	identity.ID = id
+	if resp.Identity != nil {
+		resp.Diagnostics.Append(resp.Identity.Set(ctx, identity)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
+
+	tflog.Debug(ctx, fmt.Sprintf("Finished Read Method: %s", ResourceName))
 }
 
 // Update handles the Update operation for Microsoft Teams messaging policy resources.
@@ -130,14 +175,18 @@ func (r *TeamsMessagingPolicyResource) Read(ctx context.Context, req resource.Re
 //
 // Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_messaging_policy/api_docs.md
 func (r *TeamsMessagingPolicyResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	tflog.Debug(ctx, fmt.Sprintf("Starting Update method for %s", ResourceName))
-	var config, plan, state TeamsMessagingPolicyResourceModel
+	var plan TeamsMessagingPolicyResourceModel
+	var state TeamsMessagingPolicyResourceModel
+	var config TeamsMessagingPolicyResourceModel
+
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+
+	tflog.Debug(ctx, fmt.Sprintf("Updating %s with ID: %s", ResourceName, state.ID.ValueString()))
 
 	ctx, cancel := crud.HandleTimeout(ctx, plan.Timeouts.Update, UpdateTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
@@ -147,7 +196,10 @@ func (r *TeamsMessagingPolicyResource) Update(ctx context.Context, req resource.
 
 	settings, writtenPaths := constructResource(config, plan)
 	if len(writtenPaths) > 0 {
-		_, _, err := r.client.UpdateById(ctx, state.ID.ValueString(), teamsmessagingpolicy.UpdateRequest{Settings: settings})
+		_, _, err := r.client.
+			TeamsAdminAPI.
+			TeamsMessagingPolicies.
+			UpdateById(ctx, state.ID.ValueString(), teamsmessagingpolicy.UpdateRequest{Settings: settings})
 		if err != nil {
 			resp.Diagnostics.AddError("Error updating Teams messaging policy", err.Error())
 			return
@@ -160,12 +212,23 @@ func (r *TeamsMessagingPolicyResource) Update(ctx context.Context, req resource.
 		return
 	}
 
-	container := &crud.UpdateResponseContainer{UpdateResponse: resp}
-	readback := crud.AttributesMatchPredicate(req.Plan, crud.AttributeMatchOptions{Paths: writtenPaths})
-	options := crud.NewReadWithRetryOptions(constants.TfOperationUpdate, ResourceName, crud.ReadWithConsistencyPredicate(readback))
-	if err := crud.ReadWithRetry(ctx, r.Read, readReq, container, options); err != nil {
-		resp.Diagnostics.AddError("Error reading Teams messaging policy after update", err.Error())
+	stateContainer := &crud.UpdateResponseContainer{UpdateResponse: resp}
+
+	opts := crud.DefaultReadWithRetryOptions()
+	opts.Operation = constants.TfOperationUpdate
+	opts.ResourceTypeName = ResourceName
+	opts.ConsistencyPredicate = crud.AttributesMatchPredicate(req.Plan, crud.AttributeMatchOptions{Paths: writtenPaths})
+
+	err := crud.ReadWithRetry(ctx, r.Read, readReq, stateContainer, opts)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Error reading resource state after update",
+			fmt.Sprintf("Could not read resource state: %s: %s", ResourceName, err.Error()),
+		)
+		return
 	}
+
+	tflog.Debug(ctx, fmt.Sprintf("Finished updating %s with ID: %s", ResourceName, state.ID.ValueString()))
 }
 
 // Delete handles the Delete operation for Microsoft Teams messaging policy resources.
@@ -176,20 +239,29 @@ func (r *TeamsMessagingPolicyResource) Update(ctx context.Context, req resource.
 //
 // Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_messaging_policy/api_docs.md
 func (r *TeamsMessagingPolicyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	tflog.Debug(ctx, fmt.Sprintf("Starting Delete method for %s", ResourceName))
-	var state TeamsMessagingPolicyResourceModel
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	var object TeamsMessagingPolicyResourceModel
+
+	tflog.Debug(ctx, fmt.Sprintf("Starting deletion of resource: %s", ResourceName))
+
+	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	ctx, cancel := crud.HandleTimeout(ctx, state.Timeouts.Delete, DeleteTimeout*time.Second, &resp.Diagnostics)
+	ctx, cancel := crud.HandleTimeout(ctx, object.Timeouts.Delete, DeleteTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
 	defer cancel()
 
-	_, _, err := r.client.DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
+	policyId := object.ID.ValueString()
+
+	tflog.Info(ctx, fmt.Sprintf("Deleting %s with ID: %s", ResourceName, policyId))
+
+	_, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsMessagingPolicies.
+		DeleteById(ctx, policyId, policy.Controls{})
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusNotFound {
@@ -197,5 +269,10 @@ func (r *TeamsMessagingPolicyResource) Delete(ctx context.Context, req resource.
 			return
 		}
 	}
+
+	tflog.Debug(ctx, fmt.Sprintf("Removing %s from Terraform state", ResourceName))
+
 	resp.State.RemoveResource(ctx)
+
+	tflog.Debug(ctx, fmt.Sprintf("Finished Delete Method: %s", ResourceName))
 }

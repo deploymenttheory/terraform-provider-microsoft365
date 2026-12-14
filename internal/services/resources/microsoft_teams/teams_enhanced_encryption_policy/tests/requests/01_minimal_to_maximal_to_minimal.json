@@ -1,0 +1,158 @@
+[
+  {
+    "method": "DELETE",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Remove-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsEnhancedEncryptionPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "GET",
+    "url": "/Teams.Tenant/serviceDiscovery"
+  },
+  {
+    "method": "POST",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy",
+    "headers": {
+      "Content-Type": "application/json",
+      "X-MS-CmdletName": "New-CsTeamsEnhancedEncryptionPolicy"
+    },
+    "body": {
+      "Identity": "fixture-policy"
+    }
+  },
+  {
+    "method": "PUT",
+    "url": "/Skype.Policy/configurations/TeamsEnhancedEncryptionPolicy/configuration/Tag:fixture-policy",
+    "headers": {
+      "Content-Type": "application/json",
+      "X-MS-CmdletName": "Set-CsTeamsEnhancedEncryptionPolicy"
+    },
+    "body": {
+      "CallingEndtoEndEncryptionEnabledType": "Disabled",
+      "Description": "Terraform enhanced encryption policy",
+      "Identity": "Tag:fixture-policy",
+      "MeetingEndToEndEncryption": "DisabledUserOverride"
+    }
+  }
+]

@@ -57,7 +57,7 @@ resource "microsoft365_teams_admin_api_microsoft_teams_teams_media_connectivity_
 
 ### Optional
 
-- `direct_connection` (String) Whether Teams allows direct media connections. Use `Enabled` to allow them or `Disabled` to prevent them.
+- `direct_connection` (String) Whether Teams allows direct media connections. Valid values are `Enabled`, `Disabled`.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 ### Read-Only

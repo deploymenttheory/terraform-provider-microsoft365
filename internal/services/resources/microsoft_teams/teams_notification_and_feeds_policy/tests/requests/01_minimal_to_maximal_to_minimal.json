@@ -1,0 +1,122 @@
+[
+  {
+    "method": "DELETE",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-MS-CmdletName": "Remove-CsTeamsNotificationAndFeedsPolicy"
+    },
+    "body": {
+      "Identity": "Tag:fixture-policy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsNotificationAndFeedsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsNotificationAndFeedsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsNotificationAndFeedsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsNotificationAndFeedsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsNotificationAndFeedsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsNotificationAndFeedsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsNotificationAndFeedsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsNotificationAndFeedsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsNotificationAndFeedsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsNotificationAndFeedsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsNotificationAndFeedsPolicy"
+    }
+  },
+  {
+    "method": "GET",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "X-MS-CmdletName": "Get-CsTeamsNotificationAndFeedsPolicy"
+    }
+  },
+  {
+    "method": "PATCH",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy/configuration/Tag%3Afixture-policy",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-MS-CmdletName": "Set-CsTeamsNotificationAndFeedsPolicy"
+    },
+    "body": {
+      "Description": "Terraform notification and feeds policy",
+      "Identity": "Tag:fixture-policy",
+      "SuggestedFeedsEnabledType": "EnabledUserOverride",
+      "TrendingFeedsEnabledType": "EnabledUserOverride"
+    }
+  },
+  {
+    "method": "POST",
+    "url": "/Skype.Policy/configurations/TeamsNotificationAndFeedsPolicy",
+    "headers": {
+      "Content-Type": "application/json; charset=utf-8",
+      "X-MS-CmdletName": "New-CsTeamsNotificationAndFeedsPolicy"
+    },
+    "body": {
+      "Identity": "fixture-policy"
+    }
+  }
+]
