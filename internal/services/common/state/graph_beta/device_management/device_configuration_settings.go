@@ -11,24 +11,26 @@ import (
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/normalize"
 )
 
-// StateDeviceConfigurationSettings stores the complete template settings, excluding
-// metadata owned by the resource schema and read-only OData response annotations.
+// StateDeviceConfigurationSettings maps writable template settings, omitting known
+// Graph defaults when the prior settings did not specify those properties.
 func StateDeviceConfigurationSettings(
 	prior types.String,
 	response map[string]any,
 ) (types.String, error) {
+	var settings map[string]any
+	hasPrior := !prior.IsNull() && !prior.IsUnknown()
+	if hasPrior {
+		if err := json.Unmarshal([]byte(prior.ValueString()), &settings); err != nil {
+			return types.StringNull(), fmt.Errorf("read configured device configuration settings: %w", err)
+		}
+	}
+
+	omitUnconfiguredDeviceConfigurationDefaults(settings, response)
 	normalizeImportedCertificateKeyUsages(response)
 	// Graph does not disclose Wi-Fi keys. An explicit false is authoritative when
 	// the platform returns preSharedKeyIsSet; otherwise preserve the configured key.
-	if key, exists := response["preSharedKey"]; exists && key == nil &&
-		response["preSharedKeyIsSet"] != false &&
-		!prior.IsNull() &&
-		!prior.IsUnknown() {
-		var configured map[string]any
-		if err := json.Unmarshal([]byte(prior.ValueString()), &configured); err != nil {
-			return types.StringNull(), fmt.Errorf("read configured Wi-Fi key: %w", err)
-		}
-		if value, ok := configured["preSharedKey"].(string); ok {
+	if key, exists := response["preSharedKey"]; exists && key == nil && response["preSharedKeyIsSet"] != false {
+		if value, ok := settings["preSharedKey"].(string); ok {
 			response["preSharedKey"] = value
 		}
 	}
@@ -54,11 +56,7 @@ func StateDeviceConfigurationSettings(
 	if err != nil {
 		return types.StringNull(), fmt.Errorf("normalize device configuration settings: %w", err)
 	}
-	if !prior.IsNull() && !prior.IsUnknown() {
-		var settings map[string]any
-		if err := json.Unmarshal([]byte(prior.ValueString()), &settings); err != nil {
-			return types.StringNull(), fmt.Errorf("read configured device configuration settings: %w", err)
-		}
+	if hasPrior {
 		normalizeImportedCertificateKeyUsages(settings)
 		content, err := json.Marshal(settings)
 		if err != nil {
@@ -78,6 +76,39 @@ func StateDeviceConfigurationSettings(
 		}
 	}
 	return types.StringValue(normalized), nil
+}
+
+// Graph returns these defaults even when the caller omits the corresponding
+// properties. Use the same representation for an import with no prior settings.
+func omitUnconfiguredDeviceConfigurationDefaults(prior, response map[string]any) {
+	var defaults map[string]any
+	switch response["@odata.type"] {
+	case "#microsoft.graph.iosScepCertificateProfile":
+		defaults = map[string]any{"keyAlgorithm": nil, "eccCurve": nil, "hashAlgorithm": nil}
+	case "#microsoft.graph.androidDeviceOwnerScepCertificateProfile",
+		"#microsoft.graph.androidWorkProfileScepCertificateProfile",
+		"#microsoft.graph.aospDeviceOwnerScepCertificateProfile",
+		"#microsoft.graph.macOSScepCertificateProfile",
+		"#microsoft.graph.windows81SCEPCertificateProfile":
+		defaults = map[string]any{"keyAlgorithm": nil, "eccCurve": nil}
+	case "#microsoft.graph.androidDeviceOwnerPkcsCertificateProfile",
+		"#microsoft.graph.androidWorkProfilePkcsCertificateProfile",
+		"#microsoft.graph.aospDeviceOwnerPkcsCertificateProfile",
+		"#microsoft.graph.iosPkcsCertificateProfile",
+		"#microsoft.graph.macOSPkcsCertificateProfile",
+		"#microsoft.graph.windows10PkcsCertificateProfile":
+		defaults = map[string]any{"keyAlgorithm": nil}
+	case "#microsoft.graph.androidWorkProfileGeneralDeviceConfiguration":
+		defaults = map[string]any{
+			"isAppInventoryCollectionEnabled":          false,
+			"workAccountSetupConfigAuthenticationType": "notEnforced",
+		}
+	}
+	for field, value := range defaults {
+		if _, configured := prior[field]; !configured && response[field] == value {
+			delete(response, field)
+		}
+	}
 }
 
 func normalizeImportedCertificateKeyUsages(settings map[string]any) {

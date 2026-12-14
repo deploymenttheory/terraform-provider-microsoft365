@@ -37,8 +37,10 @@ package graphBetaDeviceConfigurationTemplatesJson
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
+	"net/http"
 	"reflect"
 	"time"
 
@@ -230,7 +232,19 @@ func (r *DeviceConfigurationTemplatesJsonResource) Read(ctx context.Context, req
 		ResourceID:  object.ID.ValueString(),
 		RawResponse: &respResource,
 	}
-	_, err := customrequests.GetRequest(ctx, r.client.GetAdapter(), getConfig, nil, nil)
+	adapter := r.client.GetAdapter()
+	_, err := customrequests.GetRequest(ctx, adapter, getConfig, nil, nil)
+	var responseError interface{ GetStatusCode() int }
+	if operation == constants.TfOperationRead &&
+		errors.As(err, &responseError) && responseError.GetStatusCode() == http.StatusGatewayTimeout {
+		// Refresh has no outer ReadWithRetry. Retry a transient gateway timeout once.
+		tflog.Debug(ctx, "Retrying profile refresh after Graph gateway timeout")
+		select {
+		case <-ctx.Done():
+		case <-time.After(time.Second):
+			_, err = customrequests.GetRequest(ctx, adapter, getConfig, nil, nil)
+		}
+	}
 	if err != nil {
 		kiotaerrors.HandleKiotaGraphErrorWithOptions(ctx, err, resp, operation, r.ReadPermissions,
 			kiotaerrors.GraphErrorOptions{PreserveStateOnReadBadRequest: true})

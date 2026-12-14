@@ -25,9 +25,10 @@ var errInvalidFixture = errors.New("invalid device configuration fixture")
 
 type DeviceConfigurationTemplatesJsonMock struct {
 	sync.Mutex
-	profiles    map[string]map[string]any
-	assignments map[string][]any
-	secrets     map[string]string
+	profiles                 map[string]map[string]any
+	assignments              map[string][]any
+	secrets                  map[string]string
+	timeoutOnNextProfileRead bool
 }
 
 var _ mocks.MockRegistrar = (*DeviceConfigurationTemplatesJsonMock)(nil)
@@ -64,6 +65,7 @@ func (m *DeviceConfigurationTemplatesJsonMock) CleanupMockState() {
 	m.profiles = make(map[string]map[string]any)
 	m.assignments = make(map[string][]any)
 	m.secrets = make(map[string]string)
+	m.timeoutOnNextProfileRead = false
 }
 
 func (m *DeviceConfigurationTemplatesJsonMock) create(req *http.Request) (*http.Response, error) {
@@ -147,6 +149,12 @@ func (m *DeviceConfigurationTemplatesJsonMock) request(req *http.Request) (*http
 	}
 	switch req.Method {
 	case "GET":
+		if m.timeoutOnNextProfileRead {
+			m.timeoutOnNextProfileRead = false
+			return jsonResponse(http.StatusGatewayTimeout, map[string]any{
+				"error": map[string]string{"code": "UnknownError", "message": "An unknown error has occurred."},
+			})
+		}
 		return m.profileResponse(profile)
 	case "PATCH":
 		var body map[string]any
@@ -324,6 +332,12 @@ func (m *DeviceConfigurationTemplatesJsonMock) profileResponse(
 		}
 	}
 	return jsonResponse(http.StatusOK, response)
+}
+
+func (m *DeviceConfigurationTemplatesJsonMock) TimeoutOnNextProfileRead() {
+	m.Lock()
+	defer m.Unlock()
+	m.timeoutOnNextProfileRead = true
 }
 
 func (m *DeviceConfigurationTemplatesJsonMock) SetRemoteProperty(name string, value any) {
