@@ -13,6 +13,8 @@ import (
 	khttp "github.com/microsoft/kiota-http-go"
 	msgraphbetasdk "github.com/microsoftgraph/msgraph-beta-sdk-go"
 	msgraphsdk "github.com/microsoftgraph/msgraph-sdk-go"
+
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 )
 
 // GraphClients encapsulates both the stable and beta GraphServiceClients
@@ -75,12 +77,13 @@ import (
 // and beta clients allows resources to choose the appropriate client based
 // on the API features they require.
 
-// GraphClientInterface defines the interface for GraphClients
+// GraphClientInterface provides the clients passed to provider resources.
 type GraphClientInterface interface {
 	GetKiotaGraphV1Client() *msgraphsdk.GraphServiceClient
 	GetKiotaGraphBetaClient() *msgraphbetasdk.GraphServiceClient
 	GetGraphV1Client() *AuthenticatedHTTPClient
 	GetGraphBetaClient() *AuthenticatedHTTPClient
+	GetTeamsClient() *msteams.Client
 }
 
 type GraphClients struct {
@@ -89,6 +92,7 @@ type GraphClients struct {
 	KiotaGraphBetaClient *msgraphbetasdk.GraphServiceClient
 	GraphV1Client        *AuthenticatedHTTPClient
 	GraphBetaClient      *AuthenticatedHTTPClient
+	TeamsClient          *msteams.Client
 }
 
 // GetStableClient returns the stable client
@@ -109,6 +113,11 @@ func (g *GraphClients) GetGraphV1Client() *AuthenticatedHTTPClient {
 // GetGraphBetaClient returns the Beta HTTP client for raw JSON calls
 func (g *GraphClients) GetGraphBetaClient() *AuthenticatedHTTPClient {
 	return g.GraphBetaClient
+}
+
+// GetTeamsClient returns the Microsoft Teams SDK client, when configured.
+func (g *GraphClients) GetTeamsClient() *msteams.Client {
+	return g.TeamsClient
 }
 
 // SetGraphStableClientForResource is a helper function to retrieve and validate the Graph V1.0 client for resources.
@@ -188,7 +197,19 @@ func SetGraphBetaHTTPClientForDataSource(ctx context.Context, req datasource.Con
 	})
 }
 
-// getClient is a helper function to retrieve and validate the appropriate Graph client from provider data.
+// SetTeamsClientForResource retrieves the Microsoft Teams SDK client from provider data.
+func SetTeamsClientForResource(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse, resourceName string) *msteams.Client {
+	sdk := getClient(ctx, req.ProviderData, resp, resourceName, GraphClientInterface.GetTeamsClient)
+	if req.ProviderData != nil && sdk == nil {
+		resp.Diagnostics.AddError(
+			"Unable to configure Microsoft Teams client",
+			"Teams app permission policies require public cloud, client secret or certificate authentication, a valid tenant and client ID, and valid proxy settings when configured.",
+		)
+	}
+	return sdk
+}
+
+// getClient is a helper function to retrieve and validate the appropriate client from provider data.
 func getClient[T any, R any](ctx context.Context, providerData any, resp R, name string, getClientFunc func(GraphClientInterface) *T) *T {
 	tflog.Debug(ctx, fmt.Sprintf("Configuring %s", name))
 
@@ -219,7 +240,7 @@ func getClient[T any, R any](ctx context.Context, providerData any, resp R, name
 		return nil
 	}
 
-	tflog.Debug(ctx, fmt.Sprintf("Initialized %s with Graph Client", name))
+	tflog.Debug(ctx, fmt.Sprintf("Initialized client for %s", name))
 	return client
 }
 
@@ -231,6 +252,7 @@ type MockGraphClients struct {
 	MockBetaClient     *msgraphbetasdk.GraphServiceClient
 	MockV1HTTPClient   *AuthenticatedHTTPClient
 	MockBetaHTTPClient *AuthenticatedHTTPClient
+	MockTeamsClient    *msteams.Client
 }
 
 // GetKiotaGraphV1Client returns the mock V1 client
@@ -251,6 +273,11 @@ func (m *MockGraphClients) GetGraphV1Client() *AuthenticatedHTTPClient {
 // GetGraphBetaClient returns the mock Beta HTTP client
 func (m *MockGraphClients) GetGraphBetaClient() *AuthenticatedHTTPClient {
 	return m.MockBetaHTTPClient
+}
+
+// GetTeamsClient returns the mock Microsoft Teams SDK client.
+func (m *MockGraphClients) GetTeamsClient() *msteams.Client {
+	return m.MockTeamsClient
 }
 
 // GraphRetryOptionsForResource returns a copy of the configured Graph retry limits.

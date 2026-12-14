@@ -12,15 +12,14 @@ import (
 )
 
 // NewGraphClients sets up the Microsoft Graph clients with the given configuration.
-// It processes the provider data, sets up authentication, and initializes the Microsoft
-// Graph clients (stable and beta).
+// It obtains one Entra credential for the Graph clients (stable and beta) and the Teams SDK.
 //
 // The function supports various authentication methods, proxy settings, and
 // national cloud deployments. It performs the following main steps:
 //  1. Determines cloud-specific constants and endpoints.
 //  2. Configures the Entra ID client options.
 //  3. Obtains credentials based on the specified authentication method.
-//  4. Creates and configures the Microsoft Graph clients (stable and beta).
+//  4. Configures the Graph clients and, where supported, the Teams client.
 //
 // If any errors occur during these steps, appropriate diagnostics are added
 // to the diagnostics collection.
@@ -113,12 +112,15 @@ func NewGraphClients(ctx context.Context, data *ProviderData, diags *diag.Diagno
 	graphV1Client := NewAuthenticatedHTTPClient(httpClient, cred, apiScope, graphServiceRoot)
 	graphBetaClient := NewAuthenticatedHTTPClient(httpClient, cred, apiScope, graphBetaServiceRoot)
 
+	teamsClient := NewTeamsClient(ctx, data, cred)
+
 	clients := &GraphClients{
 		RetryOptions:         graphRetryOptions(data.ClientOptions),
 		KiotaGraphV1Client:   msgraphsdk.NewGraphServiceClient(graphV1Adapter),
 		KiotaGraphBetaClient: msgraphbetasdk.NewGraphServiceClient(graphBetaAdapter),
 		GraphV1Client:        graphV1Client,
 		GraphBetaClient:      graphBetaClient,
+		TeamsClient:          teamsClient,
 	}
 
 	tflog.Debug(ctx, "Graph clients configuration completed", map[string]any{

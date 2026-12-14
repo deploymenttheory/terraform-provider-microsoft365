@@ -1,0 +1,61 @@
+---
+page_title: "{{.Name}} {{.Type}} - {{.ProviderName}}"
+subcategory: "Microsoft Teams"
+description: |-
+{{ .Description | plainmarkdown | trimspace | prefixlines "  " }}
+---
+
+# {{.Name}} ({{.Type}})
+
+{{ .Description | trimspace }}
+
+## Microsoft Documentation
+
+- [Manage Teams app permission policies](https://learn.microsoft.com/en-us/microsoftteams/teams-app-permission-policies)
+- [App-centric management for Teams apps](https://learn.microsoft.com/en-us/microsoftteams/app-centric-management)
+- [App permission policy catalog settings](https://learn.microsoft.com/en-us/powershell/module/teams/set-csteamsapppermissionpolicy)
+
+## Teams Admin API Permissions
+
+**Required:**
+
+- An application identity authorized to manage Teams app permission policies in the target tenant.
+- The existing provider configuration with `cloud = "public"` and either `auth_method = "client_secret"` or `auth_method = "client_certificate"`.
+
+The Teams SDK requests a token for the Teams Admin API. The [SDK lab results](https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.0/msteams/teams_admin_api/teams_app_permission_policy/api_docs.md) record the app-only CRUD scenarios exercised with each credential type.
+
+## Version History
+
+| Version | Status | Notes |
+|---------|--------|-------|
+| Unreleased | Experimental | Initial release using the Teams SDK v0.3.0 |
+
+## Example Usage
+
+### Minimal example
+
+{{ tffile "examples/resources/microsoft365_teams_admin_api_microsoft_teams_teams_app_permission_policy/resource_minimal.tf" }}
+
+### Maximal example
+
+{{ tffile "examples/resources/microsoft365_teams_admin_api_microsoft_teams_teams_app_permission_policy/resource_maximal.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+## Important Notes
+
+### Tenant eligibility
+
+- Legacy app permission policies apply in tenants that still use this policy model. App-centric management replaces these policies after migration.
+- The resource manages custom policies. The tenant-wide `Global` policy and assignments to users or groups are managed separately.
+
+### Catalog settings
+
+- `default_catalog_apps` controls Microsoft app entries, `global_catalog_apps` controls third-party entries, and `private_catalog_apps` controls organization app entries.
+- Configuring a catalog set replaces all app entries in that catalog. Use an empty set to clear it or omit it to keep the current entries.
+
+## Import
+
+Import is supported using the full `Tag:<name>` identity. If Terraform loses the response to a create request, check whether Teams created the policy before retrying. Import the existing policy if it is present.
+
+{{ codefile "shell" "examples/resources/microsoft365_teams_admin_api_microsoft_teams_teams_app_permission_policy/import.sh" }}
