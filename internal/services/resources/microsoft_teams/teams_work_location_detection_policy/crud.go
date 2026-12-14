@@ -52,7 +52,10 @@ func (r *TeamsWorkLocationDetectionPolicyResource) Create(ctx context.Context, r
 	name := object.Name.ValueString()
 	requestBody := teamsworklocationdetectionpolicy.CreateRequest{Settings: settings}
 
-	createdResource, _, err := r.client.Create(ctx, name, requestBody)
+	createdResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsWorkLocationDetectionPolicies.
+		Create(ctx, name, requestBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating Teams work location detection policy", err.Error())
 		return
@@ -126,7 +129,10 @@ func (r *TeamsWorkLocationDetectionPolicyResource) Read(ctx context.Context, req
 	defer cancel()
 
 	id := object.ID.ValueString()
-	remoteResource, _, err := r.client.GetById(ctx, id)
+	remoteResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsWorkLocationDetectionPolicies.
+		GetById(ctx, id)
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound && operation == constants.TfOperationRead {
@@ -190,7 +196,10 @@ func (r *TeamsWorkLocationDetectionPolicyResource) Update(ctx context.Context, r
 
 	settings, writtenPaths := constructResource(config, plan)
 	if len(writtenPaths) > 0 {
-		_, _, err := r.client.UpdateById(ctx, state.ID.ValueString(), teamsworklocationdetectionpolicy.UpdateRequest{Settings: settings})
+		_, _, err := r.client.
+			TeamsAdminAPI.
+			TeamsWorkLocationDetectionPolicies.
+			UpdateById(ctx, state.ID.ValueString(), teamsworklocationdetectionpolicy.UpdateRequest{Settings: settings})
 		if err != nil {
 			resp.Diagnostics.AddError("Error updating Teams work location detection policy", err.Error())
 			return
@@ -243,7 +252,10 @@ func (r *TeamsWorkLocationDetectionPolicyResource) Delete(ctx context.Context, r
 	}
 	defer cancel()
 
-	_, _, err := r.client.DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
+	_, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsWorkLocationDetectionPolicies.
+		DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusNotFound {

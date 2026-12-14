@@ -52,7 +52,10 @@ func (r *TeamsNotificationAndFeedsPolicyResource) Create(ctx context.Context, re
 	name := object.Name.ValueString()
 	requestBody := teamsnotificationandfeedspolicy.CreateRequest{Settings: settings}
 
-	createdResource, _, err := r.client.Create(ctx, name, requestBody)
+	createdResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsNotificationAndFeedsPolicies.
+		Create(ctx, name, requestBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating Teams notification and feeds policy", err.Error())
 		return
@@ -126,7 +129,10 @@ func (r *TeamsNotificationAndFeedsPolicyResource) Read(ctx context.Context, req 
 	defer cancel()
 
 	id := object.ID.ValueString()
-	remoteResource, _, err := r.client.GetById(ctx, id)
+	remoteResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsNotificationAndFeedsPolicies.
+		GetById(ctx, id)
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound && operation == constants.TfOperationRead {
@@ -190,7 +196,10 @@ func (r *TeamsNotificationAndFeedsPolicyResource) Update(ctx context.Context, re
 
 	settings, writtenPaths := constructResource(config, plan)
 	if len(writtenPaths) > 0 {
-		_, _, err := r.client.UpdateById(ctx, state.ID.ValueString(), teamsnotificationandfeedspolicy.UpdateRequest{Settings: settings})
+		_, _, err := r.client.
+			TeamsAdminAPI.
+			TeamsNotificationAndFeedsPolicies.
+			UpdateById(ctx, state.ID.ValueString(), teamsnotificationandfeedspolicy.UpdateRequest{Settings: settings})
 		if err != nil {
 			resp.Diagnostics.AddError("Error updating Teams notification and feeds policy", err.Error())
 			return
@@ -243,7 +252,10 @@ func (r *TeamsNotificationAndFeedsPolicyResource) Delete(ctx context.Context, re
 	}
 	defer cancel()
 
-	_, _, err := r.client.DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
+	_, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsNotificationAndFeedsPolicies.
+		DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusNotFound {

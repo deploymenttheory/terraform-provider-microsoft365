@@ -3,13 +3,14 @@ package teamsAdminAPIMicrosoftTeamsTeamsAppPermissionPolicy
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework/list"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+
 	teamsapppermissionpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_app_permission_policy"
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/validate/attribute"
 	managedpolicy "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/resources/microsoft_teams/teams_app_permission_policy"
-	"github.com/hashicorp/terraform-plugin-framework/list"
-	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 // List handles the List operation for Microsoft Teams app permission policy resources.
@@ -20,7 +21,10 @@ import (
 //
 // Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_app_permission_policy/api_docs.md
 func (r *TeamsAppPermissionPolicyListResource) List(ctx context.Context, req list.ListRequest, stream *list.ListResultsStream) {
-	items, _, err := r.client.List(ctx)
+	items, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsAppPermissionPolicies.
+		List(ctx)
 	if err != nil {
 		result := req.NewListResult(ctx)
 		result.Diagnostics.AddError("Error listing Teams app permission policies", err.Error())

@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
-	teamsnotificationandfeedspolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_notification_and_feeds_policy"
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 	commonschema "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/schema"
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
@@ -49,7 +49,7 @@ var (
 
 // TeamsNotificationAndFeedsPolicyResource manages custom Teams notification and feeds policy instances through the Teams Admin API.
 type TeamsNotificationAndFeedsPolicyResource struct {
-	client *teamsnotificationandfeedspolicy.Service
+	client *msteams.Client
 }
 
 // NewTeamsNotificationAndFeedsPolicyResource returns the resource registered by the provider.
@@ -62,11 +62,9 @@ func (r *TeamsNotificationAndFeedsPolicyResource) Metadata(_ context.Context, _ 
 	resp.TypeName = ResourceName
 }
 
-// Configure selects the SDK service from the provider's Teams client.
+// Configure sets the client for the resource.
 func (r *TeamsNotificationAndFeedsPolicyResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if sdk := client.SetTeamsClientForResource(ctx, req, resp, ResourceName); sdk != nil {
-		r.client = sdk.TeamsAdminAPI.TeamsNotificationAndFeedsPolicies
-	}
+	r.client = client.SetTeamsClientForResource(ctx, req, resp, ResourceName)
 }
 
 // ImportState adopts a custom policy using its full Teams identity.

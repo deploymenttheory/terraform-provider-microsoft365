@@ -7,7 +7,7 @@ import (
 	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
-	teamsworklocationdetectionpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_work_location_detection_policy"
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 )
 
@@ -24,7 +24,7 @@ var (
 
 // TeamsWorkLocationDetectionPolicyListResource lists Teams work location detection policies through the Teams Admin API.
 type TeamsWorkLocationDetectionPolicyListResource struct {
-	client *teamsworklocationdetectionpolicy.Service
+	client *msteams.Client
 }
 
 // NewTeamsWorkLocationDetectionPolicyListResource returns the list resource registered by the provider.
@@ -39,9 +39,7 @@ func (r *TeamsWorkLocationDetectionPolicyListResource) Metadata(_ context.Contex
 
 // Configure sets the client for the list resource.
 func (r *TeamsWorkLocationDetectionPolicyListResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if sdk := client.SetTeamsClientForResource(ctx, req, resp, ListResourceName); sdk != nil {
-		r.client = sdk.TeamsAdminAPI.TeamsWorkLocationDetectionPolicies
-	}
+	r.client = client.SetTeamsClientForResource(ctx, req, resp, ListResourceName)
 }
 
 // ListResourceConfigSchema defines the schema for the list resource configuration.

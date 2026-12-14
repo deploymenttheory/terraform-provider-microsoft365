@@ -7,7 +7,7 @@ import (
 	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
-	teamsfeedbackpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_feedback_policy"
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 )
 
@@ -24,7 +24,7 @@ var (
 
 // TeamsFeedbackPolicyListResource lists Teams feedback policies through the Teams Admin API.
 type TeamsFeedbackPolicyListResource struct {
-	client *teamsfeedbackpolicy.Service
+	client *msteams.Client
 }
 
 // NewTeamsFeedbackPolicyListResource returns the list resource registered by the provider.
@@ -39,9 +39,7 @@ func (r *TeamsFeedbackPolicyListResource) Metadata(_ context.Context, _ resource
 
 // Configure sets the client for the list resource.
 func (r *TeamsFeedbackPolicyListResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if sdk := client.SetTeamsClientForResource(ctx, req, resp, ListResourceName); sdk != nil {
-		r.client = sdk.TeamsAdminAPI.TeamsFeedbackPolicies
-	}
+	r.client = client.SetTeamsClientForResource(ctx, req, resp, ListResourceName)
 }
 
 // ListResourceConfigSchema defines the schema for the list resource configuration.

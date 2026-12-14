@@ -52,7 +52,10 @@ func (r *TeamsShiftsPolicyResource) Create(ctx context.Context, req resource.Cre
 	name := object.Name.ValueString()
 	requestBody := teamsshiftspolicy.CreateRequest{Settings: settings}
 
-	createdResource, _, err := r.client.Create(ctx, name, requestBody)
+	createdResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsShiftsPolicies.
+		Create(ctx, name, requestBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating Teams Shifts policy", err.Error())
 		return
@@ -126,7 +129,10 @@ func (r *TeamsShiftsPolicyResource) Read(ctx context.Context, req resource.ReadR
 	defer cancel()
 
 	id := object.ID.ValueString()
-	remoteResource, _, err := r.client.GetById(ctx, id)
+	remoteResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsShiftsPolicies.
+		GetById(ctx, id)
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound && operation == constants.TfOperationRead {
@@ -190,7 +196,10 @@ func (r *TeamsShiftsPolicyResource) Update(ctx context.Context, req resource.Upd
 
 	settings, writtenPaths := constructResource(config, plan)
 	if len(writtenPaths) > 0 {
-		_, _, err := r.client.UpdateById(ctx, state.ID.ValueString(), teamsshiftspolicy.UpdateRequest{Settings: settings})
+		_, _, err := r.client.
+			TeamsAdminAPI.
+			TeamsShiftsPolicies.
+			UpdateById(ctx, state.ID.ValueString(), teamsshiftspolicy.UpdateRequest{Settings: settings})
 		if err != nil {
 			resp.Diagnostics.AddError("Error updating Teams Shifts policy", err.Error())
 			return
@@ -243,7 +252,10 @@ func (r *TeamsShiftsPolicyResource) Delete(ctx context.Context, req resource.Del
 	}
 	defer cancel()
 
-	_, _, err := r.client.DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
+	_, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsShiftsPolicies.
+		DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusNotFound {

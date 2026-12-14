@@ -52,7 +52,10 @@ func (r *TeamsFeedbackPolicyResource) Create(ctx context.Context, req resource.C
 	name := object.Name.ValueString()
 	requestBody := teamsfeedbackpolicy.CreateRequest{Settings: settings}
 
-	createdResource, _, err := r.client.Create(ctx, name, requestBody)
+	createdResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsFeedbackPolicies.
+		Create(ctx, name, requestBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating Teams feedback policy", err.Error())
 		return
@@ -126,7 +129,10 @@ func (r *TeamsFeedbackPolicyResource) Read(ctx context.Context, req resource.Rea
 	defer cancel()
 
 	id := object.ID.ValueString()
-	remoteResource, _, err := r.client.GetById(ctx, id)
+	remoteResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsFeedbackPolicies.
+		GetById(ctx, id)
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound && operation == constants.TfOperationRead {
@@ -190,7 +196,10 @@ func (r *TeamsFeedbackPolicyResource) Update(ctx context.Context, req resource.U
 
 	settings, writtenPaths := constructResource(config, plan)
 	if len(writtenPaths) > 0 {
-		_, _, err := r.client.UpdateById(ctx, state.ID.ValueString(), teamsfeedbackpolicy.UpdateRequest{Settings: settings})
+		_, _, err := r.client.
+			TeamsAdminAPI.
+			TeamsFeedbackPolicies.
+			UpdateById(ctx, state.ID.ValueString(), teamsfeedbackpolicy.UpdateRequest{Settings: settings})
 		if err != nil {
 			resp.Diagnostics.AddError("Error updating Teams feedback policy", err.Error())
 			return
@@ -243,7 +252,10 @@ func (r *TeamsFeedbackPolicyResource) Delete(ctx context.Context, req resource.D
 	}
 	defer cancel()
 
-	_, _, err := r.client.DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
+	_, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsFeedbackPolicies.
+		DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusNotFound {

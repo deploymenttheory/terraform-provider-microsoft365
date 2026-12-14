@@ -21,7 +21,10 @@ import (
 //
 // Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_notification_and_feeds_policy/api_docs.md
 func (r *TeamsNotificationAndFeedsPolicyListResource) List(ctx context.Context, req list.ListRequest, stream *list.ListResultsStream) {
-	items, _, err := r.client.List(ctx)
+	items, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsNotificationAndFeedsPolicies.
+		List(ctx)
 	if err != nil {
 		result := req.NewListResult(ctx)
 		result.Diagnostics.AddError("Error listing Teams notification and feeds policies", err.Error())

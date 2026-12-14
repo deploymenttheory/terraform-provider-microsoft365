@@ -21,7 +21,10 @@ import (
 //
 // Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_feedback_policy/api_docs.md
 func (r *TeamsFeedbackPolicyListResource) List(ctx context.Context, req list.ListRequest, stream *list.ListResultsStream) {
-	items, _, err := r.client.List(ctx)
+	items, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsFeedbackPolicies.
+		List(ctx)
 	if err != nil {
 		result := req.NewListResult(ctx)
 		result.Diagnostics.AddError("Error listing Teams feedback policies", err.Error())

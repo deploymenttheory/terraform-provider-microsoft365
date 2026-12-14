@@ -52,7 +52,10 @@ func (r *TeamsMessagingPolicyResource) Create(ctx context.Context, req resource.
 	name := object.Name.ValueString()
 	requestBody := teamsmessagingpolicy.CreateRequest{Settings: settings}
 
-	createdResource, _, err := r.client.Create(ctx, name, requestBody)
+	createdResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsMessagingPolicies.
+		Create(ctx, name, requestBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating Teams messaging policy", err.Error())
 		return
@@ -126,7 +129,10 @@ func (r *TeamsMessagingPolicyResource) Read(ctx context.Context, req resource.Re
 	defer cancel()
 
 	id := object.ID.ValueString()
-	remoteResource, _, err := r.client.GetById(ctx, id)
+	remoteResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsMessagingPolicies.
+		GetById(ctx, id)
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound && operation == constants.TfOperationRead {
@@ -190,7 +196,10 @@ func (r *TeamsMessagingPolicyResource) Update(ctx context.Context, req resource.
 
 	settings, writtenPaths := constructResource(config, plan)
 	if len(writtenPaths) > 0 {
-		_, _, err := r.client.UpdateById(ctx, state.ID.ValueString(), teamsmessagingpolicy.UpdateRequest{Settings: settings})
+		_, _, err := r.client.
+			TeamsAdminAPI.
+			TeamsMessagingPolicies.
+			UpdateById(ctx, state.ID.ValueString(), teamsmessagingpolicy.UpdateRequest{Settings: settings})
 		if err != nil {
 			resp.Diagnostics.AddError("Error updating Teams messaging policy", err.Error())
 			return
@@ -243,7 +252,10 @@ func (r *TeamsMessagingPolicyResource) Delete(ctx context.Context, req resource.
 	}
 	defer cancel()
 
-	_, _, err := r.client.DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
+	_, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsMessagingPolicies.
+		DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusNotFound {

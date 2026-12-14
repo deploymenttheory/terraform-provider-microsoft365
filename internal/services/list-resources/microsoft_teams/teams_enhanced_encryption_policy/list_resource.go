@@ -7,7 +7,7 @@ import (
 	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
-	teamsenhancedencryptionpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_enhanced_encryption_policy"
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 )
 
@@ -24,7 +24,7 @@ var (
 
 // TeamsEnhancedEncryptionPolicyListResource lists Teams enhanced encryption policies through the Teams Admin API.
 type TeamsEnhancedEncryptionPolicyListResource struct {
-	client *teamsenhancedencryptionpolicy.Service
+	client *msteams.Client
 }
 
 // NewTeamsEnhancedEncryptionPolicyListResource returns the list resource registered by the provider.
@@ -39,9 +39,7 @@ func (r *TeamsEnhancedEncryptionPolicyListResource) Metadata(_ context.Context, 
 
 // Configure sets the client for the list resource.
 func (r *TeamsEnhancedEncryptionPolicyListResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if sdk := client.SetTeamsClientForResource(ctx, req, resp, ListResourceName); sdk != nil {
-		r.client = sdk.TeamsAdminAPI.TeamsEnhancedEncryptionPolicies
-	}
+	r.client = client.SetTeamsClientForResource(ctx, req, resp, ListResourceName)
 }
 
 // ListResourceConfigSchema defines the schema for the list resource configuration.

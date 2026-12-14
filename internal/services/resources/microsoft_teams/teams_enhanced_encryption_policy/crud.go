@@ -51,7 +51,10 @@ func (r *TeamsEnhancedEncryptionPolicyResource) Create(ctx context.Context, req 
 	name := object.Name.ValueString()
 	requestBody := teamsenhancedencryptionpolicy.CreateRequest{Identity: name, Settings: settings}
 
-	createdResource, _, err := r.client.Create(ctx, requestBody)
+	createdResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsEnhancedEncryptionPolicies.
+		Create(ctx, requestBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating Teams enhanced encryption policy", err.Error())
 		return
@@ -125,7 +128,10 @@ func (r *TeamsEnhancedEncryptionPolicyResource) Read(ctx context.Context, req re
 	defer cancel()
 
 	id := object.ID.ValueString()
-	remoteResource, _, err := r.client.GetById(ctx, id)
+	remoteResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsEnhancedEncryptionPolicies.
+		GetById(ctx, id)
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound && operation == constants.TfOperationRead {
@@ -189,7 +195,10 @@ func (r *TeamsEnhancedEncryptionPolicyResource) Update(ctx context.Context, req 
 
 	settings, writtenPaths := constructResource(config, plan)
 	if len(writtenPaths) > 0 {
-		_, err := r.client.UpdateById(ctx, state.ID.ValueString(), settings)
+		_, err := r.client.
+			TeamsAdminAPI.
+			TeamsEnhancedEncryptionPolicies.
+			UpdateById(ctx, state.ID.ValueString(), settings)
 		if err != nil {
 			resp.Diagnostics.AddError("Error updating Teams enhanced encryption policy", err.Error())
 			return
@@ -242,7 +251,10 @@ func (r *TeamsEnhancedEncryptionPolicyResource) Delete(ctx context.Context, req 
 	}
 	defer cancel()
 
-	_, err := r.client.DeleteById(ctx, state.ID.ValueString())
+	_, err := r.client.
+		TeamsAdminAPI.
+		TeamsEnhancedEncryptionPolicies.
+		DeleteById(ctx, state.ID.ValueString())
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusNotFound {

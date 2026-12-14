@@ -12,7 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 
-	teamsmediaconnectivitypolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_media_connectivity_policy"
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 	commonschema "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/schema"
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
@@ -49,7 +49,7 @@ var (
 
 // TeamsMediaConnectivityPolicyResource manages custom Teams media connectivity policy instances through the Teams Admin API.
 type TeamsMediaConnectivityPolicyResource struct {
-	client *teamsmediaconnectivitypolicy.Service
+	client *msteams.Client
 }
 
 // NewTeamsMediaConnectivityPolicyResource returns the resource registered by the provider.
@@ -62,11 +62,9 @@ func (r *TeamsMediaConnectivityPolicyResource) Metadata(_ context.Context, _ res
 	resp.TypeName = ResourceName
 }
 
-// Configure selects the SDK service from the provider's Teams client.
+// Configure sets the client for the resource.
 func (r *TeamsMediaConnectivityPolicyResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if sdk := client.SetTeamsClientForResource(ctx, req, resp, ResourceName); sdk != nil {
-		r.client = sdk.TeamsAdminAPI.TeamsMediaConnectivityPolicies
-	}
+	r.client = client.SetTeamsClientForResource(ctx, req, resp, ResourceName)
 }
 
 // ImportState adopts a custom policy using its full Teams identity.

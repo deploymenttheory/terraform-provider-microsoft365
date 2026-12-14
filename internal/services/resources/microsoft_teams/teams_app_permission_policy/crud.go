@@ -56,7 +56,10 @@ func (r *TeamsAppPermissionPolicyResource) Create(ctx context.Context, req resou
 	name := object.Name.ValueString()
 	requestBody := teamsapppermissionpolicy.CreateRequest{Settings: settings}
 
-	createdResource, _, err := r.client.Create(ctx, name, requestBody)
+	createdResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsAppPermissionPolicies.
+		Create(ctx, name, requestBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating Teams app permission policy", err.Error())
 		return
@@ -130,7 +133,10 @@ func (r *TeamsAppPermissionPolicyResource) Read(ctx context.Context, req resourc
 	defer cancel()
 
 	id := object.ID.ValueString()
-	remoteResource, _, err := r.client.GetById(ctx, id)
+	remoteResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsAppPermissionPolicies.
+		GetById(ctx, id)
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound && operation == constants.TfOperationRead {
@@ -199,7 +205,10 @@ func (r *TeamsAppPermissionPolicyResource) Update(ctx context.Context, req resou
 		return
 	}
 	if len(writtenPaths) > 0 {
-		_, response, err := r.client.UpdateById(ctx, state.ID.ValueString(), teamsapppermissionpolicy.UpdateRequest{Settings: settings})
+		_, response, err := r.client.
+			TeamsAdminAPI.
+			TeamsAppPermissionPolicies.
+			UpdateById(ctx, state.ID.ValueString(), teamsapppermissionpolicy.UpdateRequest{Settings: settings})
 		if err != nil && (response == nil || response.StatusCode() != http.StatusOK || !errors.Is(err, sdkclient.ErrDecode)) {
 			resp.Diagnostics.AddError("Error updating Teams app permission policy", err.Error())
 			return
@@ -254,7 +263,10 @@ func (r *TeamsAppPermissionPolicyResource) Delete(ctx context.Context, req resou
 
 	id := object.ID.ValueString()
 	tflog.Info(ctx, fmt.Sprintf("Deleting %s with ID: %s", ResourceName, id))
-	_, _, err := r.client.DeleteById(ctx, id, policy.Controls{})
+	_, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsAppPermissionPolicies.
+		DeleteById(ctx, id, policy.Controls{})
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusNotFound {

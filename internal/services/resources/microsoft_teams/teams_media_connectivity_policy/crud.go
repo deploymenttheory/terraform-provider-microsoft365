@@ -52,7 +52,10 @@ func (r *TeamsMediaConnectivityPolicyResource) Create(ctx context.Context, req r
 	name := object.Name.ValueString()
 	requestBody := teamsmediaconnectivitypolicy.CreateRequest{Settings: settings}
 
-	createdResource, _, err := r.client.Create(ctx, name, requestBody)
+	createdResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsMediaConnectivityPolicies.
+		Create(ctx, name, requestBody)
 	if err != nil {
 		resp.Diagnostics.AddError("Error creating Teams media connectivity policy", err.Error())
 		return
@@ -126,7 +129,10 @@ func (r *TeamsMediaConnectivityPolicyResource) Read(ctx context.Context, req res
 	defer cancel()
 
 	id := object.ID.ValueString()
-	remoteResource, _, err := r.client.GetById(ctx, id)
+	remoteResource, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsMediaConnectivityPolicies.
+		GetById(ctx, id)
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if errors.As(err, &apiError) && apiError.StatusCode == http.StatusNotFound && operation == constants.TfOperationRead {
@@ -190,7 +196,10 @@ func (r *TeamsMediaConnectivityPolicyResource) Update(ctx context.Context, req r
 
 	settings, writtenPaths := constructResource(config, plan)
 	if len(writtenPaths) > 0 {
-		_, _, err := r.client.UpdateById(ctx, state.ID.ValueString(), teamsmediaconnectivitypolicy.UpdateRequest{Settings: settings})
+		_, _, err := r.client.
+			TeamsAdminAPI.
+			TeamsMediaConnectivityPolicies.
+			UpdateById(ctx, state.ID.ValueString(), teamsmediaconnectivitypolicy.UpdateRequest{Settings: settings})
 		if err != nil {
 			resp.Diagnostics.AddError("Error updating Teams media connectivity policy", err.Error())
 			return
@@ -243,7 +252,10 @@ func (r *TeamsMediaConnectivityPolicyResource) Delete(ctx context.Context, req r
 	}
 	defer cancel()
 
-	_, _, err := r.client.DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
+	_, _, err := r.client.
+		TeamsAdminAPI.
+		TeamsMediaConnectivityPolicies.
+		DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusNotFound {

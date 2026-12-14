@@ -7,7 +7,7 @@ import (
 	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
-	teamsnotificationandfeedspolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_notification_and_feeds_policy"
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 )
 
@@ -24,7 +24,7 @@ var (
 
 // TeamsNotificationAndFeedsPolicyListResource lists Teams notification and feeds policies through the Teams Admin API.
 type TeamsNotificationAndFeedsPolicyListResource struct {
-	client *teamsnotificationandfeedspolicy.Service
+	client *msteams.Client
 }
 
 // NewTeamsNotificationAndFeedsPolicyListResource returns the list resource registered by the provider.
@@ -39,9 +39,7 @@ func (r *TeamsNotificationAndFeedsPolicyListResource) Metadata(_ context.Context
 
 // Configure sets the client for the list resource.
 func (r *TeamsNotificationAndFeedsPolicyListResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if sdk := client.SetTeamsClientForResource(ctx, req, resp, ListResourceName); sdk != nil {
-		r.client = sdk.TeamsAdminAPI.TeamsNotificationAndFeedsPolicies
-	}
+	r.client = client.SetTeamsClientForResource(ctx, req, resp, ListResourceName)
 }
 
 // ListResourceConfigSchema defines the schema for the list resource configuration.

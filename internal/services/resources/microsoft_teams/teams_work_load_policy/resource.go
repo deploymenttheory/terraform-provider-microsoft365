@@ -10,7 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 
-	teamsworkloadpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_work_load_policy"
+	"github.com/deploymenttheory/go-sdk-msteams/msteams"
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 	commonschema "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/schema"
 	sharedmodels "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/shared_models/graph_beta"
@@ -47,7 +47,7 @@ var (
 
 // TeamsWorkLoadPolicyResource manages custom Teams workload policy instances through the Teams Admin API.
 type TeamsWorkLoadPolicyResource struct {
-	client *teamsworkloadpolicy.Service
+	client *msteams.Client
 }
 
 // NewTeamsWorkLoadPolicyResource returns the resource registered by the provider.
@@ -60,11 +60,9 @@ func (r *TeamsWorkLoadPolicyResource) Metadata(_ context.Context, _ resource.Met
 	resp.TypeName = ResourceName
 }
 
-// Configure selects the SDK service from the provider's Teams client.
+// Configure sets the client for the resource.
 func (r *TeamsWorkLoadPolicyResource) Configure(ctx context.Context, req resource.ConfigureRequest, resp *resource.ConfigureResponse) {
-	if sdk := client.SetTeamsClientForResource(ctx, req, resp, ResourceName); sdk != nil {
-		r.client = sdk.TeamsAdminAPI.TeamsWorkLoadPolicies
-	}
+	r.client = client.SetTeamsClientForResource(ctx, req, resp, ResourceName)
 }
 
 // ImportState adopts a custom policy using its full Teams identity.
