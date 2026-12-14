@@ -22,8 +22,11 @@ var errIncompleteStoreMetadata = errors.New("incomplete Microsoft Store app meta
 // constructResource uses a nil prior state to build a create request.
 func constructResource(ctx context.Context, data, prior *WinGetAppResourceModel) (graphmodels.WinGetAppable, error) {
 	creating := prior == nil
+	tflog.Debug(ctx, fmt.Sprintf("Constructing %s resource from model (isUpdate: %t)", ResourceName, !creating))
+
 	requestBody := graphmodels.NewWinGetApp()
 	if creating {
+		// Terraform string fields in the empty prior model are null.
 		prior = &WinGetAppResourceModel{}
 		packageID := strings.ToUpper(data.PackageIdentifier.ValueString())
 		requestBody.SetPackageIdentifier(&packageID)
@@ -47,29 +50,51 @@ func constructResource(ctx context.Context, data, prior *WinGetAppResourceModel)
 		}
 	}
 
-	for _, field := range []struct {
-		planned   types.String
-		previous  types.String
-		set       func(*string)
-		clearable bool
-	}{
-		{data.Description, prior.Description, requestBody.SetDescription, false},
-		{data.Publisher, prior.Publisher, requestBody.SetPublisher, false},
-		{data.DisplayName, prior.DisplayName, requestBody.SetDisplayName, false},
-		{data.PrivacyInformationUrl, prior.PrivacyInformationUrl, requestBody.SetPrivacyInformationUrl, true},
-		{data.InformationUrl, prior.InformationUrl, requestBody.SetInformationUrl, true},
-		{data.Owner, prior.Owner, requestBody.SetOwner, true},
-		{data.Developer, prior.Developer, requestBody.SetDeveloper, true},
-		{data.Notes, prior.Notes, requestBody.SetNotes, true},
-	} {
-		if !creating && field.planned.Equal(field.previous) {
-			continue
+	if !data.Description.Equal(prior.Description) {
+		convert.FrameworkToGraphString(data.Description, requestBody.SetDescription)
+	}
+	if !data.Publisher.Equal(prior.Publisher) {
+		convert.FrameworkToGraphString(data.Publisher, requestBody.SetPublisher)
+	}
+	if !data.DisplayName.Equal(prior.DisplayName) {
+		convert.FrameworkToGraphString(data.DisplayName, requestBody.SetDisplayName)
+	}
+
+	// Graph keeps omitted values on PATCH. Clear removed optional fields with explicit nulls.
+	if !data.PrivacyInformationUrl.Equal(prior.PrivacyInformationUrl) {
+		if data.PrivacyInformationUrl.IsNull() {
+			requestBody.SetPrivacyInformationUrl(nil)
+		} else {
+			convert.FrameworkToGraphString(data.PrivacyInformationUrl, requestBody.SetPrivacyInformationUrl)
 		}
-		if !creating && field.clearable && field.planned.IsNull() {
-			field.set(nil)
-			continue
+	}
+	if !data.InformationUrl.Equal(prior.InformationUrl) {
+		if data.InformationUrl.IsNull() {
+			requestBody.SetInformationUrl(nil)
+		} else {
+			convert.FrameworkToGraphString(data.InformationUrl, requestBody.SetInformationUrl)
 		}
-		convert.FrameworkToGraphString(field.planned, field.set)
+	}
+	if !data.Owner.Equal(prior.Owner) {
+		if data.Owner.IsNull() {
+			requestBody.SetOwner(nil)
+		} else {
+			convert.FrameworkToGraphString(data.Owner, requestBody.SetOwner)
+		}
+	}
+	if !data.Developer.Equal(prior.Developer) {
+		if data.Developer.IsNull() {
+			requestBody.SetDeveloper(nil)
+		} else {
+			convert.FrameworkToGraphString(data.Developer, requestBody.SetDeveloper)
+		}
+	}
+	if !data.Notes.Equal(prior.Notes) {
+		if data.Notes.IsNull() {
+			requestBody.SetNotes(nil)
+		} else {
+			convert.FrameworkToGraphString(data.Notes, requestBody.SetNotes)
+		}
 	}
 	if creating || !data.LargeIcon.Equal(prior.LargeIcon) {
 		if err := applyConfiguredIcon(data.LargeIcon, requestBody); err != nil {
@@ -86,6 +111,9 @@ func constructResource(ctx context.Context, data, prior *WinGetAppResourceModel)
 	if err := constructors.DebugLogGraphObject(ctx, fmt.Sprintf("Final JSON to be sent to Graph API for resource %s", ResourceName), requestBody); err != nil {
 		tflog.Error(ctx, "Failed to debug log object", map[string]any{"error": err.Error()})
 	}
+
+	tflog.Debug(ctx, fmt.Sprintf("Finished constructing %s resource", ResourceName))
+
 	return requestBody, nil
 }
 
