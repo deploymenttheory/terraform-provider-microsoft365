@@ -3,8 +3,9 @@ package teamsAdminAPIMicrosoftTeamsTeamsEnhancedEncryptionPolicy
 import (
 	"context"
 
-	resourcelevel "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/validate/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+
+	resourcelevel "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/validate/resource"
 )
 
 // ConfigValidators returns the resource-level configuration validators.

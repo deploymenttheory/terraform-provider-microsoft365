@@ -3,11 +3,12 @@ package teamsAdminAPIMicrosoftTeamsTeamsEnhancedEncryptionPolicy
 import (
 	"context"
 
-	teamsenhancedencryptionpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_enhanced_encryption_policy"
-	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+
+	teamsenhancedencryptionpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_enhanced_encryption_policy"
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 )
 
 // ListResourceName is the Terraform type name shared with the managed policy.

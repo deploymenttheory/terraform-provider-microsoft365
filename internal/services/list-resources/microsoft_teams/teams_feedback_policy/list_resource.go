@@ -3,11 +3,12 @@ package teamsAdminAPIMicrosoftTeamsTeamsFeedbackPolicy
 import (
 	"context"
 
-	teamsfeedbackpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_feedback_policy"
-	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 	"github.com/hashicorp/terraform-plugin-framework/list"
 	listschema "github.com/hashicorp/terraform-plugin-framework/list/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+
+	teamsfeedbackpolicy "github.com/deploymenttheory/go-sdk-msteams/msteams/teams_admin_api/teams_feedback_policy"
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/client"
 )
 
 // ListResourceName is the Terraform type name shared with the managed policy.
