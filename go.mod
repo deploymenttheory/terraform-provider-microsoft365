@@ -19,7 +19,7 @@ require (
 	github.com/hashicorp/terraform-plugin-testing v1.16.0
 	github.com/jarcoal/httpmock v1.4.2
 	github.com/lithammer/fuzzysearch v1.1.8
-	github.com/microsoft/kiota-abstractions-go v1.12.3
+	github.com/microsoft/kiota-abstractions-go v1.12.4
 	github.com/microsoft/kiota-http-go v1.7.2
 	github.com/microsoft/kiota-serialization-json-go v1.1.6
 	github.com/microsoftgraph/msgraph-beta-sdk-go v0.169.0
