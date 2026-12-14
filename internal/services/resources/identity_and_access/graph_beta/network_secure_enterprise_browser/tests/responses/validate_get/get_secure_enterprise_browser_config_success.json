@@ -1,0 +1,9 @@
+{
+  "@odata.context": "https://graph.microsoft.com/beta/$metadata#networkAccess/secureEnterpriseBrowserConfig/$entity",
+  "internetAccess": {
+    "isEnabled": false
+  },
+  "privateAccess": {
+    "isEnabled": false
+  }
+}

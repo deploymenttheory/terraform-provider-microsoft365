@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "Forbidden",
+    "message": "Insufficient privileges to complete the operation"
+  }
+}
