@@ -239,23 +239,29 @@ func (r *TeamsWorkLocationDetectionPolicyResource) Update(ctx context.Context, r
 //
 // Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_work_location_detection_policy/api_docs.md
 func (r *TeamsWorkLocationDetectionPolicyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	tflog.Debug(ctx, fmt.Sprintf("Starting Delete method for %s", ResourceName))
-	var state TeamsWorkLocationDetectionPolicyResourceModel
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	var object TeamsWorkLocationDetectionPolicyResourceModel
+
+	tflog.Debug(ctx, fmt.Sprintf("Starting deletion of resource: %s", ResourceName))
+
+	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	ctx, cancel := crud.HandleTimeout(ctx, state.Timeouts.Delete, DeleteTimeout*time.Second, &resp.Diagnostics)
+	ctx, cancel := crud.HandleTimeout(ctx, object.Timeouts.Delete, DeleteTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
 	defer cancel()
 
+	policyId := object.ID.ValueString()
+
+	tflog.Info(ctx, fmt.Sprintf("Deleting %s with ID: %s", ResourceName, policyId))
+
 	_, _, err := r.client.
 		TeamsAdminAPI.
 		TeamsWorkLocationDetectionPolicies.
-		DeleteById(ctx, state.ID.ValueString(), policy.Controls{})
+		DeleteById(ctx, policyId, policy.Controls{})
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusNotFound {
@@ -263,5 +269,10 @@ func (r *TeamsWorkLocationDetectionPolicyResource) Delete(ctx context.Context, r
 			return
 		}
 	}
+
+	tflog.Debug(ctx, fmt.Sprintf("Removing %s from Terraform state", ResourceName))
+
 	resp.State.RemoveResource(ctx)
+
+	tflog.Debug(ctx, fmt.Sprintf("Finished Delete Method: %s", ResourceName))
 }

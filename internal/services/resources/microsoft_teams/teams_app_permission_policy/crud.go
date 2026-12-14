@@ -249,24 +249,28 @@ func (r *TeamsAppPermissionPolicyResource) Update(ctx context.Context, req resou
 // Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_app_permission_policy/api_docs.md
 func (r *TeamsAppPermissionPolicyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var object TeamsAppPermissionPolicyResourceModel
+
 	tflog.Debug(ctx, fmt.Sprintf("Starting deletion of resource: %s", ResourceName))
 
 	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
+
 	ctx, cancel := crud.HandleTimeout(ctx, object.Timeouts.Delete, DeleteTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
 	defer cancel()
 
-	id := object.ID.ValueString()
-	tflog.Info(ctx, fmt.Sprintf("Deleting %s with ID: %s", ResourceName, id))
+	policyId := object.ID.ValueString()
+
+	tflog.Info(ctx, fmt.Sprintf("Deleting %s with ID: %s", ResourceName, policyId))
+
 	_, _, err := r.client.
 		TeamsAdminAPI.
 		TeamsAppPermissionPolicies.
-		DeleteById(ctx, id, policy.Controls{})
+		DeleteById(ctx, policyId, policy.Controls{})
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusNotFound {
@@ -274,6 +278,10 @@ func (r *TeamsAppPermissionPolicyResource) Delete(ctx context.Context, req resou
 			return
 		}
 	}
+
+	tflog.Debug(ctx, fmt.Sprintf("Removing %s from Terraform state", ResourceName))
+
 	resp.State.RemoveResource(ctx)
+
 	tflog.Debug(ctx, fmt.Sprintf("Finished Delete Method: %s", ResourceName))
 }

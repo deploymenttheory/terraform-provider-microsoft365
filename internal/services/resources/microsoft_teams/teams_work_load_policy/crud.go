@@ -238,23 +238,29 @@ func (r *TeamsWorkLoadPolicyResource) Update(ctx context.Context, req resource.U
 //
 // Reference: https://github.com/deploymenttheory/go-sdk-msteams/blob/v0.3.1/msteams/teams_admin_api/teams_work_load_policy/api_docs.md
 func (r *TeamsWorkLoadPolicyResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
-	tflog.Debug(ctx, fmt.Sprintf("Starting Delete method for %s", ResourceName))
-	var state TeamsWorkLoadPolicyResourceModel
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	var object TeamsWorkLoadPolicyResourceModel
+
+	tflog.Debug(ctx, fmt.Sprintf("Starting deletion of resource: %s", ResourceName))
+
+	resp.Diagnostics.Append(req.State.Get(ctx, &object)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	ctx, cancel := crud.HandleTimeout(ctx, state.Timeouts.Delete, DeleteTimeout*time.Second, &resp.Diagnostics)
+	ctx, cancel := crud.HandleTimeout(ctx, object.Timeouts.Delete, DeleteTimeout*time.Second, &resp.Diagnostics)
 	if cancel == nil {
 		return
 	}
 	defer cancel()
 
+	policyId := object.ID.ValueString()
+
+	tflog.Info(ctx, fmt.Sprintf("Deleting %s with ID: %s", ResourceName, policyId))
+
 	_, err := r.client.
 		TeamsAdminAPI.
 		TeamsWorkLoadPolicies.
-		DeleteById(ctx, state.ID.ValueString())
+		DeleteById(ctx, policyId)
 	if err != nil {
 		var apiError *sdkclient.APIError
 		if !errors.As(err, &apiError) || apiError.StatusCode != http.StatusNotFound {
@@ -262,5 +268,10 @@ func (r *TeamsWorkLoadPolicyResource) Delete(ctx context.Context, req resource.D
 			return
 		}
 	}
+
+	tflog.Debug(ctx, fmt.Sprintf("Removing %s from Terraform state", ResourceName))
+
 	resp.State.RemoveResource(ctx)
+
+	tflog.Debug(ctx, fmt.Sprintf("Finished Delete Method: %s", ResourceName))
 }
