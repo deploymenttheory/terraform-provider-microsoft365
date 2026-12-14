@@ -112,7 +112,11 @@ func (m *Mock) respond(q *http.Request) (*http.Response, error) {
 	}
 	switch q.Method {
 	case "GET":
-		return httpmock.NewJsonResponse(200, m.State)
+		resp, err := httpmock.NewJsonResponse(200, m.State)
+		if err != nil {
+			return nil, fmt.Errorf("encode mock state: %w", err)
+		}
+		return resp, nil
 	case "PATCH":
 		body, err := decode(q)
 		if err != nil {
