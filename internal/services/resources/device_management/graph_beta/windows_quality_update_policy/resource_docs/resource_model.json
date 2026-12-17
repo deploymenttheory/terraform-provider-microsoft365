@@ -8,5 +8,14 @@
   "roleScopeTagIds": [
     "String"
   ],
-  "hotpatchEnabled": true
+  "hotpatchEnabled": true,
+  "approvalSettings": [
+    {
+      "@odata.type": "microsoft.graph.windowsQualityUpdateApprovalSetting",
+      "windowsQualityUpdateCadence": "String",
+      "windowsQualityUpdateCategory": "String",
+      "approvalMethodType": "String",
+      "deferredDeploymentInDay": 1024
+    }
+  ]
 }

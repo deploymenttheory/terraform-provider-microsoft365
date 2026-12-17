@@ -27,6 +27,7 @@ func MapRemoteResourceStateToTerraform(ctx context.Context, data *WindowsQuality
 	data.CreatedDateTime = convert.GraphToFrameworkTime(remoteResource.GetCreatedDateTime())
 	data.LastModifiedDateTime = convert.GraphToFrameworkTime(remoteResource.GetLastModifiedDateTime())
 	data.RoleScopeTagIds = convert.GraphToFrameworkStringSet(ctx, remoteResource.GetRoleScopeTagIds())
+	MapApprovalSettingsToTerraform(ctx, data, remoteResource.GetApprovalSettings())
 
 	assignments := remoteResource.GetAssignments()
 	tflog.Debug(ctx, "Retrieved assignments from remote resource", map[string]any{
@@ -51,6 +52,77 @@ func MapRemoteResourceStateToTerraform(ctx context.Context, data *WindowsQuality
 	}
 
 	tflog.Debug(ctx, fmt.Sprintf("Finished mapping resource %s with id %s", ResourceName, data.ID.ValueString()))
+}
+
+// ApprovalSettingType returns the object type of one approval_settings entry.
+func ApprovalSettingType() attr.Type {
+	return types.ObjectType{
+		AttrTypes: map[string]attr.Type{
+			"windows_quality_update_cadence":  types.StringType,
+			"windows_quality_update_category": types.StringType,
+			"approval_method_type":            types.StringType,
+			"deferred_deployment_in_day":      types.Int32Type,
+		},
+	}
+}
+
+// MapApprovalSettingsToTerraform maps the remote approval settings into data.ApprovalSettings.
+//
+// When the prior value of data.ApprovalSettings is known, only the remote entries whose
+// cadence and category it already holds are kept. Intune may hold entries for combinations
+// the configuration leaves out, and recording those would make a configured set fail with
+// an inconsistent result after apply. When there is no prior value (attribute omitted, or
+// import) every remote entry is recorded.
+func MapApprovalSettingsToTerraform(ctx context.Context, data *WindowsQualityUpdatePolicyResourceModel, remoteSettings []graphmodels.WindowsQualityUpdateApprovalSettingable) {
+	var managedKeys map[string]bool
+
+	if !data.ApprovalSettings.IsNull() && !data.ApprovalSettings.IsUnknown() {
+		var prior []ApprovalSettingResourceModel
+		if diags := data.ApprovalSettings.ElementsAs(ctx, &prior, false); !diags.HasError() {
+			managedKeys = make(map[string]bool, len(prior))
+			for _, setting := range prior {
+				managedKeys[approvalSettingKey(setting.WindowsQualityUpdateCadence.ValueString(), setting.WindowsQualityUpdateCategory.ValueString())] = true
+			}
+		}
+	}
+
+	settings := make([]ApprovalSettingResourceModel, 0, len(remoteSettings))
+
+	for _, remote := range remoteSettings {
+		if remote == nil {
+			continue
+		}
+
+		setting := ApprovalSettingResourceModel{
+			WindowsQualityUpdateCadence:  convert.GraphToFrameworkEnum(remote.GetWindowsQualityUpdateCadence()),
+			WindowsQualityUpdateCategory: convert.GraphToFrameworkEnum(remote.GetWindowsQualityUpdateCategory()),
+			ApprovalMethodType:           convert.GraphToFrameworkEnum(remote.GetApprovalMethodType()),
+			DeferredDeploymentInDay:      convert.GraphToFrameworkInt32(remote.GetDeferredDeploymentInDay()),
+		}
+
+		if managedKeys != nil && !managedKeys[approvalSettingKey(setting.WindowsQualityUpdateCadence.ValueString(), setting.WindowsQualityUpdateCategory.ValueString())] {
+			continue
+		}
+
+		settings = append(settings, setting)
+	}
+
+	if len(settings) == 0 {
+		data.ApprovalSettings = types.SetNull(ApprovalSettingType())
+		return
+	}
+
+	setValue, diags := types.SetValueFrom(ctx, ApprovalSettingType(), settings)
+	if diags.HasError() {
+		tflog.Error(ctx, "Failed to map approval settings to Terraform state", map[string]any{
+			"errors":     diags.Errors(),
+			"resourceId": data.ID.ValueString(),
+		})
+		data.ApprovalSettings = types.SetNull(ApprovalSettingType())
+		return
+	}
+
+	data.ApprovalSettings = setValue
 }
 
 // WindowsUpdateRingAssignmentType returns the object type for WindowsRemediationScriptAssignmentModel

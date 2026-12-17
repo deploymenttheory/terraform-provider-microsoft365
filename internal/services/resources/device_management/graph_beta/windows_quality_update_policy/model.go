@@ -14,6 +14,15 @@ type WindowsQualityUpdatePolicyResourceModel struct {
 	LastModifiedDateTime types.String   `tfsdk:"last_modified_date_time"`
 	RoleScopeTagIds      types.Set      `tfsdk:"role_scope_tag_ids"`
 	HotpatchEnabled      types.Bool     `tfsdk:"hotpatch_enabled"`
+	ApprovalSettings     types.Set      `tfsdk:"approval_settings"`
 	Assignments          types.Set      `tfsdk:"assignments"`
 	Timeouts             timeouts.Value `tfsdk:"timeouts"`
+}
+
+// ApprovalSettingResourceModel is one entry of approval_settings: how updates of one cadence and category are approved.
+type ApprovalSettingResourceModel struct {
+	WindowsQualityUpdateCadence  types.String `tfsdk:"windows_quality_update_cadence"`
+	WindowsQualityUpdateCategory types.String `tfsdk:"windows_quality_update_category"`
+	ApprovalMethodType           types.String `tfsdk:"approval_method_type"`
+	DeferredDeploymentInDay      types.Int32  `tfsdk:"deferred_deployment_in_day"`
 }

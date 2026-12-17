@@ -7,6 +7,8 @@ import (
 	planmodifiers "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/plan_modifiers"
 	commonschema "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/schema"
 	commonschemagraphbeta "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/schema/graph_beta/device_management"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int32validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -42,6 +44,9 @@ var (
 
 	// Enables identity schema for list resource support
 	_ resource.ResourceWithIdentity = &WindowsQualityUpdatePolicyResource{}
+
+	// Enables cross-attribute validation of approval_settings
+	_ resource.ResourceWithValidateConfig = &WindowsQualityUpdatePolicyResource{}
 )
 
 func NewWindowsQualityUpdatePolicyResource() resource.Resource {
@@ -118,6 +123,54 @@ func (r *WindowsQualityUpdatePolicyResource) Schema(ctx context.Context, req res
 			"hotpatch_enabled": schema.BoolAttribute{
 				Required:            true,
 				MarkdownDescription: "Indicates if hotpatch is enabled for the tenants. When 'true', tenant can apply quality updates without rebooting their devices. When 'false', tenant devices will receive cold patch associated with Windows quality updates.",
+			},
+			"approval_settings": schema.SetNestedAttribute{
+				Optional: true,
+				Computed: true,
+				MarkdownDescription: "How quality updates are approved for each update cadence and category. " +
+					"Each combination of `windows_quality_update_cadence` and `windows_quality_update_category` may appear at most once. " +
+					"When omitted, Intune assigns its default approval settings and they are recorded in state. " +
+					"Combinations left out of a configured set keep the value Intune assigns them and are not tracked by Terraform.",
+				PlanModifiers: []planmodifier.Set{
+					planmodifiers.UseStateForUnknownSet(),
+				},
+				Validators: []validator.Set{
+					// Graph documents a maximum of six approval settings per policy.
+					setvalidator.SizeBetween(1, 6),
+				},
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"windows_quality_update_cadence": schema.StringAttribute{
+							Required:            true,
+							MarkdownDescription: "The release cadence the setting applies to. Possible values are: `monthly`, `outOfBand`.",
+							Validators: []validator.String{
+								stringvalidator.OneOf("monthly", "outOfBand"),
+							},
+						},
+						"windows_quality_update_category": schema.StringAttribute{
+							Required:            true,
+							MarkdownDescription: "The update category the setting applies to. Possible values are: `security`, `nonSecurity`, `quickMachineRecovery`.",
+							Validators: []validator.String{
+								stringvalidator.OneOf("security", "nonSecurity", "quickMachineRecovery"),
+							},
+						},
+						"approval_method_type": schema.StringAttribute{
+							Required: true,
+							MarkdownDescription: "How updates of this cadence and category are approved. Possible values are: `manual`, `automatic`. " +
+								"`automatic` requires `deferred_deployment_in_day`; `manual` does not accept it.",
+							Validators: []validator.String{
+								stringvalidator.OneOf("manual", "automatic"),
+							},
+						},
+						"deferred_deployment_in_day": schema.Int32Attribute{
+							Optional:            true,
+							MarkdownDescription: "The number of days after release that an automatically approved update is deployed. Required when `approval_method_type` is `automatic`.",
+							Validators: []validator.Int32{
+								int32validator.AtLeast(0),
+							},
+						},
+					},
+				},
 			},
 			"created_date_time": schema.StringAttribute{
 				Computed:            true,
