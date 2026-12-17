@@ -145,6 +145,10 @@ func (m *WindowsQualityUpdatePolicyMock) RegisterMocks() {
 			if roleScopeTagIds, has := body["roleScopeTagIds"]; has {
 				response["roleScopeTagIds"] = roleScopeTagIds
 			}
+			// Without approvalSettings in the request the fixture's entries stand in for Intune's defaults.
+			if approvalSettings, has := body["approvalSettings"]; has {
+				response["approvalSettings"] = approvalSettings
+			}
 
 			// Store in mock state
 			mockState.Lock()

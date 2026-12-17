@@ -61,6 +61,13 @@ func TestUnitResourceWindowsQualityUpdatePolicy_01_Scenario_Minimal(t *testing.T
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_001").Key("display_name").HasValue("unit-test-windows-quality-update-policy-001-minimal"),
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_001").Key("role_scope_tag_ids.#").HasValue("1"),
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_001").Key("role_scope_tag_ids.0").HasValue("0"),
+					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_001").Key("approval_settings.#").HasValue("5"),
+					resource.TestCheckTypeSetElemNestedAttrs(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_001", "approval_settings.*", map[string]string{
+						"windows_quality_update_cadence":  "monthly",
+						"windows_quality_update_category": "security",
+						"approval_method_type":            "automatic",
+						"deferred_deployment_in_day":      "0",
+					}),
 				),
 			},
 			{
@@ -90,6 +97,24 @@ func TestUnitResourceWindowsQualityUpdatePolicy_02_Scenario_Maximal(t *testing.T
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_002").Key("description").HasValue("Scenario 2: Maximal configuration without assignments"),
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_002").Key("hotpatch_enabled").HasValue("true"),
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_002").Key("role_scope_tag_ids.#").HasValue("2"),
+					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_002").Key("approval_settings.#").HasValue("5"),
+					resource.TestCheckTypeSetElemNestedAttrs(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_002", "approval_settings.*", map[string]string{
+						"windows_quality_update_cadence":  "monthly",
+						"windows_quality_update_category": "security",
+						"approval_method_type":            "automatic",
+						"deferred_deployment_in_day":      "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_002", "approval_settings.*", map[string]string{
+						"windows_quality_update_cadence":  "outOfBand",
+						"windows_quality_update_category": "security",
+						"approval_method_type":            "automatic",
+						"deferred_deployment_in_day":      "2",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_002", "approval_settings.*", map[string]string{
+						"windows_quality_update_cadence":  "outOfBand",
+						"windows_quality_update_category": "quickMachineRecovery",
+						"approval_method_type":            "manual",
+					}),
 				),
 			},
 			{
@@ -127,6 +152,24 @@ func TestUnitResourceWindowsQualityUpdatePolicy_03_Lifecycle_MinimalToMaximal(t 
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_003").Key("description").HasValue("Lifecycle Step 2: Updated to maximal configuration"),
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_003").Key("hotpatch_enabled").HasValue("true"),
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_003").Key("role_scope_tag_ids.#").HasValue("2"),
+					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_003").Key("approval_settings.#").HasValue("5"),
+					resource.TestCheckTypeSetElemNestedAttrs(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_003", "approval_settings.*", map[string]string{
+						"windows_quality_update_cadence":  "monthly",
+						"windows_quality_update_category": "security",
+						"approval_method_type":            "automatic",
+						"deferred_deployment_in_day":      "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_003", "approval_settings.*", map[string]string{
+						"windows_quality_update_cadence":  "outOfBand",
+						"windows_quality_update_category": "security",
+						"approval_method_type":            "automatic",
+						"deferred_deployment_in_day":      "2",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_003", "approval_settings.*", map[string]string{
+						"windows_quality_update_cadence":  "outOfBand",
+						"windows_quality_update_category": "quickMachineRecovery",
+						"approval_method_type":            "manual",
+					}),
 				),
 			},
 			{
@@ -156,6 +199,24 @@ func TestUnitResourceWindowsQualityUpdatePolicy_04_Lifecycle_MaximalToMinimal(t 
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_004").Key("description").HasValue("Lifecycle Step 1: Starting with maximal configuration"),
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_004").Key("hotpatch_enabled").HasValue("true"),
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_004").Key("role_scope_tag_ids.#").HasValue("2"),
+					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_004").Key("approval_settings.#").HasValue("5"),
+					resource.TestCheckTypeSetElemNestedAttrs(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_004", "approval_settings.*", map[string]string{
+						"windows_quality_update_cadence":  "monthly",
+						"windows_quality_update_category": "security",
+						"approval_method_type":            "automatic",
+						"deferred_deployment_in_day":      "1",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_004", "approval_settings.*", map[string]string{
+						"windows_quality_update_cadence":  "outOfBand",
+						"windows_quality_update_category": "security",
+						"approval_method_type":            "automatic",
+						"deferred_deployment_in_day":      "2",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_004", "approval_settings.*", map[string]string{
+						"windows_quality_update_cadence":  "outOfBand",
+						"windows_quality_update_category": "quickMachineRecovery",
+						"approval_method_type":            "manual",
+					}),
 				),
 			},
 			{
@@ -164,6 +225,7 @@ func TestUnitResourceWindowsQualityUpdatePolicy_04_Lifecycle_MaximalToMinimal(t 
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_004").Key("id").MatchesRegex(regexp.MustCompile(`^[0-9a-fA-F-]+$`)),
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_004").Key("display_name").HasValue("unit-test-windows-quality-update-policy-004-lifecycle"),
 					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_004").Key("role_scope_tag_ids.#").HasValue("1"),
+					check.That(graphBetaWindowsQualityUpdatePolicy.ResourceName+".test_004").Key("approval_settings.#").HasValue("5"),
 				),
 			},
 			{
@@ -345,4 +407,48 @@ func TestUnitResourceWindowsQualityUpdatePolicy_08_AssignmentsLifecycle_MaximalT
 			},
 		},
 	})
+}
+
+// Test 009: approval_settings rules that span attributes are rejected at plan time
+func TestUnitResourceWindowsQualityUpdatePolicy_09_ApprovalSettingsValidation(t *testing.T) {
+	cases := map[string]struct {
+		config string
+		error  *regexp.Regexp
+	}{
+		"duplicate cadence and category": {
+			config: "009_validation_duplicate_approval_setting.tf",
+			error:  regexp.MustCompile(`Duplicate approval setting`),
+		},
+		"automatic without deferral": {
+			config: "009_validation_automatic_without_deferral.tf",
+			error:  regexp.MustCompile(`Missing deferral for automatic approval`),
+		},
+		"missing approval method": {
+			config: "009_validation_missing_approval_method.tf",
+			error:  regexp.MustCompile(`Every approval_settings entry must set approval_method_type`),
+		},
+		"manual with deferral": {
+			config: "009_validation_manual_with_deferral.tf",
+			error:  regexp.MustCompile(`Deferral not supported for manual approval`),
+		},
+	}
+
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			mocks.SetupUnitTestEnvironment(t)
+			_, qualityUpdateMock := setupMockEnvironment()
+			defer httpmock.DeactivateAndReset()
+			defer qualityUpdateMock.CleanupMockState()
+
+			resource.UnitTest(t, resource.TestCase{
+				ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config:      loadUnitTestTerraform(tc.config),
+						ExpectError: tc.error,
+					},
+				},
+			})
+		})
+	}
 }

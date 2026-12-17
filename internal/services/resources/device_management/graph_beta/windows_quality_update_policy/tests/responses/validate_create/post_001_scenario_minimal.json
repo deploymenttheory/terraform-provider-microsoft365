@@ -7,6 +7,38 @@
   "roleScopeTagIds": ["0"],
   "createdDateTime": "2024-01-01T00:00:00Z",
   "lastModifiedDateTime": "2024-01-01T00:00:00Z",
+  "approvalSettings": [
+    {
+      "windowsQualityUpdateCadence": "monthly",
+      "windowsQualityUpdateCategory": "security",
+      "approvalMethodType": "automatic",
+      "deferredDeploymentInDay": 0
+    },
+    {
+      "windowsQualityUpdateCadence": "monthly",
+      "windowsQualityUpdateCategory": "nonSecurity",
+      "approvalMethodType": "manual",
+      "deferredDeploymentInDay": null
+    },
+    {
+      "windowsQualityUpdateCadence": "outOfBand",
+      "windowsQualityUpdateCategory": "security",
+      "approvalMethodType": "automatic",
+      "deferredDeploymentInDay": 0
+    },
+    {
+      "windowsQualityUpdateCadence": "outOfBand",
+      "windowsQualityUpdateCategory": "nonSecurity",
+      "approvalMethodType": "manual",
+      "deferredDeploymentInDay": null
+    },
+    {
+      "windowsQualityUpdateCadence": "outOfBand",
+      "windowsQualityUpdateCategory": "quickMachineRecovery",
+      "approvalMethodType": "manual",
+      "deferredDeploymentInDay": null
+    }
+  ],
   "assignments": []
 }
 
