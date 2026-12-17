@@ -30,7 +30,27 @@ func (r *WindowsQualityUpdatePolicyResource) ValidateConfig(ctx context.Context,
 	seen := make(map[string]bool, len(settings))
 
 	for _, setting := range settings {
-		if setting.WindowsQualityUpdateCadence.IsUnknown() || setting.WindowsQualityUpdateCategory.IsUnknown() ||
+		// The schema cannot mark these Required (see approval_settings), so require them here.
+		required := []struct {
+			name  string
+			value types.String
+		}{
+			{"windows_quality_update_cadence", setting.WindowsQualityUpdateCadence},
+			{"windows_quality_update_category", setting.WindowsQualityUpdateCategory},
+			{"approval_method_type", setting.ApprovalMethodType},
+		}
+		for _, attribute := range required {
+			if attribute.value.IsNull() {
+				resp.Diagnostics.AddAttributeError(
+					path.Root("approval_settings"),
+					"Missing required approval setting attribute",
+					fmt.Sprintf("Every approval_settings entry must set %s.", attribute.name),
+				)
+			}
+		}
+
+		if setting.WindowsQualityUpdateCadence.IsNull() || setting.WindowsQualityUpdateCategory.IsNull() || setting.ApprovalMethodType.IsNull() ||
+			setting.WindowsQualityUpdateCadence.IsUnknown() || setting.WindowsQualityUpdateCategory.IsUnknown() ||
 			setting.ApprovalMethodType.IsUnknown() || setting.DeferredDeploymentInDay.IsUnknown() {
 			continue
 		}

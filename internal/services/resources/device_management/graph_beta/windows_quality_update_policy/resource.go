@@ -138,33 +138,46 @@ func (r *WindowsQualityUpdatePolicyResource) Schema(ctx context.Context, req res
 					// Graph documents a maximum of six approval settings per policy.
 					setvalidator.SizeBetween(1, 6),
 				},
+				// Every nested attribute is Optional+Computed even where it is required in practice
+				// (ValidateConfig enforces that). Terraform core only keeps the prior value of an
+				// omitted Optional+Computed nested attribute when none of its children are
+				// non-computed; otherwise omitting approval_settings would plan its removal on
+				// every run, against the Intune defaults recorded in state.
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"windows_quality_update_cadence": schema.StringAttribute{
-							Required:            true,
-							MarkdownDescription: "The release cadence the setting applies to. Possible values are: `monthly`, `outOfBand`.",
+							Optional:            true,
+							Computed:            true,
+							MarkdownDescription: "Required. The release cadence the setting applies to. Possible values are: `monthly`, `outOfBand`.",
 							Validators: []validator.String{
 								stringvalidator.OneOf("monthly", "outOfBand"),
 							},
 						},
 						"windows_quality_update_category": schema.StringAttribute{
-							Required:            true,
-							MarkdownDescription: "The update category the setting applies to. Possible values are: `security`, `nonSecurity`, `quickMachineRecovery`.",
+							Optional:            true,
+							Computed:            true,
+							MarkdownDescription: "Required. The update category the setting applies to. Possible values are: `security`, `nonSecurity`, `quickMachineRecovery`.",
 							Validators: []validator.String{
 								stringvalidator.OneOf("security", "nonSecurity", "quickMachineRecovery"),
 							},
 						},
 						"approval_method_type": schema.StringAttribute{
-							Required: true,
-							MarkdownDescription: "How updates of this cadence and category are approved. Possible values are: `manual`, `automatic`. " +
+							Optional: true,
+							Computed: true,
+							MarkdownDescription: "Required. How updates of this cadence and category are approved. Possible values are: `manual`, `automatic`. " +
 								"`automatic` requires `deferred_deployment_in_day`; `manual` does not accept it.",
 							Validators: []validator.String{
 								stringvalidator.OneOf("manual", "automatic"),
 							},
 						},
 						"deferred_deployment_in_day": schema.Int32Attribute{
-							Optional:            true,
-							MarkdownDescription: "The number of days after release that an automatically approved update is deployed. Required when `approval_method_type` is `automatic`.",
+							Optional: true,
+							Computed: true,
+							MarkdownDescription: "The number of days after release that an automatically approved update is deployed. " +
+								"Required when `approval_method_type` is `automatic`.",
+							PlanModifiers: []planmodifier.Int32{
+								nullWhenNotConfiguredInt32{},
+							},
 							Validators: []validator.Int32{
 								int32validator.AtLeast(0),
 							},

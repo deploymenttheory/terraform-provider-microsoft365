@@ -423,6 +423,10 @@ func TestUnitResourceWindowsQualityUpdatePolicy_09_ApprovalSettingsValidation(t 
 			config: "009_validation_automatic_without_deferral.tf",
 			error:  regexp.MustCompile(`Missing deferral for automatic approval`),
 		},
+		"missing approval method": {
+			config: "009_validation_missing_approval_method.tf",
+			error:  regexp.MustCompile(`Every approval_settings entry must set approval_method_type`),
+		},
 		"manual with deferral": {
 			config: "009_validation_manual_with_deferral.tf",
 			error:  regexp.MustCompile(`Deferral not supported for manual approval`),
