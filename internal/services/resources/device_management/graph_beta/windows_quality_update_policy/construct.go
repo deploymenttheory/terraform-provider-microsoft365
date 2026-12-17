@@ -2,6 +2,7 @@ package graphBetaWindowsQualityUpdatePolicy
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/constructors"
@@ -9,6 +10,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	graphmodels "github.com/microsoftgraph/msgraph-beta-sdk-go/models"
 )
+
+// errInvalidApprovalSettings is returned when approval_settings cannot be read from the plan.
+var errInvalidApprovalSettings = errors.New("invalid approval settings")
 
 // Main entry point to construct the intune windows quality update profile resource for the Terraform provider.
 func constructResource(ctx context.Context, data *WindowsQualityUpdatePolicyResourceModel) (graphmodels.WindowsQualityUpdatePolicyable, error) {
@@ -25,7 +29,7 @@ func constructResource(ctx context.Context, data *WindowsQualityUpdatePolicyReso
 	}
 
 	if err := constructApprovalSettings(ctx, data, requestBody); err != nil {
-		return nil, fmt.Errorf("failed to set approval settings: %s", err)
+		return nil, fmt.Errorf("failed to set approval settings: %w", err)
 	}
 
 	if err := constructors.DebugLogGraphObject(ctx, fmt.Sprintf("Final JSON to be sent to Graph API for resource %s", ResourceName), requestBody); err != nil {
@@ -48,7 +52,7 @@ func constructApprovalSettings(ctx context.Context, data *WindowsQualityUpdatePo
 
 	var settings []ApprovalSettingResourceModel
 	if diags := data.ApprovalSettings.ElementsAs(ctx, &settings, false); diags.HasError() {
-		return fmt.Errorf("%v", diags.Errors())
+		return fmt.Errorf("%w: %v", errInvalidApprovalSettings, diags.Errors())
 	}
 
 	approvalSettings := make([]graphmodels.WindowsQualityUpdateApprovalSettingable, 0, len(settings))
@@ -56,14 +60,31 @@ func constructApprovalSettings(ctx context.Context, data *WindowsQualityUpdatePo
 	for _, setting := range settings {
 		approvalSetting := graphmodels.NewWindowsQualityUpdateApprovalSetting()
 
-		if err := convert.FrameworkToGraphEnum(setting.WindowsQualityUpdateCadence, graphmodels.ParseWindowsQualityUpdateCadence, approvalSetting.SetWindowsQualityUpdateCadence); err != nil {
-			return fmt.Errorf("invalid windows_quality_update_cadence: %s", err)
+		err := convert.FrameworkToGraphEnum(
+			setting.WindowsQualityUpdateCadence,
+			graphmodels.ParseWindowsQualityUpdateCadence,
+			approvalSetting.SetWindowsQualityUpdateCadence,
+		)
+		if err != nil {
+			return fmt.Errorf("invalid windows_quality_update_cadence: %w", err)
 		}
-		if err := convert.FrameworkToGraphEnum(setting.WindowsQualityUpdateCategory, graphmodels.ParseWindowsQualityUpdateCategory, approvalSetting.SetWindowsQualityUpdateCategory); err != nil {
-			return fmt.Errorf("invalid windows_quality_update_category: %s", err)
+
+		err = convert.FrameworkToGraphEnum(
+			setting.WindowsQualityUpdateCategory,
+			graphmodels.ParseWindowsQualityUpdateCategory,
+			approvalSetting.SetWindowsQualityUpdateCategory,
+		)
+		if err != nil {
+			return fmt.Errorf("invalid windows_quality_update_category: %w", err)
 		}
-		if err := convert.FrameworkToGraphEnum(setting.ApprovalMethodType, graphmodels.ParseWindowsQualityUpdatePolicyApprovalMethodType, approvalSetting.SetApprovalMethodType); err != nil {
-			return fmt.Errorf("invalid approval_method_type: %s", err)
+
+		err = convert.FrameworkToGraphEnum(
+			setting.ApprovalMethodType,
+			graphmodels.ParseWindowsQualityUpdatePolicyApprovalMethodType,
+			approvalSetting.SetApprovalMethodType,
+		)
+		if err != nil {
+			return fmt.Errorf("invalid approval_method_type: %w", err)
 		}
 		convert.FrameworkToGraphInt32(setting.DeferredDeploymentInDay, approvalSetting.SetDeferredDeploymentInDay)
 
