@@ -458,3 +458,102 @@ func TestUnitResourceServicePrincipalSynchronizationSchemaJson_10_ImportForbidde
 		},
 	})
 }
+
+// checkStoredMatchingValues asserts that the mock rewrote the values derived from the matching attributes.
+func checkStoredMatchingValues(mock *schemaMocks.ServicePrincipalSynchronizationSchemaJsonMock) resource.TestCheckFunc {
+	return func(_ *terraform.State) error {
+		stored := mock.StoredSchema()
+		users, err := objectMapping(stored, "Provision Microsoft Entra ID Users")
+		if err != nil {
+			return err
+		}
+		metadata, _ := users["metadata"].([]any)
+		joining := ""
+		for _, item := range metadata {
+			entry, _ := item.(map[string]any)
+			if entry["key"] == "OriginalJoiningProperty" {
+				joining, _ = entry["value"].(string)
+			}
+		}
+		if joining != "externalId" {
+			return fmt.Errorf("expected Graph to set OriginalJoiningProperty to externalId, got %q", joining)
+		}
+		rules, _ := stored["synchronizationRules"].([]any)
+		rule, _ := rules[0].(map[string]any)
+		ruleMetadata, _ := rule["metadata"].([]any)
+		entry, _ := ruleMetadata[0].(map[string]any)
+		if value, _ := entry["value"].(string); !regexp.MustCompile(`"OriginalJoiningProperty":"objectId","TargetObjectName":"User"`).MatchString(value) {
+			return fmt.Errorf("expected Graph to set the User default OriginalJoiningProperty to objectId, got %q", value)
+		}
+		required := map[string]any{}
+		directories, _ := stored["directories"].([]any)
+		for _, directoryItem := range directories {
+			directory, _ := directoryItem.(map[string]any)
+			objects, _ := directory["objects"].([]any)
+			for _, objectItem := range objects {
+				object, _ := objectItem.(map[string]any)
+				attributes, _ := object["attributes"].([]any)
+				for _, attributeItem := range attributes {
+					attribute, _ := attributeItem.(map[string]any)
+					required[fmt.Sprintf("%s/%s", directory["name"], attribute["name"])] = attribute["required"]
+				}
+			}
+		}
+		expected := map[string]any{
+			"Microsoft Entra ID/objectId": true,
+			"customappsso/externalId":     true,
+			"customappsso/userName":       false,
+		}
+		for key, want := range expected {
+			if required[key] != want {
+				return fmt.Errorf("expected Graph to set required on %s to %v, got %v", key, want, required[key])
+			}
+		}
+		return nil
+	}
+}
+
+// MatchingChanged: changing the matching attribute applies without an inconsistent result and leaves an empty plan,
+// although Graph rewrites the derived values (required in both directions).
+func TestUnitResourceServicePrincipalSynchronizationSchemaJson_11_MatchingChanged(t *testing.T) {
+	mocks.SetupUnitTestEnvironment(t)
+	_, schemaMock := setupMockEnvironment()
+	defer httpmock.DeactivateAndReset()
+	defer schemaMock.CleanupMockState()
+
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		CheckDestroy:             checkDefaultSchemaRestored(schemaMock),
+		Steps: []resource.TestStep{
+			{
+				Config: loadUnitTestTerraform("resource_minimal.tf"),
+			},
+			{
+				Config: loadUnitTestTerraform("resource_matching_changed.tf"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceType+".test", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					checkPutCount(schemaMock, 2),
+					checkStoredMatchingValues(schemaMock),
+					check.That(resourceType+".test").Key("synchronization_rules_json").MatchesRegex(regexp.MustCompile(`"key":"OriginalJoiningProperty","value":"userName"`)),
+				),
+			},
+			{
+				Config: loadUnitTestTerraform("resource_matching_changed.tf"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectEmptyPlan(),
+					},
+				},
+				Check: checkPutCount(schemaMock, 2),
+			},
+			{
+				Config: loadUnitTestTerraform("resource_minimal.tf"),
+				Check:  checkPutCount(schemaMock, 3),
+			},
+		},
+	})
+}

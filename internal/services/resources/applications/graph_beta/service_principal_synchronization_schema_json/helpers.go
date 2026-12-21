@@ -18,20 +18,16 @@ import (
 	"github.com/microsoftgraph/msgraph-beta-sdk-go/serviceprincipals"
 )
 
-// serverManagedMetadataKeys are the metadata entries ({"key": ..., "value": ...}) that Graph derives itself when it
-// stores a schema, so their values are not compared:
-//   - Unsynchronized: set on an object mapping from the mapping's enabled flag;
-//   - OriginalJoiningProperty: set on an object mapping from the target attribute with matchingPriority 1;
-//   - defaultSourceObjectMappings: set on a synchronization rule; its JSON string value contains the
-//     OriginalJoiningProperty of each default object mapping.
+// serverManagedMetadataKeys are the {key, value} metadata entries Graph derives itself:
+// Unsynchronized from an object mapping's enabled flag, and OriginalJoiningProperty and
+// defaultSourceObjectMappings from the matching attributes (matchingPriority 1).
 var serverManagedMetadataKeys = map[string]struct{}{
 	"Unsynchronized":              {},
 	"OriginalJoiningProperty":     {},
 	"defaultSourceObjectMappings": {},
 }
 
-// requiredKey is the directory attribute property Graph sets itself: true on the attributes used to match objects
-// (matchingPriority 1 in the synchronization rules), and possibly false again when matching moves to another attribute.
+// requiredKey is the directory attribute property Graph sets from the matching attributes.
 const requiredKey = "required"
 
 var (
@@ -155,8 +151,8 @@ func schemaJSONSemanticallyEqual(a, b string) bool {
 // normaliseSchemaJSON decodes a schema collection and removes what Graph manages itself:
 //   - `version` properties, which Graph sets to a new value on every schema change;
 //   - OData annotations such as `@odata.type`;
-//   - the metadata entries in serverManagedMetadataKeys, which Graph derives from other parts of the schema;
-//   - `required` properties of directory attributes, which Graph sets from the attributes used to match objects.
+//   - the metadata entries in serverManagedMetadataKeys;
+//   - `required` properties, in both directions, because Graph sets them from the matching attributes.
 //
 // Array order is kept, because the order of expression parameters is significant.
 func normaliseSchemaJSON(value string) (any, error) {
@@ -193,7 +189,7 @@ func normaliseValue(value any) any {
 	}
 }
 
-// isServerManagedMetadataEntry reports whether an array item is a {"key", "value"} metadata entry Graph derives itself.
+// isServerManagedMetadataEntry reports whether an array item is a metadata entry in serverManagedMetadataKeys.
 func isServerManagedMetadataEntry(item any) bool {
 	entry, ok := item.(map[string]any)
 	if !ok || len(entry) != 2 {

@@ -87,8 +87,11 @@ func schemaKey(req *http.Request) (string, string, string) {
 }
 
 // applyServerManagedValues mirrors Graph, which sets a new version on every directory and the Unsynchronized object
-// mapping metadata from the mapping's enabled flag when it stores a schema.
+// mapping metadata from the mapping's enabled flag when it stores a schema, and the values it derives from the
+// matching attributes (see applyMatchingDerivedValues).
 func applyServerManagedValues(schema map[string]any, revision int) {
+	applyMatchingDerivedValues(schema)
+
 	version := fmt.Sprintf("Date:2026-01-01T00:00:%02d.0000000Z, ActivityId:00000000-0000-0000-0000-%012d", revision%60, revision)
 	directories, _ := schema["directories"].([]any)
 	for _, item := range directories {
@@ -113,6 +116,97 @@ func applyServerManagedValues(schema map[string]any, revision int) {
 		}
 	}
 	schema["version"] = version
+}
+
+// applyMatchingDerivedValues mirrors what Graph derives from the matching attributes (matchingPriority 1): the
+// OriginalJoiningProperty metadata, the OriginalJoiningProperty inside defaultSourceObjectMappings, and required,
+// which is true only on the matching source and target attributes.
+func applyMatchingDerivedValues(schema map[string]any) {
+	matching := map[string]map[string]bool{}
+	markMatching := func(directory, object, attribute string) {
+		key := directory + "/" + object
+		if matching[key] == nil {
+			matching[key] = map[string]bool{}
+		}
+		matching[key][attribute] = true
+	}
+
+	rules, _ := schema["synchronizationRules"].([]any)
+	for _, item := range rules {
+		rule, _ := item.(map[string]any)
+		sourceDirectory, _ := rule["sourceDirectoryName"].(string)
+		targetDirectory, _ := rule["targetDirectoryName"].(string)
+		defaultJoiningProperties := map[string]string{}
+		objectMappings, _ := rule["objectMappings"].([]any)
+		for _, mappingItem := range objectMappings {
+			mapping, _ := mappingItem.(map[string]any)
+			sourceObject, _ := mapping["sourceObjectName"].(string)
+			targetObject, _ := mapping["targetObjectName"].(string)
+			attributeMappings, _ := mapping["attributeMappings"].([]any)
+			for _, attributeItem := range attributeMappings {
+				attributeMapping, _ := attributeItem.(map[string]any)
+				if fmt.Sprint(attributeMapping["matchingPriority"]) != "1" {
+					continue
+				}
+				targetAttribute, _ := attributeMapping["targetAttributeName"].(string)
+				markMatching(targetDirectory, targetObject, targetAttribute)
+				setMetadataValue(mapping, "OriginalJoiningProperty", targetAttribute)
+				source, _ := attributeMapping["source"].(map[string]any)
+				if source["type"] == "Attribute" {
+					sourceAttribute, _ := source["name"].(string)
+					markMatching(sourceDirectory, sourceObject, sourceAttribute)
+					defaultJoiningProperties[sourceObject] = sourceAttribute
+				}
+			}
+		}
+		metadata, _ := rule["metadata"].([]any)
+		for _, entryItem := range metadata {
+			entry, _ := entryItem.(map[string]any)
+			if entry["key"] != "defaultSourceObjectMappings" {
+				continue
+			}
+			value, _ := entry["value"].(string)
+			var defaults []map[string]any
+			if err := json.Unmarshal([]byte(value), &defaults); err != nil {
+				continue
+			}
+			for _, defaultMapping := range defaults {
+				if property, ok := defaultJoiningProperties[fmt.Sprint(defaultMapping["TargetObjectName"])]; ok {
+					defaultMapping["OriginalJoiningProperty"] = property
+				}
+			}
+			encoded, _ := json.Marshal(defaults)
+			entry["value"] = string(encoded)
+		}
+	}
+
+	directories, _ := schema["directories"].([]any)
+	for _, item := range directories {
+		directory, _ := item.(map[string]any)
+		directoryName, _ := directory["name"].(string)
+		objects, _ := directory["objects"].([]any)
+		for _, objectItem := range objects {
+			object, _ := objectItem.(map[string]any)
+			objectName, _ := object["name"].(string)
+			attributes, _ := object["attributes"].([]any)
+			for _, attributeItem := range attributes {
+				attribute, _ := attributeItem.(map[string]any)
+				attributeName, _ := attribute["name"].(string)
+				attribute["required"] = matching[directoryName+"/"+objectName][attributeName]
+			}
+		}
+	}
+}
+
+// setMetadataValue sets the value of an existing {key, value} metadata entry.
+func setMetadataValue(holder map[string]any, key, value string) {
+	metadata, _ := holder["metadata"].([]any)
+	for _, entryItem := range metadata {
+		entry, _ := entryItem.(map[string]any)
+		if entry["key"] == key {
+			entry["value"] = value
+		}
+	}
 }
 
 // RegisterMocks registers HTTP responders for successful resource operations.
@@ -278,4 +372,11 @@ func (m *ServicePrincipalSynchronizationSchemaJsonMock) RemoveJob() {
 	mockState.Lock()
 	defer mockState.Unlock()
 	delete(mockState.schemas, ServicePrincipalID+"/"+JobID)
+}
+
+// StoredSchema returns a copy of the schema stored for the mock job, as Graph would return it.
+func (m *ServicePrincipalSynchronizationSchemaJsonMock) StoredSchema() map[string]any {
+	mockState.Lock()
+	defer mockState.Unlock()
+	return deepCopy(mockState.schemas[ServicePrincipalID+"/"+JobID])
 }
