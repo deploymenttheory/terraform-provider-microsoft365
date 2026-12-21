@@ -145,7 +145,7 @@ func (r *ServicePrincipalSynchronizationSchemaJsonResource) Schema(ctx context.C
 					"Each rule defines the source and target directories, object mappings, attribute mappings and scoping filters. " +
 					"The value is compared semantically: whitespace and property order are ignored, and so are the metadata entries that " +
 					"Microsoft Graph derives itself: `Unsynchronized` (from `enabled`), `OriginalJoiningProperty` (from the attribute with " +
-					"`matchingPriority` 1) and `defaultSourceObjectMappings`.",
+					"`matchingPriority` 1), also inside the `defaultSourceObjectMappings` JSON string.",
 				Required:   true,
 				CustomType: SchemaJSONType{},
 				Validators: []validator.String{
@@ -156,7 +156,8 @@ func (r *ServicePrincipalSynchronizationSchemaJsonResource) Schema(ctx context.C
 				MarkdownDescription: "The complete `directories` collection of the schema as a JSON array, for example from `jsonencode()` or `file()`. " +
 					"Each directory definition lists the objects and attributes that can take part in the synchronization rules. " +
 					"The value is compared semantically: whitespace and property order are ignored, and so are the `version` properties that " +
-					"Microsoft Graph updates on every schema change, and the attribute `required` properties it sets from the matching attributes.",
+					"Microsoft Graph updates on every schema change, and all attribute `required` properties, which Microsoft Graph sets from the " +
+					"matching attributes.",
 				Required:   true,
 				CustomType: SchemaJSONType{},
 				Validators: []validator.String{

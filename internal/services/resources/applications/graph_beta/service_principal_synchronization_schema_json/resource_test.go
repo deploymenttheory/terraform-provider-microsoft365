@@ -459,6 +459,34 @@ func TestUnitResourceServicePrincipalSynchronizationSchemaJson_10_ImportForbidde
 	})
 }
 
+// defaultJoiningProperty returns the OriginalJoiningProperty of a target object in the defaultSourceObjectMappings
+// rule metadata, or "" if there is none.
+func defaultJoiningProperty(schema map[string]any, targetObjectName string) string {
+	rules, _ := schema["synchronizationRules"].([]any)
+	for _, ruleItem := range rules {
+		rule, _ := ruleItem.(map[string]any)
+		metadata, _ := rule["metadata"].([]any)
+		for _, entryItem := range metadata {
+			entry, _ := entryItem.(map[string]any)
+			value, _ := entry["value"].(string)
+			if entry["key"] != "defaultSourceObjectMappings" {
+				continue
+			}
+			var defaults []map[string]any
+			if err := json.Unmarshal([]byte(value), &defaults); err != nil {
+				return ""
+			}
+			for _, mapping := range defaults {
+				if mapping["TargetObjectName"] == targetObjectName {
+					property, _ := mapping["OriginalJoiningProperty"].(string)
+					return property
+				}
+			}
+		}
+	}
+	return ""
+}
+
 // checkStoredMatchingValues asserts that the mock rewrote the values derived from the matching attributes.
 func checkStoredMatchingValues(mock *schemaMocks.ServicePrincipalSynchronizationSchemaJsonMock) resource.TestCheckFunc {
 	return func(_ *terraform.State) error {
@@ -478,12 +506,8 @@ func checkStoredMatchingValues(mock *schemaMocks.ServicePrincipalSynchronization
 		if joining != "externalId" {
 			return fmt.Errorf("expected Graph to set OriginalJoiningProperty to externalId, got %q", joining)
 		}
-		rules, _ := stored["synchronizationRules"].([]any)
-		rule, _ := rules[0].(map[string]any)
-		ruleMetadata, _ := rule["metadata"].([]any)
-		entry, _ := ruleMetadata[0].(map[string]any)
-		if value, _ := entry["value"].(string); !regexp.MustCompile(`"OriginalJoiningProperty":"objectId","TargetObjectName":"User"`).MatchString(value) {
-			return fmt.Errorf("expected Graph to set the User default OriginalJoiningProperty to objectId, got %q", value)
+		if got := defaultJoiningProperty(stored, "User"); got != "objectId" {
+			return fmt.Errorf("expected Graph to set the User default OriginalJoiningProperty to objectId, got %q", got)
 		}
 		required := map[string]any{}
 		directories, _ := stored["directories"].([]any)

@@ -87,8 +87,8 @@ func schemaKey(req *http.Request) (string, string, string) {
 }
 
 // applyServerManagedValues mirrors Graph, which sets a new version on every directory and the Unsynchronized object
-// mapping metadata from the mapping's enabled flag when it stores a schema, and the values it derives from the
-// matching attributes (see applyMatchingDerivedValues).
+// mapping metadata from the mapping's enabled flag when it stores a schema, and approximates the values it derives from
+// the matching attributes (see applyMatchingDerivedValues).
 func applyServerManagedValues(schema map[string]any, revision int) {
 	applyMatchingDerivedValues(schema)
 
@@ -118,9 +118,9 @@ func applyServerManagedValues(schema map[string]any, revision int) {
 	schema["version"] = version
 }
 
-// applyMatchingDerivedValues mirrors what Graph derives from the matching attributes (matchingPriority 1): the
-// OriginalJoiningProperty metadata, the OriginalJoiningProperty inside defaultSourceObjectMappings, and required,
-// which is true only on the matching source and target attributes.
+// applyMatchingDerivedValues approximates, from one observed Graph response, what Graph derives from the matching
+// attributes (matchingPriority 1): the OriginalJoiningProperty metadata, the OriginalJoiningProperty inside
+// defaultSourceObjectMappings, and required, set here to true only on the matching source and target attributes.
 func applyMatchingDerivedValues(schema map[string]any) {
 	matching := map[string]map[string]bool{}
 	markMatching := func(directory, object, attribute string) {
