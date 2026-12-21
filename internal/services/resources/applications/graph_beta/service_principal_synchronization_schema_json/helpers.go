@@ -18,8 +18,21 @@ import (
 	"github.com/microsoftgraph/msgraph-beta-sdk-go/serviceprincipals"
 )
 
-// unsynchronizedMetadataKey is the object mapping metadata entry Graph sets from the mapping's enabled flag.
-const unsynchronizedMetadataKey = "Unsynchronized"
+// serverManagedMetadataKeys are the metadata entries ({"key": ..., "value": ...}) that Graph derives itself when it
+// stores a schema, so their values are not compared:
+//   - Unsynchronized: set on an object mapping from the mapping's enabled flag;
+//   - OriginalJoiningProperty: set on an object mapping from the target attribute with matchingPriority 1;
+//   - defaultSourceObjectMappings: set on a synchronization rule; its JSON string value contains the
+//     OriginalJoiningProperty of each default object mapping.
+var serverManagedMetadataKeys = map[string]struct{}{
+	"Unsynchronized":              {},
+	"OriginalJoiningProperty":     {},
+	"defaultSourceObjectMappings": {},
+}
+
+// requiredKey is the directory attribute property Graph sets itself: true on the attributes used to match objects
+// (matchingPriority 1 in the synchronization rules), and possibly false again when matching moves to another attribute.
+const requiredKey = "required"
 
 var (
 	errValueMustBeKnown        = errors.New("value must be known")
@@ -142,7 +155,8 @@ func schemaJSONSemanticallyEqual(a, b string) bool {
 // normaliseSchemaJSON decodes a schema collection and removes what Graph manages itself:
 //   - `version` properties, which Graph sets to a new value on every schema change;
 //   - OData annotations such as `@odata.type`;
-//   - `Unsynchronized` metadata entries, which Graph derives from an object mapping's `enabled` flag.
+//   - the metadata entries in serverManagedMetadataKeys, which Graph derives from other parts of the schema;
+//   - `required` properties of directory attributes, which Graph sets from the attributes used to match objects.
 //
 // Array order is kept, because the order of expression parameters is significant.
 func normaliseSchemaJSON(value string) (any, error) {
@@ -159,7 +173,7 @@ func normaliseValue(value any) any {
 	case map[string]any:
 		normalised := make(map[string]any, len(typed))
 		for key, nested := range typed {
-			if key == "version" || strings.HasPrefix(key, "@odata.") {
+			if key == "version" || key == requiredKey || strings.HasPrefix(key, "@odata.") {
 				continue
 			}
 			normalised[key] = normaliseValue(nested)
@@ -168,10 +182,8 @@ func normaliseValue(value any) any {
 	case []any:
 		normalised := make([]any, 0, len(typed))
 		for _, item := range typed {
-			if entry, ok := item.(map[string]any); ok && entry["key"] == unsynchronizedMetadataKey && len(entry) == 2 {
-				if _, hasValue := entry["value"]; hasValue {
-					continue
-				}
+			if isServerManagedMetadataEntry(item) {
+				continue
 			}
 			normalised = append(normalised, normaliseValue(item))
 		}
@@ -179,6 +191,23 @@ func normaliseValue(value any) any {
 	default:
 		return value
 	}
+}
+
+// isServerManagedMetadataEntry reports whether an array item is a {"key", "value"} metadata entry Graph derives itself.
+func isServerManagedMetadataEntry(item any) bool {
+	entry, ok := item.(map[string]any)
+	if !ok || len(entry) != 2 {
+		return false
+	}
+	if _, hasValue := entry["value"]; !hasValue {
+		return false
+	}
+	key, ok := entry["key"].(string)
+	if !ok {
+		return false
+	}
+	_, managed := serverManagedMetadataKeys[key]
+	return managed
 }
 
 // decodeJSON decodes JSON keeping numbers as json.Number so large or decimal values round-trip unchanged.
