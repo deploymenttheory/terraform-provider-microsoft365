@@ -75,6 +75,30 @@ func TestSchemaJSONSemanticallyEqual(t *testing.T) {
 			want:  false,
 		},
 		{
+			name:  "array of strings",
+			prior: `[{"supportedApis":["a","b"]}]`,
+			got:   `[{"supportedApis":["a","c"]}]`,
+			want:  false,
+		},
+		{
+			name:  "defaultSourceObjectMappings value that is not a string",
+			prior: `[{"key":"defaultSourceObjectMappings","value":null}]`,
+			got:   `[{"key":"defaultSourceObjectMappings","value":null}]`,
+			want:  true,
+		},
+		{
+			name:  "defaultSourceObjectMappings value that is not JSON",
+			prior: `[{"key":"defaultSourceObjectMappings","value":"a"}]`,
+			got:   `[{"key":"defaultSourceObjectMappings","value":"b"}]`,
+			want:  false,
+		},
+		{
+			name:  "defaultSourceObjectMappings value that is not a JSON array",
+			prior: `[{"key":"defaultSourceObjectMappings","value":"{\"OriginalJoiningProperty\":\"a\"}"}]`,
+			got:   `[{"key":"defaultSourceObjectMappings","value":"{\"OriginalJoiningProperty\":\"b\"}"}]`,
+			want:  false,
+		},
+		{
 			name:  "invalid JSON",
 			prior: `[`,
 			got:   `[`,
