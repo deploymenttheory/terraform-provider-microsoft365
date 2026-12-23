@@ -18,8 +18,24 @@ import (
 	"github.com/microsoftgraph/msgraph-beta-sdk-go/serviceprincipals"
 )
 
-// unsynchronizedMetadataKey is the object mapping metadata entry Graph sets from the mapping's enabled flag.
-const unsynchronizedMetadataKey = "Unsynchronized"
+// serverManagedMetadataKeys are the {key, value} metadata entries Graph derives itself: Unsynchronized from an
+// object mapping's enabled flag, and OriginalJoiningProperty from the matching attribute (matchingPriority 1).
+var serverManagedMetadataKeys = map[string]struct{}{
+	"Unsynchronized":           {},
+	originalJoiningPropertyKey: {},
+}
+
+const (
+	originalJoiningPropertyKey = "OriginalJoiningProperty"
+
+	// defaultSourceObjectMappingsKey is a rule metadata entry whose value is a JSON string. Graph sets the
+	// OriginalJoiningProperty of its elements from the matching attributes; the rest is compared.
+	defaultSourceObjectMappingsKey = "defaultSourceObjectMappings"
+)
+
+// requiredKey is the directory attribute property Graph sets from the matching attributes. All `required`
+// differences are ignored, because the matching attributes are not known when one collection is compared.
+const requiredKey = "required"
 
 var (
 	errValueMustBeKnown        = errors.New("value must be known")
@@ -142,7 +158,8 @@ func schemaJSONSemanticallyEqual(a, b string) bool {
 // normaliseSchemaJSON decodes a schema collection and removes what Graph manages itself:
 //   - `version` properties, which Graph sets to a new value on every schema change;
 //   - OData annotations such as `@odata.type`;
-//   - `Unsynchronized` metadata entries, which Graph derives from an object mapping's `enabled` flag.
+//   - the metadata entries in serverManagedMetadataKeys, and OriginalJoiningProperty inside defaultSourceObjectMappings;
+//   - `required` properties (see requiredKey).
 //
 // Array order is kept, because the order of expression parameters is significant.
 func normaliseSchemaJSON(value string) (any, error) {
@@ -159,7 +176,7 @@ func normaliseValue(value any) any {
 	case map[string]any:
 		normalised := make(map[string]any, len(typed))
 		for key, nested := range typed {
-			if key == "version" || strings.HasPrefix(key, "@odata.") {
+			if key == "version" || key == requiredKey || strings.HasPrefix(key, "@odata.") {
 				continue
 			}
 			normalised[key] = normaliseValue(nested)
@@ -168,8 +185,12 @@ func normaliseValue(value any) any {
 	case []any:
 		normalised := make([]any, 0, len(typed))
 		for _, item := range typed {
-			if entry, ok := item.(map[string]any); ok && entry["key"] == unsynchronizedMetadataKey && len(entry) == 2 {
-				if _, hasValue := entry["value"]; hasValue {
+			if key, entryValue, ok := metadataEntry(item); ok {
+				if _, managed := serverManagedMetadataKeys[key]; managed {
+					continue
+				}
+				if key == defaultSourceObjectMappingsKey {
+					normalised = append(normalised, map[string]any{"key": key, "value": normaliseDefaultSourceObjectMappings(entryValue)})
 					continue
 				}
 			}
@@ -179,6 +200,49 @@ func normaliseValue(value any) any {
 	default:
 		return value
 	}
+}
+
+// metadataEntry returns the key and value of a {key, value} metadata entry. OData annotations are not counted.
+func metadataEntry(item any) (string, any, bool) {
+	entry, ok := item.(map[string]any)
+	if !ok {
+		return "", nil, false
+	}
+	properties := 0
+	for property := range entry {
+		if !strings.HasPrefix(property, "@odata.") {
+			properties++
+		}
+	}
+	key, isString := entry["key"].(string)
+	value, hasValue := entry["value"]
+	if properties != 2 || !isString || !hasValue {
+		return "", nil, false
+	}
+	return key, value, true
+}
+
+// normaliseDefaultSourceObjectMappings decodes the defaultSourceObjectMappings JSON string and removes the
+// OriginalJoiningProperty of its elements. A value that is not a JSON string is returned unchanged.
+func normaliseDefaultSourceObjectMappings(value any) any {
+	content, ok := value.(string)
+	if !ok {
+		return value
+	}
+	decoded, err := decodeJSON([]byte(content))
+	if err != nil {
+		return value
+	}
+	elements, ok := decoded.([]any)
+	if !ok {
+		return decoded
+	}
+	for _, element := range elements {
+		if mapping, ok := element.(map[string]any); ok {
+			delete(mapping, originalJoiningPropertyKey)
+		}
+	}
+	return elements
 }
 
 // decodeJSON decodes JSON keeping numbers as json.Number so large or decimal values round-trip unchanged.

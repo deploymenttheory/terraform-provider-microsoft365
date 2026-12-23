@@ -137,10 +137,10 @@ resource "microsoft365_graph_beta_applications_service_principal_synchronization
 
 ### Required
 
-- `directories_json` (String) The complete `directories` collection of the schema as a JSON array, for example from `jsonencode()` or `file()`. Each directory definition lists the objects and attributes that can take part in the synchronization rules. The value is compared semantically: whitespace and property order are ignored, and so are the `version` properties that Microsoft Graph updates on every schema change.
+- `directories_json` (String) The complete `directories` collection of the schema as a JSON array, for example from `jsonencode()` or `file()`. Each directory definition lists the objects and attributes that can take part in the synchronization rules. The value is compared semantically: whitespace and property order are ignored, and so are the `version` properties that Microsoft Graph updates on every schema change, and all attribute `required` properties, which Microsoft Graph sets from the matching attributes.
 - `job_id` (String) The ID of the synchronization job whose schema is managed, for example `scim.{tenantId}.{appId}`. Changing it replaces the resource.
 - `service_principal_id` (String) The object ID of the service principal that owns the synchronization job. Changing it replaces the resource.
-- `synchronization_rules_json` (String) The complete `synchronizationRules` collection of the schema as a JSON array, for example from `jsonencode()` or `file()`. Each rule defines the source and target directories, object mappings, attribute mappings and scoping filters. The value is compared semantically: whitespace and property order are ignored, and so are the `Unsynchronized` object mapping metadata entries that Microsoft Graph derives from `enabled`.
+- `synchronization_rules_json` (String) The complete `synchronizationRules` collection of the schema as a JSON array, for example from `jsonencode()` or `file()`. Each rule defines the source and target directories, object mappings, attribute mappings and scoping filters. The value is compared semantically: whitespace and property order are ignored, and so are the metadata entries that Microsoft Graph derives itself: `Unsynchronized` (from `enabled`), `OriginalJoiningProperty` (from the attribute with `matchingPriority` 1), also inside the `defaultSourceObjectMappings` JSON string.
 
 ### Optional
 
@@ -176,7 +176,7 @@ Optional:
 ### Semantic Comparison
 
 - The JSON values are compared semantically. Whitespace and property order are ignored.
-- Microsoft Graph changes every directory `version` on each schema change and sets the `Unsynchronized` object mapping metadata from the mapping's `enabled` flag. These values are ignored, so they never cause drift.
+- Microsoft Graph sets some values itself: every directory `version` on each schema change, the `Unsynchronized` metadata from `enabled`, and, from the matching attributes (`matchingPriority` 1), the `OriginalJoiningProperty` metadata (also inside `defaultSourceObjectMappings`) and the attribute `required` property. These values are ignored, so they never cause drift. All `required` differences are ignored: a change made outside Terraform is not detected, and neither is a configured value that Microsoft Graph does not keep.
 - Array order is significant, because the order of expression parameters matters.
 - Changing only the formatting of the JSON plans a one-time update that sends the same schema again.
 

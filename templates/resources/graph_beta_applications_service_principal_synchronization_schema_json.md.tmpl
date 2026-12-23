@@ -61,7 +61,7 @@ The following client `application` permissions are needed in order to use this {
 ### Semantic Comparison
 
 - The JSON values are compared semantically. Whitespace and property order are ignored.
-- Microsoft Graph changes every directory `version` on each schema change and sets the `Unsynchronized` object mapping metadata from the mapping's `enabled` flag. These values are ignored, so they never cause drift.
+- Microsoft Graph sets some values itself: every directory `version` on each schema change, the `Unsynchronized` metadata from `enabled`, and, from the matching attributes (`matchingPriority` 1), the `OriginalJoiningProperty` metadata (also inside `defaultSourceObjectMappings`) and the attribute `required` property. These values are ignored, so they never cause drift. All `required` differences are ignored: a change made outside Terraform is not detected, and neither is a configured value that Microsoft Graph does not keep.
 - Array order is significant, because the order of expression parameters matters.
 - Changing only the formatting of the JSON plans a one-time update that sends the same schema again.
 
