@@ -23,7 +23,7 @@ require (
 	github.com/microsoft/kiota-http-go v1.7.2
 	github.com/microsoft/kiota-serialization-json-go v1.1.7
 	github.com/microsoftgraph/msgraph-beta-sdk-go v0.171.0
-	github.com/microsoftgraph/msgraph-sdk-go v1.108.0
+	github.com/microsoftgraph/msgraph-sdk-go v1.109.0
 	github.com/microsoftgraph/msgraph-sdk-go-core v1.4.1
 	github.com/sassoftware/relic/v8 v8.3.1
 	github.com/stretchr/testify v1.12.1
