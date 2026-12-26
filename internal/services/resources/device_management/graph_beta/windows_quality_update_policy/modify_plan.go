@@ -22,6 +22,9 @@ func (r *WindowsQualityUpdatePolicyResource) ModifyPlan(ctx context.Context, req
 // The attribute is only Computed to satisfy Terraform core (see approval_settings in the schema);
 // Graph returns null for it on manual approvals, so an unknown value would only churn the set
 // elements of manual entries in every plan that changes anything else.
+//
+// It acts only on an unknown plan value: when approval_settings is omitted altogether the config
+// value is null too, but the plan then carries the prior state, which must be kept as it is.
 type nullWhenNotConfiguredInt32 struct{}
 
 func (nullWhenNotConfiguredInt32) Description(_ context.Context) string {
@@ -33,7 +36,7 @@ func (m nullWhenNotConfiguredInt32) MarkdownDescription(ctx context.Context) str
 }
 
 func (nullWhenNotConfiguredInt32) PlanModifyInt32(_ context.Context, req planmodifier.Int32Request, resp *planmodifier.Int32Response) {
-	if req.ConfigValue.IsNull() {
+	if req.ConfigValue.IsNull() && req.PlanValue.IsUnknown() {
 		resp.PlanValue = types.Int32Null()
 	}
 }
