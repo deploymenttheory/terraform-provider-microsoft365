@@ -18,3 +18,8 @@ resource "microsoft365_graph_beta_applications_on_premises_connector_group_assig
   application_id     = "11111111-1111-1111-1111-111111111111"
   connector_group_id = data.microsoft365_graph_beta_applications_on_premises_connector_group.default.id
 }
+
+output "default_connector_group_id" {
+  description = "The ID of the tenant default connector group"
+  value       = data.microsoft365_graph_beta_applications_on_premises_connector_group.default.id
+}

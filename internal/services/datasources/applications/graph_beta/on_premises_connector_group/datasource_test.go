@@ -18,6 +18,7 @@ const (
 	connectorGroupsURL = "https://graph.microsoft.com/beta/onPremisesPublishingProfiles/applicationProxy/connectorGroups"
 	connectorGroupID   = "11111111-1111-1111-1111-111111111111"
 	defaultGroupID     = "22222222-2222-2222-2222-222222222222"
+	missingGroupID     = "99999999-9999-9999-9999-999999999999"
 )
 
 func loadConfig(t *testing.T, filename string) string {
@@ -47,6 +48,8 @@ func setupMocks(t *testing.T) *mocks.RequestCapture {
 		httpmock.RegisterResponder("GET", url,
 			httpmock.NewStringResponder(200, response).HeaderSet(http.Header{"Content-Type": []string{"application/json"}}))
 	}
+	httpmock.RegisterResponder("GET", connectorGroupsURL+"/"+missingGroupID,
+		httpmock.NewStringResponder(404, `{"error":{"code":"ResourceNotFound","message":"Resource not found"}}`))
 	return mocks.CaptureGraphRequests(t)
 }
 
@@ -86,6 +89,8 @@ func TestUnitDatasourceOnPremisesConnectorGroup_02_Errors(t *testing.T) {
 	}{
 		{name: "name_not_found", expected: `no connector group found`},
 		{name: "name_duplicate", expected: `found 2 connector groups`},
+		{name: "id_not_found", expected: `Not Found - 404`},
+		{name: "invalid_id_and_name", expected: `Invalid Attribute Combination`},
 		{name: "invalid_no_lookup", expected: `Invalid Attribute Combination`},
 		{name: "invalid_multiple_lookups", expected: `Invalid Attribute Combination`},
 		{name: "invalid_is_default_false", expected: `Invalid Attribute Value`},
@@ -103,4 +108,16 @@ func TestUnitDatasourceOnPremisesConnectorGroup_02_Errors(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestUnitDatasourceOnPremisesConnectorGroup_03_NoDefault(t *testing.T) {
+	setupMocks(t)
+	httpmock.RegisterResponder("GET", connectorGroupsURL, httpmock.NewJsonResponderOrPanic(200, map[string]any{"value": []any{}}))
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			Config:      loadConfig(t, "unit/default.tf"),
+			ExpectError: regexp.MustCompile(`no connector group found with is_default = true`),
+		}},
+	})
 }

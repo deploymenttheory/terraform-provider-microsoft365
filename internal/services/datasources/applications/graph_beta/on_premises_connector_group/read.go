@@ -39,7 +39,8 @@ import (
 //   - GET /onPremisesPublishingProfiles/applicationProxy/connectorGroups (name and is_default lookups)
 //
 // Reference: https://learn.microsoft.com/en-us/graph/api/connectorgroup-list?view=graph-rest-beta
-// Note: Learn does not document $filter support for connectorGroups, so the collection is filtered by the provider
+// Note: The collection is filtered by the provider so that names match exactly and duplicates are detected; which $filter
+// expressions this beta endpoint accepts is not verified
 func (d *OnPremisesConnectorGroupDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var object OnPremisesConnectorGroupDataSourceModel
 
