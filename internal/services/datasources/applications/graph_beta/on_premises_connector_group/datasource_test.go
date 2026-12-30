@@ -88,7 +88,7 @@ func TestUnitDatasourceOnPremisesConnectorGroup_02_Errors(t *testing.T) {
 		name, expected string
 	}{
 		{name: "name_not_found", expected: `no connector group found`},
-		{name: "name_duplicate", expected: `found 2 connector groups`},
+		{name: "name_duplicate", expected: `more than one connector group found`},
 		{name: "id_not_found", expected: `Not Found - 404`},
 		{name: "invalid_id_and_name", expected: `Invalid Attribute Combination`},
 		{name: "invalid_no_lookup", expected: `Invalid Attribute Combination`},

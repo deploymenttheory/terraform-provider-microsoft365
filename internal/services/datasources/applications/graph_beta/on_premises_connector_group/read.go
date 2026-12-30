@@ -19,6 +19,7 @@ package graphBetaApplicationsOnPremisesConnectorGroup
 
 import (
 	"context"
+	stderrors "errors"
 	"fmt"
 	"time"
 
@@ -29,6 +30,11 @@ import (
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/crud"
 	customrequests "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/custom_requests"
 	errors "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/errors/kiota"
+)
+
+var (
+	errConnectorGroupNotFound  = stderrors.New("no connector group found")
+	errMultipleConnectorGroups = stderrors.New("more than one connector group found, use id to select one")
 )
 
 // Read handles the Read operation for the connector group data source.
@@ -130,12 +136,12 @@ func selectConnectorGroup(connectorGroups []connectorGroupResponse, config *OnPr
 	switch len(found) {
 	case 0:
 		if config.Name.IsNull() {
-			return nil, fmt.Errorf("no connector group found with %s, check that Application Proxy is enabled for the tenant", criteria)
+			return nil, fmt.Errorf("%w with %s, check that Application Proxy is enabled for the tenant", errConnectorGroupNotFound, criteria)
 		}
-		return nil, fmt.Errorf("no connector group found with %s", criteria)
+		return nil, fmt.Errorf("%w with %s", errConnectorGroupNotFound, criteria)
 	case 1:
 		return found[0], nil
 	default:
-		return nil, fmt.Errorf("found %d connector groups with %s, use id to select one", len(found), criteria)
+		return nil, fmt.Errorf("%w: %d groups have %s", errMultipleConnectorGroups, len(found), criteria)
 	}
 }
