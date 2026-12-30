@@ -1,0 +1,8 @@
+{
+  "@odata.context": "https://graph.microsoft.com/beta/$metadata#onPremisesPublishingProfiles('applicationProxy')/connectorGroups/$entity",
+  "id": "11111111-1111-1111-1111-111111111111",
+  "name": "unit-test-connector-group",
+  "connectorGroupType": "applicationProxy",
+  "isDefault": false,
+  "region": "nam"
+}

@@ -1,0 +1,23 @@
+package graphBetaApplicationsOnPremisesConnectorGroup
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/convert"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
+)
+
+// MapRemoteStateToDataSource maps the connector group to the data source model. A configured id is kept as written,
+// because Terraform rejects a data source result that changes a configured value, including its letter case.
+func MapRemoteStateToDataSource(ctx context.Context, data *OnPremisesConnectorGroupDataSourceModel, remoteResource *connectorGroupResponse) {
+	if data.ID.IsNull() {
+		data.ID = convert.GraphToFrameworkString(remoteResource.ID)
+	}
+	data.Name = convert.GraphToFrameworkString(remoteResource.Name)
+	data.IsDefault = convert.GraphToFrameworkBool(remoteResource.IsDefault)
+	data.Region = convert.GraphToFrameworkString(remoteResource.Region)
+	data.ConnectorGroupType = convert.GraphToFrameworkString(remoteResource.ConnectorGroupType)
+
+	tflog.Debug(ctx, fmt.Sprintf("Finished mapping data source %s with id %s", DataSourceName, data.ID.ValueString()))
+}
