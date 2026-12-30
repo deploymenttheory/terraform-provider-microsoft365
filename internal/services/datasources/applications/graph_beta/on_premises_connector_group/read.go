@@ -129,6 +129,9 @@ func selectConnectorGroup(connectorGroups []connectorGroupResponse, config *OnPr
 
 	switch len(found) {
 	case 0:
+		if config.Name.IsNull() {
+			return nil, fmt.Errorf("no connector group found with %s, check that Application Proxy is enabled for the tenant", criteria)
+		}
 		return nil, fmt.Errorf("no connector group found with %s", criteria)
 	case 1:
 		return found[0], nil
