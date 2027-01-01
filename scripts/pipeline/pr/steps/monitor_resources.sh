@@ -66,13 +66,44 @@ sample_resources() {
   sample_cgroups
 }
 
-kernel_oom_evidence() {
-  printf '\n[KERNEL OOM EVIDENCE]\n'
+# Print "<cgroup> <oom_kill>" for the command's cgroup and its ancestors.
+oom_kill_counts() {
+  local directory="$cgroup_dir" count
+  while [[ "$directory" == /sys/fs/cgroup* ]]; do
+    if [[ -r "$directory/memory.events" ]]; then
+      count=$(awk '$1 == "oom_kill" {print $2}' "$directory/memory.events" 2>/dev/null)
+      [[ -n "$count" ]] && printf '%s %s\n' "$directory" "$count"
+    fi
+    [[ "$directory" == /sys/fs/cgroup ]] && break
+    directory="${directory%/*}"
+  done
+}
+oom_baseline=$(oom_kill_counts)
+
+# Report whether the kernel OOM-killed anything while the command ran. The
+# counters are cumulative, so compare them with the values at startup.
+kernel_oom_check() {
+  printf '\n[KERNEL OOM CHECK]\n'
+  local current directory count before increased=''
+  current=$(oom_kill_counts)
+  if [[ -z "$current" ]]; then
+    echo 'memory.events is unavailable; OOM kills cannot be checked.'
+  else
+    while read -r directory count; do
+      before=$(awk -v d="$directory" '$1 == d {print $2}' <<< "$oom_baseline")
+      if (( count > ${before:-0} )); then
+        increased+="  $directory: oom_kill ${before:-0} -> $count"$'\n'
+      fi
+    done <<< "$current"
+    if [[ -n "$increased" ]]; then
+      printf 'OOM kill recorded while the command ran:\n%s' "$increased"
+    else
+      echo 'No OOM kill recorded while the command ran (memory.events oom_kill unchanged).'
+    fi
+  fi
   local kernel_log
   if kernel_log=$(dmesg --ctime 2>/dev/null); then
     printf '%s\n' "$kernel_log" | grep -Ei 'out of memory|oom-kill|killed process|memory cgroup out of memory' | tail -n 20 || true
-  else
-    echo 'Kernel log unavailable to this user; inspect memory.events oom/oom_kill counters above.'
   fi
 }
 
@@ -101,7 +132,7 @@ cleanup() {
     kill "$monitor_pid" 2>/dev/null || true
     wait "$monitor_pid" 2>/dev/null || true
   fi
-  { sample_resources; kernel_oom_evidence; } 2>&1 | tee -a "$report_dir/resources.log"
+  { sample_resources; kernel_oom_check; } 2>&1 | tee -a "$report_dir/resources.log"
   if [[ -f "$report_dir/time.log" ]]; then
     cat "$report_dir/time.log"
   fi
