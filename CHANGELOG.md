@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.9.0](https://github.com/deploymenttheory/terraform-provider-microsoft365/compare/v1.8.0...v1.9.0) (2027-01-01)
+
+
+### Features
+
+* added microsoft365_teams_admin_api_microsoft_teams_teams_app_permission_polic ([#5120](https://github.com/deploymenttheory/terraform-provider-microsoft365/issues/5120)) ([f45aefa](https://github.com/deploymenttheory/terraform-provider-microsoft365/commit/f45aefa9dcd3ba36048a79ba8632100087e3f174))
+* **applications:** add on-premises connector group data source ([#5466](https://github.com/deploymenttheory/terraform-provider-microsoft365/issues/5466)) ([63da1ef](https://github.com/deploymenttheory/terraform-provider-microsoft365/commit/63da1ef07fd538ceeba422765cfad9031ed5d292))
+* **applications:** add on-premises default connector group resource ([#5468](https://github.com/deploymenttheory/terraform-provider-microsoft365/issues/5468)) ([4a8c99e](https://github.com/deploymenttheory/terraform-provider-microsoft365/commit/4a8c99e9ca79224f1656ca132f5d2fb720993cfa))
+* **network:** add Global Secure Access with Microsoft Edge settings resource ([#5039](https://github.com/deploymenttheory/terraform-provider-microsoft365/issues/5039)) ([0ecad60](https://github.com/deploymenttheory/terraform-provider-microsoft365/commit/0ecad6055968e4de0f07fe7c4561d66d7a9ef133))
+* **teams:** add five standalone policy resources ([#5125](https://github.com/deploymenttheory/terraform-provider-microsoft365/issues/5125)) ([f2cef12](https://github.com/deploymenttheory/terraform-provider-microsoft365/commit/f2cef128083f51272ce99e7c6db01ce0328d2b97))
+* **teams:** add messaging, shifts and media connectivity policies and remove legacy PowerShell resources ([#5124](https://github.com/deploymenttheory/terraform-provider-microsoft365/issues/5124)) ([1d67794](https://github.com/deploymenttheory/terraform-provider-microsoft365/commit/1d67794e5644388ae0d65bd3c4a529c49ab79a37))
+
+
+### Bug Fixes
+
+* **ci:** report an explicit OOM verdict in the resource monitor ([#5470](https://github.com/deploymenttheory/terraform-provider-microsoft365/issues/5470)) ([ba2d135](https://github.com/deploymenttheory/terraform-provider-microsoft365/commit/ba2d135cade44a43618965a9317af205a77949ba))
+* **ci:** use a preinstalled Terraform CLI in bi-weekly tests ([#5469](https://github.com/deploymenttheory/terraform-provider-microsoft365/issues/5469)) ([648aed7](https://github.com/deploymenttheory/terraform-provider-microsoft365/commit/648aed79a0979d9388a89c9ef8e031fb88371cec))
+* **device-management:** handle Graph template defaults in settings state ([#5121](https://github.com/deploymenttheory/terraform-provider-microsoft365/issues/5121)) ([648f456](https://github.com/deploymenttheory/terraform-provider-microsoft365/commit/648f456f4a8c577887f9aa0526aae25c21dfe1d2))
+* **synchronization_schema_json:** ignore values Graph rewrites when the matching attributes change ([#5162](https://github.com/deploymenttheory/terraform-provider-microsoft365/issues/5162)) ([30f06e3](https://github.com/deploymenttheory/terraform-provider-microsoft365/commit/30f06e3ed9671bc3e74a84fcce9a3cadbeccf72b))
+* **winget_app:** repair updates and share Store manifest lookup ([#5123](https://github.com/deploymenttheory/terraform-provider-microsoft365/issues/5123)) ([ff0c2db](https://github.com/deploymenttheory/terraform-provider-microsoft365/commit/ff0c2db00a0c2b0387c441ac340a4cf99fb95c88))
+
 ## [1.8.0](https://github.com/deploymenttheory/terraform-provider-microsoft365/compare/v1.7.0...v1.8.0) (2026-12-08)
 
 
