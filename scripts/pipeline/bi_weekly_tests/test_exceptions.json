@@ -42,6 +42,10 @@
           "names": ["TestAccResourceConnectorGroupAssignment_01_Minimal"]
         },
         {
+          "package": "./internal/services/resources/applications/graph_beta/on_premises_default_connector_group",
+          "names": ["TestAccResourceDefaultConnectorGroup_01_Adopt"]
+        },
+        {
           "package": "./internal/services/resources/applications/graph_beta/on_premises_ip_application_segment",
           "names": [
             "TestAccResourceIpApplicationSegment_01_Minimal",

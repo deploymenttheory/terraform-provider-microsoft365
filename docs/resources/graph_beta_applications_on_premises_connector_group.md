@@ -3,12 +3,12 @@ page_title: "microsoft365_graph_beta_applications_on_premises_connector_group Re
 subcategory: "Applications"
 
 description: |-
-  Manages a Microsoft Entra Application Proxy connector group using the Microsoft Graph beta /onPremisesPublishingProfiles/applicationProxy/connectorGroups endpoint. New connector groups are managed normally and are deleted from Microsoft Graph when the Terraform resource is destroyed. If the tenant default connector group (is_default = true) is imported, destroy removes it from Terraform state only and leaves the remote default connector group in place because it is system-managed by Microsoft Graph. The region value is preserved from the API response, including observed values such as japan that are not currently listed in Microsoft Graph beta metadata.
+  Manages a Microsoft Entra Application Proxy connector group using the Microsoft Graph beta /onPremisesPublishingProfiles/applicationProxy/connectorGroups endpoint. New connector groups are managed normally and are deleted from Microsoft Graph when the Terraform resource is destroyed. Use microsoft365_graph_beta_applications_on_premises_default_connector_group for the tenant default connector group. Importing the default into this resource is deprecated and shows a warning; destroy then removes it from Terraform state only. The region value is preserved from the API response, including observed values such as japan that are not currently listed in Microsoft Graph beta metadata.
 ---
 
 # microsoft365_graph_beta_applications_on_premises_connector_group (Resource)
 
-Manages a Microsoft Entra Application Proxy connector group using the Microsoft Graph beta `/onPremisesPublishingProfiles/applicationProxy/connectorGroups` endpoint. New connector groups are managed normally and are deleted from Microsoft Graph when the Terraform resource is destroyed. If the tenant default connector group (`is_default = true`) is imported, destroy removes it from Terraform state only and leaves the remote default connector group in place because it is system-managed by Microsoft Graph. The `region` value is preserved from the API response, including observed values such as `japan` that are not currently listed in Microsoft Graph beta metadata.
+Manages a Microsoft Entra Application Proxy connector group using the Microsoft Graph beta `/onPremisesPublishingProfiles/applicationProxy/connectorGroups` endpoint. New connector groups are managed normally and are deleted from Microsoft Graph when the Terraform resource is destroyed. Use `microsoft365_graph_beta_applications_on_premises_default_connector_group` for the tenant default connector group. Importing the default into this resource is deprecated and shows a warning; destroy then removes it from Terraform state only. The `region` value is preserved from the API response, including observed values such as `japan` that are not currently listed in Microsoft Graph beta metadata.
 
 ## Microsoft Documentation
 
@@ -46,7 +46,22 @@ Direct API verification on 2026-07-05 also observed:
 
 Microsoft Graph only allows `region` to be changed while no connectors or applications are assigned to the connector group.
 
-The tenant default connector group is returned with `isDefault = true`. Because that connector group is system-managed, this provider does not attempt to delete it. If the default connector group is imported into this resource and later destroyed, Terraform removes it from state only and leaves the remote default connector group in place.
+Use `microsoft365_graph_beta_applications_on_premises_default_connector_group` to manage the tenant default connector group (`isDefault = true`). Importing the default into this resource is deprecated: every read shows a warning, and destroy removes it from Terraform state only without deleting it.
+
+To migrate, stop managing the default with this resource, then add the new resource, which adopts the default without an import:
+
+```terraform
+removed {
+  from = microsoft365_graph_beta_applications_on_premises_connector_group.default
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+resource "microsoft365_graph_beta_applications_on_premises_default_connector_group" "default" {
+}
+```
 
 ## Example Usage
 

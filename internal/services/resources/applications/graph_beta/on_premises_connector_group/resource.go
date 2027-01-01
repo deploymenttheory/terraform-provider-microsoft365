@@ -80,7 +80,7 @@ func (r *OnPremisesConnectorGroupResource) Schema(ctx context.Context, req resou
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Manages a Microsoft Entra Application Proxy connector group using the Microsoft Graph beta `/onPremisesPublishingProfiles/applicationProxy/connectorGroups` endpoint. " +
 			"New connector groups are managed normally and are deleted from Microsoft Graph when the Terraform resource is destroyed. " +
-			"If the tenant default connector group (`is_default = true`) is imported, destroy removes it from Terraform state only and leaves the remote default connector group in place because it is system-managed by Microsoft Graph. " +
+			"Use `microsoft365_graph_beta_applications_on_premises_default_connector_group` for the tenant default connector group. Importing the default into this resource is deprecated and shows a warning; destroy then removes it from Terraform state only. " +
 			"The `region` value is preserved from the API response, including observed values such as `japan` that are not currently listed in Microsoft Graph beta metadata.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
