@@ -61,6 +61,11 @@ jobs:
       - name: Install dependencies
         run: go mod download
 
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 'latest'
+          terraform_wrapper: false
 
       - name: '🔎 Verify isolated test factories'
         run: |
@@ -76,6 +81,8 @@ jobs:
           M365_AUTH_METHOD: client_secret
           M365_CLOUD: public
         run: |
+          # Use the preinstalled CLI so each test process does not download Terraform (issue #5441).
+          export TF_ACC_TERRAFORM_PATH="$(command -v terraform)"
           bash scripts/pipeline/pr/steps/monitor_resources.sh diagnostics \
             python3 -u scripts/pipeline/bi_weekly_tests/run_tests.py provider-core "" \
             coverage-provider-core.txt test-output-provider-core.log \
@@ -294,6 +301,12 @@ jobs:
       - name: Install dependencies
         run: go mod download
 
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 'latest'
+          terraform_wrapper: false
+
       - name: Set service credentials
         id: creds
         env:
@@ -340,6 +353,8 @@ jobs:
           M365_CLOUD: public
           M365_TEAMS_APP_PERMISSION_POLICY_ACC: ${{ matrix.service == 'microsoft_teams' && vars.M365_TEAMS_APP_PERMISSION_POLICY_ACC || '' }}
         run: |
+          # Use the preinstalled CLI so each test process does not download Terraform (issue #5441).
+          export TF_ACC_TERRAFORM_PATH="$(command -v terraform)"
           # Determine output file suffix based on sharding
           if [ "${{ matrix.total_shards }}" -eq 1 ]; then
             SUFFIX=""
@@ -424,6 +439,12 @@ jobs:
       - name: Install dependencies
         run: go mod download
 
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 'latest'
+          terraform_wrapper: false
+
       - name: Set service credentials
         env:
           M365_CLIENT_ID_AGENTS: ${{ secrets.M365_CLIENT_ID_AGENTS }}
@@ -468,6 +489,8 @@ jobs:
           M365_AUTH_METHOD: client_secret
           M365_CLOUD: public
         run: |
+          # Use the preinstalled CLI so each test process does not download Terraform (issue #5441).
+          export TF_ACC_TERRAFORM_PATH="$(command -v terraform)"
           # Determine output file suffix based on sharding
           if [ "${{ matrix.total_shards }}" -eq 1 ]; then
             SUFFIX=""
@@ -552,6 +575,12 @@ jobs:
       - name: Install dependencies
         run: go mod download
 
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 'latest'
+          terraform_wrapper: false
+
       - name: Set service credentials
         env:
           M365_CLIENT_ID_AGENTS: ${{ secrets.M365_CLIENT_ID_AGENTS }}
@@ -596,6 +625,8 @@ jobs:
           M365_AUTH_METHOD: client_secret
           M365_CLOUD: public
         run: |
+          # Use the preinstalled CLI so each test process does not download Terraform (issue #5441).
+          export TF_ACC_TERRAFORM_PATH="$(command -v terraform)"
           # Determine output file suffix based on sharding
           if [ "${{ matrix.total_shards }}" -eq 1 ]; then
             SUFFIX=""
@@ -680,6 +711,12 @@ jobs:
       - name: Install dependencies
         run: go mod download
 
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 'latest'
+          terraform_wrapper: false
+
       - name: Set service credentials
         env:
           M365_CLIENT_ID_AGENTS: ${{ secrets.M365_CLIENT_ID_AGENTS }}
@@ -721,6 +758,8 @@ jobs:
           M365_AUTH_METHOD: client_secret
           M365_CLOUD: public
         run: |
+          # Use the preinstalled CLI so each test process does not download Terraform (issue #5441).
+          export TF_ACC_TERRAFORM_PATH="$(command -v terraform)"
           # Determine output file suffix based on sharding
           if [ "${{ matrix.total_shards }}" -eq 1 ]; then
             SUFFIX=""
@@ -805,6 +844,12 @@ jobs:
       - name: Install dependencies
         run: go mod download
 
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 'latest'
+          terraform_wrapper: false
+
       - name: Set service credentials
         env:
           M365_CLIENT_ID_AGENTS: ${{ secrets.M365_CLIENT_ID_AGENTS }}
@@ -846,6 +891,8 @@ jobs:
           M365_AUTH_METHOD: client_secret
           M365_CLOUD: public
         run: |
+          # Use the preinstalled CLI so each test process does not download Terraform (issue #5441).
+          export TF_ACC_TERRAFORM_PATH="$(command -v terraform)"
           # Determine output file suffix based on sharding
           if [ "${{ matrix.total_shards }}" -eq 1 ]; then
             SUFFIX=""
