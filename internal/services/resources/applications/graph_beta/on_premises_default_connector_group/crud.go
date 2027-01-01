@@ -161,7 +161,12 @@ func (r *OnPremisesDefaultConnectorGroupResource) Read(ctx context.Context, req 
 	if remote.IsDefault == nil || !*remote.IsDefault {
 		resp.Diagnostics.AddError(
 			"Not the default connector group",
-			fmt.Sprintf("Connector group %s is not the tenant default connector group. %s only manages the default; use microsoft365_graph_beta_applications_on_premises_connector_group for other connector groups. If this was previously the default, run terraform state rm on this resource.", state.ID.ValueString(), ResourceName),
+			fmt.Sprintf(
+				"Connector group %s is not the tenant default connector group. %s only manages the default; "+
+					"use microsoft365_graph_beta_applications_on_premises_connector_group for other connector groups. "+
+					"If this was previously the default, run terraform state rm on this resource.",
+				state.ID.ValueString(), ResourceName,
+			),
 		)
 		return
 	}
