@@ -1,0 +1,14 @@
+[
+  {
+    "method": "GET",
+    "url": "/beta/onPremisesPublishingProfiles/applicationProxy/connectorGroups"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/onPremisesPublishingProfiles/applicationProxy/connectorGroups"
+  },
+  {
+    "method": "GET",
+    "url": "/beta/onPremisesPublishingProfiles/applicationProxy/connectorGroups"
+  }
+]

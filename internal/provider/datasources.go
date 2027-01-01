@@ -6,6 +6,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 
 	graphBetaApplicationsApplication "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/datasources/applications/graph_beta/application"
+	graphBetaApplicationsOnPremisesConnectorGroup "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/datasources/applications/graph_beta/on_premises_connector_group"
 	graphBetaApplicationsServicePrincipal "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/datasources/applications/graph_beta/service_principal"
 	graphBetaDeviceAndAppManagementApplicationCategory "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/datasources/device_and_app_management/graph_beta/application_category"
 	graphBetaDeviceAndAppManagementMobileApp "github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/datasources/device_and_app_management/graph_beta/mobile_app"
@@ -82,6 +83,7 @@ func (p *M365Provider) DataSources(ctx context.Context) []func() datasource.Data
 	return []func() datasource.DataSource{
 		// Graph Beta - Applications
 		graphBetaApplicationsApplication.NewApplicationDataSource,
+		graphBetaApplicationsOnPremisesConnectorGroup.NewOnPremisesConnectorGroupDataSource,
 		graphBetaApplicationsServicePrincipal.NewServicePrincipalDataSource,
 
 		// Graph Beta - Device and app management
