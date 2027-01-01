@@ -84,16 +84,19 @@ that could contain credentials.
 The `test-results-*` artifact for each job includes a `diagnostics/` directory:
 
 - `environment.log`: initial runner capacity and tool versions.
-- `resources.log`: timestamped samples and a final sample, with kernel OOM
-  evidence when the runner permits access to its kernel log.
+- `resources.log`: timestamped samples and a final sample, ending with a
+  `[KERNEL OOM CHECK]` verdict: whether any `memory.events` `oom_kill` counter
+  rose while the command ran, plus kernel log OOM lines when the runner permits
+  access to its kernel log.
 - `command.log`: the complete streamed Python/test runner output.
 - `time.log`: GNU time's elapsed time, CPU time, and peak process RSS.
 - `exit-status.log`: the command exit status.
 - `termination.log`: signal and timestamp if the monitor receives SIGTERM/SIGINT.
 
 Start with the last package/PID in `command.log` and the resource samples around
-that timestamp. Compare `memory.events` against the initial snapshot: an increase
-in `oom_kill` provides evidence of a cgroup OOM kill. Low available memory, swap
+that timestamp. The `[KERNEL OOM CHECK]` section compares `memory.events`
+against the initial snapshot: an increase in `oom_kill` provides evidence of a
+cgroup OOM kill. Low available memory, swap
 activity, sustained memory pressure, disk exhaustion, and CPU throttling help
 distinguish resource constraints. Peak process RSS is not the sum of all
 concurrent processes; use the host/cgroup samples for total memory consumption.

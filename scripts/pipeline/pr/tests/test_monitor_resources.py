@@ -115,7 +115,11 @@ class ResourceMonitorTests(TemporaryDirectoryTestCase):
                     f"Command exit status: {expected}",
                     (self.report / "exit-status.log").read_text(encoding="utf-8"),
                 )
-                self.assertIn("[KERNEL OOM EVIDENCE]", result.stdout)
+                self.assertIn("[KERNEL OOM CHECK]", result.stdout)
+                self.assertRegex(
+                    result.stdout,
+                    r"No OOM kill recorded while the command ran|memory\.events is unavailable",
+                )
 
     def test_coloured_test_output_leaves_resource_diagnostics_uncoloured(self):
         """Verify coloured test output leaves resource diagnostics uncoloured."""
