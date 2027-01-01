@@ -1,5 +1,12 @@
 # Bi-weekly test diagnostics
 
+## Terraform CLI
+
+Each acceptance job installs the latest stable Terraform once, without the CLI
+wrapper, and exports its path as `TF_ACC_TERRAFORM_PATH`. Test processes never
+look up or download Terraform, so a transient `checkpoint-api.hashicorp.com` or
+`releases.hashicorp.com` error cannot fail individual packages.
+
 ## Test sharding
 
 The matrix generator inventories top-level tests, fuzz seeds, and examples
