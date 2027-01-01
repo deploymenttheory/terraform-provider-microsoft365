@@ -24,7 +24,7 @@ const (
 )
 
 var (
-	_ datasource.DataSource              = &OnPremisesConnectorGroupDataSource{}
+	_ datasource.DataSource                     = &OnPremisesConnectorGroupDataSource{}
 	_ datasource.DataSourceWithConfigure        = &OnPremisesConnectorGroupDataSource{}
 	_ datasource.DataSourceWithConfigValidators = &OnPremisesConnectorGroupDataSource{}
 )
@@ -72,7 +72,7 @@ func (d *OnPremisesConnectorGroupDataSource) Schema(ctx context.Context, _ datas
 			"id": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The unique identifier of the connector group. Exactly one of `id`, `name`, or `is_default` must be specified.",
+				MarkdownDescription: "The unique identifier of the connector group, returned in the lowercase form Graph uses. Exactly one of `id`, `name`, or `is_default` must be specified.",
 				Validators: []validator.String{
 					stringvalidator.RegexMatches(
 						regexp.MustCompile(constants.GuidRegex),
@@ -83,7 +83,7 @@ func (d *OnPremisesConnectorGroupDataSource) Schema(ctx context.Context, _ datas
 			"name": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The name of the connector group. The match is case-insensitive, as Microsoft Graph keeps connector group names unique regardless of case. Exactly one of `id`, `name`, or `is_default` must be specified.",
+				MarkdownDescription: "The name of the connector group. The match is case-insensitive, as Microsoft Graph keeps connector group names unique regardless of case, and the name is returned as stored in Graph. Exactly one of `id`, `name`, or `is_default` must be specified.",
 				Validators: []validator.String{
 					stringvalidator.LengthAtLeast(1),
 				},

@@ -9,15 +9,11 @@ import (
 	"github.com/deploymenttheory/terraform-provider-microsoft365/internal/services/common/convert"
 )
 
-// MapRemoteStateToDataSource maps the connector group to the data source model. A configured id or name is kept as
-// written, because Terraform rejects a data source result that changes a configured value, including its letter case.
+// MapRemoteStateToDataSource maps the connector group to the data source model. id and name are always taken from Graph,
+// so a lookup with different letter case returns the canonical values that other resources compare against.
 func MapRemoteStateToDataSource(ctx context.Context, data *OnPremisesConnectorGroupDataSourceModel, remoteResource *connectorGroupResponse) {
-	if data.ID.IsNull() {
-		data.ID = convert.GraphToFrameworkString(remoteResource.ID)
-	}
-	if data.Name.IsNull() {
-		data.Name = convert.GraphToFrameworkString(remoteResource.Name)
-	}
+	data.ID = convert.GraphToFrameworkString(remoteResource.ID)
+	data.Name = convert.GraphToFrameworkString(remoteResource.Name)
 	data.IsDefault = convert.GraphToFrameworkBool(remoteResource.IsDefault)
 	data.Region = convert.GraphToFrameworkString(remoteResource.Region)
 	data.ConnectorGroupType = convert.GraphToFrameworkString(remoteResource.ConnectorGroupType)

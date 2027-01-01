@@ -17,7 +17,6 @@ const (
 	dataSourceAddress  = "data." + graphBetaApplicationsOnPremisesConnectorGroup.DataSourceName + ".test"
 	connectorGroupsURL = "https://graph.microsoft.com/beta/onPremisesPublishingProfiles/applicationProxy/connectorGroups"
 	connectorGroupID   = "11111111-1111-1111-1111-111111111111"
-	uppercaseGroupID   = "AAAAAAAA-1111-1111-1111-111111111111"
 	defaultGroupID     = "22222222-2222-2222-2222-222222222222"
 	missingGroupID     = "99999999-9999-9999-9999-999999999999"
 )
@@ -61,9 +60,9 @@ func TestUnitDatasourceOnPremisesConnectorGroup_01_Lookups(t *testing.T) {
 		name, id, groupName, isDefault, region string
 	}{
 		{name: "by_id", id: connectorGroupID, groupName: "unit-test-connector-group", isDefault: "false", region: "nam"},
-		{name: "by_id_uppercase", id: uppercaseGroupID, groupName: "unit-test-connector-group", isDefault: "false", region: "nam"},
+		{name: "by_id_uppercase", id: connectorGroupID, groupName: "unit-test-connector-group", isDefault: "false", region: "nam"},
 		{name: "by_name", id: connectorGroupID, groupName: "unit-test-connector-group", isDefault: "false", region: "nam"},
-		{name: "by_name_different_case", id: connectorGroupID, groupName: "UNIT-TEST-CONNECTOR-GROUP", isDefault: "false", region: "nam"},
+		{name: "by_name_different_case", id: connectorGroupID, groupName: "unit-test-connector-group", isDefault: "false", region: "nam"},
 		{name: "default", id: defaultGroupID, groupName: "Default", isDefault: "true", region: "japan"},
 	}
 

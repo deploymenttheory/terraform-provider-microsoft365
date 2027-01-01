@@ -63,9 +63,9 @@ output "default_connector_group_id" {
 
 ### Optional
 
-- `id` (String) The unique identifier of the connector group. Exactly one of `id`, `name`, or `is_default` must be specified.
+- `id` (String) The unique identifier of the connector group, returned in the lowercase form Graph uses. Exactly one of `id`, `name`, or `is_default` must be specified.
 - `is_default` (Boolean) Whether this is the tenant default connector group. Set to `true` to look up the default connector group; `false` is not a valid lookup value. Exactly one of `id`, `name`, or `is_default` must be specified.
-- `name` (String) The name of the connector group. The match is case-insensitive, as Microsoft Graph keeps connector group names unique regardless of case. Exactly one of `id`, `name`, or `is_default` must be specified.
+- `name` (String) The name of the connector group. The match is case-insensitive, as Microsoft Graph keeps connector group names unique regardless of case, and the name is returned as stored in Graph. Exactly one of `id`, `name`, or `is_default` must be specified.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 ### Read-Only
