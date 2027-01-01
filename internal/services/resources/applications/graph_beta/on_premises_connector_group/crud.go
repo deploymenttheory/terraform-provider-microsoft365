@@ -159,7 +159,8 @@ func (r *OnPremisesConnectorGroupResource) Read(ctx context.Context, req resourc
 		resp.Diagnostics.AddWarning(
 			"Default connector group managed by "+ResourceName,
 			fmt.Sprintf("Connector group %s is the tenant default. Managing it with %s is deprecated and will be rejected in a future major version; "+
-				"use microsoft365_graph_beta_applications_on_premises_default_connector_group instead.", object.ID.ValueString(), ResourceName),
+				"use microsoft365_graph_beta_applications_on_premises_default_connector_group instead. To migrate, remove this resource with a removed block "+
+				"(lifecycle { destroy = false }) or terraform state rm, then add the new resource; it adopts the default without an import.", object.ID.ValueString(), ResourceName),
 		)
 	}
 

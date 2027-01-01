@@ -120,6 +120,20 @@ func TestUnitResourceDefaultConnectorGroup_03_RejectNonDefaultImport(t *testing.
 	})
 }
 
+func TestUnitResourceDefaultConnectorGroup_05_InvalidImportID(t *testing.T) {
+	setupMocks(t, (*defaultConnectorGroupMocks.OnPremisesDefaultConnectorGroupMock).RegisterMocks)
+	resource.UnitTest(t, resource.TestCase{
+		ProtoV6ProviderFactories: testUnitTestProtoV6ProviderFactories,
+		Steps: []resource.TestStep{{
+			Config:        loadConfig(t, "resource_adopt.tf"),
+			ResourceName:  resourceAddress,
+			ImportState:   true,
+			ImportStateId: "not-a-guid",
+			ExpectError:   regexp.MustCompile(`Invalid import ID`),
+		}},
+	})
+}
+
 func TestUnitResourceDefaultConnectorGroup_04_Errors(t *testing.T) {
 	tests := []struct {
 		name, config, expected string

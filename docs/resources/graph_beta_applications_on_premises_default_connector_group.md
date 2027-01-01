@@ -30,7 +30,7 @@ The following client `application` permissions are needed in order to use this r
 
 - Create lists the connector groups, adopts the one with `isDefault = true`, and sends `PATCH` only for configured values that differ. Unset `name` and `region` are left as they are.
 - Destroy removes the resource from Terraform state only. The default connector group is system-managed and is never deleted.
-- Importing a connector group that is not the default fails.
+- Importing a connector group that is not the default fails. To migrate from `microsoft365_graph_beta_applications_on_premises_connector_group`, see that resource's documentation.
 - Microsoft Graph only allows `region` to change while no connectors or applications are assigned, so `region` is sent only when it changes.
 - Microsoft Graph returns `region = "japan"`, which is missing from beta metadata and the SDK enum. The provider sends and stores it as is.
 

@@ -48,6 +48,21 @@ Microsoft Graph only allows `region` to be changed while no connectors or applic
 
 Use `microsoft365_graph_beta_applications_on_premises_default_connector_group` to manage the tenant default connector group (`isDefault = true`). Importing the default into this resource is deprecated: every read shows a warning, and destroy removes it from Terraform state only without deleting it.
 
+To migrate, stop managing the default with this resource, then add the new resource, which adopts the default without an import:
+
+```terraform
+removed {
+  from = microsoft365_graph_beta_applications_on_premises_connector_group.default
+
+  lifecycle {
+    destroy = false
+  }
+}
+
+resource "microsoft365_graph_beta_applications_on_premises_default_connector_group" "default" {
+}
+```
+
 ## Example Usage
 
 ### Minimal Connector Group

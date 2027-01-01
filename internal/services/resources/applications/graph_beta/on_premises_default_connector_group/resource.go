@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -57,7 +58,12 @@ func (r *OnPremisesDefaultConnectorGroupResource) Configure(ctx context.Context,
 
 // ImportState accepts the default connector group ID. Graph returns 404 for uppercase IDs, so it is lowercased.
 func (r *OnPremisesDefaultConnectorGroupResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), strings.ToLower(req.ID))...)
+	id := strings.ToLower(strings.TrimSpace(req.ID))
+	if _, err := uuid.Parse(id); err != nil {
+		resp.Diagnostics.AddError("Invalid import ID", "Use the default connector group ID (GUID).")
+		return
+	}
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), id)...)
 }
 
 func (r *OnPremisesDefaultConnectorGroupResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {

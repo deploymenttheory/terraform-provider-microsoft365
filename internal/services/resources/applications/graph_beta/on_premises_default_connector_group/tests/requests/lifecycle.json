@@ -36,14 +36,6 @@
     "url": "/beta/onPremisesPublishingProfiles/applicationProxy/connectorGroups/{uuid-1}"
   },
   {
-    "method": "GET",
-    "url": "/beta/onPremisesPublishingProfiles/applicationProxy/connectorGroups/{uuid-1}"
-  },
-  {
-    "method": "GET",
-    "url": "/beta/onPremisesPublishingProfiles/applicationProxy/connectorGroups/{uuid-1}"
-  },
-  {
     "method": "PATCH",
     "url": "/beta/onPremisesPublishingProfiles/applicationProxy/connectorGroups/{uuid-1}",
     "headers": {

@@ -85,20 +85,25 @@ func (r *OnPremisesDefaultConnectorGroupResource) Create(ctx context.Context, re
 	var current OnPremisesDefaultConnectorGroupResourceModel
 	MapRemoteStateToTerraform(&current, remote)
 
-	if body, ok := constructResource(&plan, &current); ok {
-		if !r.patch(ctx, current.ID.ValueString(), body, constants.TfOperationCreate, resp) {
-			return
-		}
+	body, patched := constructResource(&plan, &current)
+	if patched && !r.patch(ctx, current.ID.ValueString(), body, constants.TfOperationCreate, resp) {
+		return
 	}
 
-	plan.ID = current.ID
-	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
+	// Build state from the adopted group, which is fully known, so a failed read-back leaves no unknown values.
+	current.Timeouts = plan.Timeouts
+	if body.Name != nil {
+		current.Name = plan.Name
+	}
+	if body.Region != nil {
+		current.Region = plan.Region
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, &current)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	predicate := crud.RequireStableReads(crud.AttributesMatchPredicate(req.Plan, crud.AttributeMatchOptions{Paths: readbackPaths}))
-	opts := crud.NewReadWithRetryOptions(constants.TfOperationCreate, ResourceName, crud.ReadWithConsistencyPredicate(predicate))
+	opts := readBackOptions(constants.TfOperationCreate, req.Plan, patched)
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	if err := crud.ReadWithRetry(ctx, r.Read, readReq, &crud.CreateResponseContainer{CreateResponse: resp}, opts); err != nil {
 		resp.Diagnostics.AddError("Error reading resource state after create", fmt.Sprintf("Could not read resource state: %s: %s", ResourceName, err.Error()))
@@ -156,7 +161,7 @@ func (r *OnPremisesDefaultConnectorGroupResource) Read(ctx context.Context, req 
 	if remote.IsDefault == nil || !*remote.IsDefault {
 		resp.Diagnostics.AddError(
 			"Not the default connector group",
-			fmt.Sprintf("Connector group %s is not the tenant default connector group. %s only manages the default; use microsoft365_graph_beta_applications_on_premises_connector_group for other connector groups.", state.ID.ValueString(), ResourceName),
+			fmt.Sprintf("Connector group %s is not the tenant default connector group. %s only manages the default; use microsoft365_graph_beta_applications_on_premises_connector_group for other connector groups. If this was previously the default, run terraform state rm on this resource.", state.ID.ValueString(), ResourceName),
 		)
 		return
 	}
@@ -195,10 +200,9 @@ func (r *OnPremisesDefaultConnectorGroupResource) Update(ctx context.Context, re
 	}
 	defer cancel()
 
-	if body, ok := constructResource(&plan, &state); ok {
-		if !r.patch(ctx, state.ID.ValueString(), body, constants.TfOperationUpdate, resp) {
-			return
-		}
+	body, patched := constructResource(&plan, &state)
+	if patched && !r.patch(ctx, state.ID.ValueString(), body, constants.TfOperationUpdate, resp) {
+		return
 	}
 
 	plan.ID = state.ID
@@ -207,8 +211,7 @@ func (r *OnPremisesDefaultConnectorGroupResource) Update(ctx context.Context, re
 		return
 	}
 
-	predicate := crud.RequireStableReads(crud.AttributesMatchPredicate(req.Plan, crud.AttributeMatchOptions{Paths: readbackPaths}))
-	opts := crud.NewReadWithRetryOptions(constants.TfOperationUpdate, ResourceName, crud.ReadWithConsistencyPredicate(predicate))
+	opts := readBackOptions(constants.TfOperationUpdate, req.Plan, patched)
 	readReq := resource.ReadRequest{State: resp.State, ProviderMeta: req.ProviderMeta}
 	if err := crud.ReadWithRetry(ctx, r.Read, readReq, &crud.UpdateResponseContainer{UpdateResponse: resp}, opts); err != nil {
 		resp.Diagnostics.AddError("Error reading resource state after update", fmt.Sprintf("Could not read resource state: %s: %s", ResourceName, err.Error()))
@@ -228,6 +231,16 @@ func (r *OnPremisesDefaultConnectorGroupResource) Update(ctx context.Context, re
 func (r *OnPremisesDefaultConnectorGroupResource) Delete(ctx context.Context, _ resource.DeleteRequest, resp *resource.DeleteResponse) {
 	tflog.Info(ctx, fmt.Sprintf("Removing %s from Terraform state; the default connector group is left unchanged", ResourceName))
 	resp.State.RemoveResource(ctx)
+}
+
+// readBackOptions waits for stable reads that reflect the plan only after a PATCH; without one there is nothing to wait
+// for.
+func readBackOptions(operation string, plan crud.AttributeGetter, patched bool) crud.ReadWithRetryOptions {
+	if !patched {
+		return crud.NewReadWithRetryOptions(operation, ResourceName)
+	}
+	predicate := crud.RequireStableReads(crud.AttributesMatchPredicate(plan, crud.AttributeMatchOptions{Paths: readbackPaths}))
+	return crud.NewReadWithRetryOptions(operation, ResourceName, crud.ReadWithConsistencyPredicate(predicate))
 }
 
 // patch sends the PATCH body and reports errors on resp. PATCH returns 204 with no body.
