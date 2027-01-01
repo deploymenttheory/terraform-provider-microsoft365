@@ -5,6 +5,7 @@ import (
 	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/boolvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -24,15 +25,16 @@ const (
 
 var (
 	_ datasource.DataSource              = &OnPremisesConnectorGroupDataSource{}
-	_ datasource.DataSourceWithConfigure = &OnPremisesConnectorGroupDataSource{}
+	_ datasource.DataSourceWithConfigure        = &OnPremisesConnectorGroupDataSource{}
+	_ datasource.DataSourceWithConfigValidators = &OnPremisesConnectorGroupDataSource{}
 )
 
 func NewOnPremisesConnectorGroupDataSource() datasource.DataSource {
 	return &OnPremisesConnectorGroupDataSource{
-		// Microsoft Learn lists only Directory.ReadWrite.All for connectorGroup get and list:
-		// https://learn.microsoft.com/en-us/graph/api/connectorgroup-list?view=graph-rest-beta
+		// Learn lists only delegated Directory.ReadWrite.All, but app-only reads were verified live with
+		// Directory.Read.All, Directory.ReadWrite.All or OnPremisesPublishingProfiles.ReadWrite.All.
 		ReadPermissions: []string{
-			"Directory.ReadWrite.All",
+			"Directory.Read.All",
 		},
 		ResourcePath: "/onPremisesPublishingProfiles/applicationProxy/connectorGroups",
 	}
@@ -52,6 +54,16 @@ func (d *OnPremisesConnectorGroupDataSource) Configure(ctx context.Context, req 
 	d.client = client.SetGraphBetaClientForDataSource(ctx, req, resp, DataSourceName)
 }
 
+func (d *OnPremisesConnectorGroupDataSource) ConfigValidators(_ context.Context) []datasource.ConfigValidator {
+	return []datasource.ConfigValidator{
+		datasourcevalidator.ExactlyOneOf(
+			path.MatchRoot("id"),
+			path.MatchRoot("name"),
+			path.MatchRoot("is_default"),
+		),
+	}
+}
+
 func (d *OnPremisesConnectorGroupDataSource) Schema(ctx context.Context, _ datasource.SchemaRequest, resp *datasource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		MarkdownDescription: "Retrieves a Microsoft Entra Application Proxy connector group using the Microsoft Graph beta `/onPremisesPublishingProfiles/applicationProxy/connectorGroups` endpoint. " +
@@ -62,10 +74,6 @@ func (d *OnPremisesConnectorGroupDataSource) Schema(ctx context.Context, _ datas
 				Computed:            true,
 				MarkdownDescription: "The unique identifier of the connector group. Exactly one of `id`, `name`, or `is_default` must be specified.",
 				Validators: []validator.String{
-					stringvalidator.ExactlyOneOf(
-						path.MatchRoot("name"),
-						path.MatchRoot("is_default"),
-					),
 					stringvalidator.RegexMatches(
 						regexp.MustCompile(constants.GuidRegex),
 						"must be a valid GUID in the format 00000000-0000-0000-0000-000000000000",
@@ -75,7 +83,7 @@ func (d *OnPremisesConnectorGroupDataSource) Schema(ctx context.Context, _ datas
 			"name": schema.StringAttribute{
 				Optional:            true,
 				Computed:            true,
-				MarkdownDescription: "The name of the connector group. The match is exact and case-sensitive, and must identify a single connector group. Exactly one of `id`, `name`, or `is_default` must be specified.",
+				MarkdownDescription: "The name of the connector group. The match is case-insensitive, as Microsoft Graph keeps connector group names unique regardless of case. Exactly one of `id`, `name`, or `is_default` must be specified.",
 				Validators: []validator.String{
 					stringvalidator.LengthAtLeast(1),
 				},

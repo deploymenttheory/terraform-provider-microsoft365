@@ -21,6 +21,7 @@ import (
 	"context"
 	stderrors "errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -45,8 +46,7 @@ var (
 //   - GET /onPremisesPublishingProfiles/applicationProxy/connectorGroups (name and is_default lookups)
 //
 // Reference: https://learn.microsoft.com/en-us/graph/api/connectorgroup-list?view=graph-rest-beta
-// Note: The collection is filtered by the provider so that names match exactly and duplicates are detected; which $filter
-// expressions this beta endpoint accepts is not verified
+// Note: The collection is filtered by the provider; which $filter expressions this beta endpoint accepts is not verified
 func (d *OnPremisesConnectorGroupDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var object OnPremisesConnectorGroupDataSourceModel
 
@@ -66,12 +66,12 @@ func (d *OnPremisesConnectorGroupDataSource) Read(ctx context.Context, req datas
 	var connectorGroup *connectorGroupResponse
 
 	if !object.ID.IsNull() {
-		// A response with no body leaves connectorGroup nil.
+		// Graph returns 404 for an uppercase connector group ID. A response with no body leaves connectorGroup nil.
 		getConfig := customrequests.GetRequestConfig{
 			APIVersion:        customrequests.GraphAPIBeta,
 			Endpoint:          d.ResourcePath,
 			ResourceIDPattern: customrequests.ResourceIDPatternSegment,
-			ResourceID:        object.ID.ValueString(),
+			ResourceID:        strings.ToLower(object.ID.ValueString()),
 			RawResponse:       &connectorGroup,
 		}
 		if _, err := customrequests.GetRequestByResourceId(ctx, d.client.GetAdapter(), getConfig); err != nil {
@@ -122,7 +122,7 @@ func selectConnectorGroup(connectorGroups []connectorGroupResponse, config *OnPr
 		name := config.Name.ValueString()
 		criteria = fmt.Sprintf("name = %q", name)
 		matches = func(group *connectorGroupResponse) bool {
-			return group.Name != nil && *group.Name == name
+			return group.Name != nil && strings.EqualFold(*group.Name, name)
 		}
 	}
 

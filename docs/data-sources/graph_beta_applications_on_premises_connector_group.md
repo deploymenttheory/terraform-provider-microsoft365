@@ -18,15 +18,15 @@ Retrieves a Microsoft Entra Application Proxy connector group using the Microsof
 
 ## Microsoft Graph API Permissions
 
-Microsoft Learn documents the following delegated permission for this data source:
+The following client `application` permissions are needed in order to use this data source:
 
 **Required:**
-- `Directory.ReadWrite.All`
+- `Directory.Read.All`
 
 **Optional:**
-- `None` `[N/A]`
+- `Directory.ReadWrite.All` or `OnPremisesPublishingProfiles.ReadWrite.All` (either also grants read access)
 
-Microsoft Learn lists application permissions for the get and list APIs as `Not supported`.
+Microsoft Learn lists application permissions for the get and list APIs as `Not supported`, but app-only reads succeed with any of the permissions above.
 
 ## Example Usage
 
@@ -65,7 +65,7 @@ output "default_connector_group_id" {
 
 - `id` (String) The unique identifier of the connector group. Exactly one of `id`, `name`, or `is_default` must be specified.
 - `is_default` (Boolean) Whether this is the tenant default connector group. Set to `true` to look up the default connector group; `false` is not a valid lookup value. Exactly one of `id`, `name`, or `is_default` must be specified.
-- `name` (String) The name of the connector group. The match is exact and case-sensitive, and must identify a single connector group. Exactly one of `id`, `name`, or `is_default` must be specified.
+- `name` (String) The name of the connector group. The match is case-insensitive, as Microsoft Graph keeps connector group names unique regardless of case. Exactly one of `id`, `name`, or `is_default` must be specified.
 - `timeouts` (Attributes) (see [below for nested schema](#nestedatt--timeouts))
 
 ### Read-Only

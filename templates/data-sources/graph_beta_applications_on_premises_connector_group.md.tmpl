@@ -18,15 +18,15 @@ description: |-
 
 ## Microsoft Graph API Permissions
 
-Microsoft Learn documents the following delegated permission for this {{.Type | lower}}:
+The following client `application` permissions are needed in order to use this {{.Type | lower}}:
 
 **Required:**
-- `Directory.ReadWrite.All`
+- `Directory.Read.All`
 
 **Optional:**
-- `None` `[N/A]`
+- `Directory.ReadWrite.All` or `OnPremisesPublishingProfiles.ReadWrite.All` (either also grants read access)
 
-Microsoft Learn lists application permissions for the get and list APIs as `Not supported`.
+Microsoft Learn lists application permissions for the get and list APIs as `Not supported`, but app-only reads succeed with any of the permissions above.
 
 ## Example Usage
 

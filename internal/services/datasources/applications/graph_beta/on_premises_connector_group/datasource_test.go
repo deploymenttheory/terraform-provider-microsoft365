@@ -17,6 +17,7 @@ const (
 	dataSourceAddress  = "data." + graphBetaApplicationsOnPremisesConnectorGroup.DataSourceName + ".test"
 	connectorGroupsURL = "https://graph.microsoft.com/beta/onPremisesPublishingProfiles/applicationProxy/connectorGroups"
 	connectorGroupID   = "11111111-1111-1111-1111-111111111111"
+	uppercaseGroupID   = "AAAAAAAA-1111-1111-1111-111111111111"
 	defaultGroupID     = "22222222-2222-2222-2222-222222222222"
 	missingGroupID     = "99999999-9999-9999-9999-999999999999"
 )
@@ -40,6 +41,8 @@ func setupMocks(t *testing.T) *mocks.RequestCapture {
 	for url, fixture := range map[string]string{
 		connectorGroupsURL:                          "list_connector_groups.json",
 		connectorGroupsURL + "/" + connectorGroupID: "get_connector_group.json",
+		// Graph returns 404 for uppercase IDs, so only the lowercased URL is mocked.
+		connectorGroupsURL + "/aaaaaaaa-1111-1111-1111-111111111111": "get_connector_group.json",
 	} {
 		response, err := helpers.ParseJSONFile("tests/responses/validate_get/" + fixture)
 		if err != nil {
@@ -58,7 +61,9 @@ func TestUnitDatasourceOnPremisesConnectorGroup_01_Lookups(t *testing.T) {
 		name, id, groupName, isDefault, region string
 	}{
 		{name: "by_id", id: connectorGroupID, groupName: "unit-test-connector-group", isDefault: "false", region: "nam"},
+		{name: "by_id_uppercase", id: uppercaseGroupID, groupName: "unit-test-connector-group", isDefault: "false", region: "nam"},
 		{name: "by_name", id: connectorGroupID, groupName: "unit-test-connector-group", isDefault: "false", region: "nam"},
+		{name: "by_name_different_case", id: connectorGroupID, groupName: "UNIT-TEST-CONNECTOR-GROUP", isDefault: "false", region: "nam"},
 		{name: "default", id: defaultGroupID, groupName: "Default", isDefault: "true", region: "japan"},
 	}
 
@@ -91,7 +96,7 @@ func TestUnitDatasourceOnPremisesConnectorGroup_02_Errors(t *testing.T) {
 		{name: "name_duplicate", expected: `more than one connector group found`},
 		{name: "id_not_found", expected: `Not Found - 404`},
 		{name: "invalid_id_and_name", expected: `Invalid Attribute Combination`},
-		{name: "invalid_no_lookup", expected: `Invalid Attribute Combination`},
+		{name: "invalid_no_lookup", expected: `Exactly one of these attributes must be configured: \[id,name,is_default\]`},
 		{name: "invalid_multiple_lookups", expected: `Invalid Attribute Combination`},
 		{name: "invalid_is_default_false", expected: `Invalid Attribute Value`},
 	}
